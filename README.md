@@ -28,9 +28,14 @@
 md5：
 
 ```
-a74a7e8acfd93b71068a96d094d8c32f  main_fifa.db   (4,141,714 B)
-ca6bf1280bd559c6613e581c53269903  newdb_fifa.db  (4,742,674 B)
+dfa2df76162b8fa0221b0bc727e758e8  main_fifa.db   (4,141,385 B)
+11e2438f72f1c5966f26dc4033a29a6f  newdb_fifa.db  (4,742,345 B)
 ```
+
+> 2026-11-29 全量修复：候选池按 sofifa/生日/姓名去重；donor 按真实位置 + 身份（生日+姓名）
+> 严格筛选；donor 潜力 ≤ 球员潜力；当前能力目标改为历史最高 Overall；4-9 岁球员生日夹到
+> 9.5 岁；超长姓名缩短。审计与修复细节见 [`docs/scout_donor_fix_20261129.md`](docs/scout_donor_fix_20261129.md)。
+> 本次重建后 pid → 球员映射与旧库不同，**必须新建生涯**。
 
 ### 一键推送（推荐）
 
@@ -46,13 +51,13 @@ macOS/Linux 也可以直接用 `tools/push_db.sh`。不想用脚本就手动覆�
 
 ### 注意
 
-- **旧生涯存档与这套库不兼容，必须新建生涯**（pid 与旧档不一致）。旧档请先备份。
+- **旧生涯存档与这套库不兼容，必须新建生涯**（pid 与旧档不一致）。2026-11-29 重建后 pid → 球员映射变化，旧档只能用于查问题。
 - 数据库只包含姓名/生日/国籍/位置/能力/潜力等球员数据，不含任何 OBB/贴图资源。
 - `scout/assignment.csv` 是完整 16,282 条名单（pid、板块、姓名、生日、国籍、2026 位置、潜力、donor）。
 - `scout/scout_guide.md|csv` 是「按赛季 × 板块」的球探可搜清单（考虑 16 岁出场限制）。
 - `scout/FIFA14_球探球员_按年份板块.xlsx` 是同一内容的分年份/分板块总表。
 - `scout/ballon_verification.csv` 是 140 名金球奖级球员的逐人核对结果。
-- 构建脚本在 `scout/scripts/`（需要本地数据集，路径需自行修改），构建细节见 `scout/SCOUT_BUILD.md` 与 `docs/scout_full_notes.md`。
+- 构建脚本在 `scout/scripts/`（需要本地数据集，路径需自行修改），构建细节见 `scout/SCOUT_BUILD.md`、`docs/scout_full_notes.md` 与 `docs/scout_donor_fix_20261129.md`。
 
 ---
 
