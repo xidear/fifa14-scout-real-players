@@ -1,0 +1,21 @@
+# 文档索引
+
+## 当前有效（以这些为准）
+
+- [FIFA14_球探池与闪退修复_20261129.md](FIFA14_球探池与闪退修复_20261129.md) —
+  本会话权威记录：最终库、全量审计、存档 overall 表、赛季末闪退 tombstone、v4 OBB、部署/回滚。
+- [scout_donor_fix_20261129.md](scout_donor_fix_20261129.md) — donor/候选池数据修复细节。
+- [save_format.md](save_format.md) — 生涯存档格式、CRC、球衣号、**当前 overall 表**。
+- [obb-param-audit-20261026.md](obb-param-audit-20261026.md) — OBB `[CAREER]` 参数 v2/v3/v4 审计。
+- [jersey_research.md](jersey_research.md) — 改号 App 的逆向记录。
+
+## 历史文档（部分结论已作废）
+
+- [FIFA14_全流程经验_20260125.md](FIFA14_全流程经验_20260125.md) — 旧全流程；顶部有 2026-11-29 更新说明。
+- [scout_full_notes.md](scout_full_notes.md) — 旧球探构建笔记；顶部有 2026-11-29 更新说明。
+
+## 最终产物
+
+- `scout/main_fifa.db` — md5 `dfa2df76162b8fa0221b0bc727e758e8`，4,141,385 B
+- `scout/newdb_fifa.db` — md5 `11e2438f72f1c5966f26dc4033a29a6f`，4,742,345 B
+- GitHub 提交：`aba9f93`（数据修复）+ 本次文档更新

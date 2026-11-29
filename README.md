@@ -55,9 +55,17 @@ macOS/Linux 也可以直接用 `tools/push_db.sh`。不想用脚本就手动覆�
 - 数据库只包含姓名/生日/国籍/位置/能力/潜力等球员数据，不含任何 OBB/贴图资源。
 - `scout/assignment.csv` 是完整 16,282 条名单（pid、板块、姓名、生日、国籍、2026 位置、潜力、donor）。
 - `scout/scout_guide.md|csv` 是「按赛季 × 板块」的球探可搜清单（考虑 16 岁出场限制）。
-- `scout/FIFA14_球探球员_按年份板块.xlsx` 是同一内容的分年份/分板块总表。
+- `scout/FIFA14_球探球员_按年份板块.xlsx` 是旧版分年份/分板块总表；最终数据以 `scout_guide.csv` 和 `scout/assignment.csv` 为准。
 - `scout/ballon_verification.csv` 是 140 名金球奖级球员的逐人核对结果。
 - 构建脚本在 `scout/scripts/`（需要本地数据集，路径需自行修改），构建细节见 `scout/SCOUT_BUILD.md`、`docs/scout_full_notes.md` 与 `docs/scout_donor_fix_20261129.md`。
+
+### 已知问题（2026-11-29）
+
+- **赛季末闪退未修**：修复库仍然在赛季切换时 SIGSEGV（`libFIFA14.so` allocator 堆损坏），
+  与 donor 数据无关；当前平板用 v4 OBB（`MAX_PER_TEAM_BUYS/SALES` 12→3）新建生涯测试。
+- **最终库 pid → 球员映射与旧库不同**，旧生涯不能继续，必须新建生涯。
+- 完整证据、存档 overall 表、v4 与回滚命令见
+  [`docs/FIFA14_球探池与闪退修复_20261129.md`](docs/FIFA14_球探池与闪退修复_20261129.md)。
 
 ---
 

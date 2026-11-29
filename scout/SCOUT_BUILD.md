@@ -116,3 +116,23 @@
 - 16,282 条逐条回读：姓名/生日/潜力/国籍/位置 0 错误；主库与 New DB 位置位一致。
 - 字节 diff 只落在 400k 记录、1,826 个潜力字节、追加字符串；表头/行数不变。
 - 旧存档与最新 DB 的 pid 不一致，**必须新建生涯**；旧档已备份到平板 `save_backup_20261020/`。
+
+---
+
+## 2026-11-29 最终构建（最终 md5 以 `scout/md5.txt` 为准）
+
+- 候选池：`candidate_pool_fix.csv`，按 `sofifa_id`、`(name_key,dob)`、跨板块生日+姓名相似度去重；
+- donor：`donor_pool_fix.csv`，1,763 人；DB 生日 vs FC24 生日 ≤366 天；姓名首字母/姓氏 token
+  重叠，或精确生日 + 位置组兼容；主库/New DB 的 7-bit 属性值一致；
+- 位置：FC24 精确位置优先，同组兜底；门将只能配门将；
+- 能力：donor 的 FIFA14 潜力 ≤ 球员最终潜力；当前能力目标 = `max_overall`；407 人潜力被抬高；
+- 年龄：2013-07-01 时 <9.5 岁的生日夹到 2003-12-31（2,797 人）；
+- 姓名：>31 UTF-8 字节缩短（8 人）；
+- 最终：main `dfa2df76162b8fa0221b0bc727e758e8`（4,141,385 B）、
+  New DB `11e2438f72f1c5966f26dc4033a29a6f`（4,742,345 B）；
+- 校验：0 错误；剩余 `dup_display` 88 是不同生日/不同球员的真实同名（namesake）；
+- 脚本：`build_candidate_pool_fix.py`、`build_donor_pool_fix.py`、`build_final_pool.py`、
+  `validate_final.py`、`make_scout_guide_final.py`。
+
+> 赛季末闪退未修；当前平板用 v4 OBB（`MAX_PER_TEAM_BUYS/SALES` 12→3）新建生涯测试。
+> 详见 `docs/FIFA14_球探池与闪退修复_20261129.md`。
