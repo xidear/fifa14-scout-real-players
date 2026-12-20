@@ -41,6 +41,25 @@ final class RootUtil {
         return out == null ? "" : out;
     }
 
+    static String shellRead(String command, int maxLines) {
+        try {
+            Process process = new ProcessBuilder("sh", "-c", command)
+                    .redirectErrorStream(true).start();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+            StringBuilder out = new StringBuilder();
+            String line;
+            int count = 0;
+            while ((line = reader.readLine()) != null && count++ < maxLines) {
+                out.append(line).append('\n');
+            }
+            process.waitFor();
+            return out.toString();
+        } catch (Exception e) {
+            Log.w("shell: " + brief(command) + " failed: " + e);
+            return "";
+        }
+    }
+
     private static String brief(String s) {
         if (s == null) return "null";
         String t = s.replace("\n", " | ").replace("\r", "");

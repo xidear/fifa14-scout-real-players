@@ -26,6 +26,10 @@ public class MainActivity extends Activity {
         status = findViewById(R.id.status);
         start = findViewById(R.id.start);
         start.setOnClickListener(v -> go());
+        findViewById(R.id.attr_editor).setOnClickListener(v -> {
+            Log.i("button: open attribute editor");
+            startActivity(new Intent(this, AttrEditorActivity.class));
+        });
         findViewById(R.id.remove).setOnClickListener(v -> {
             startService(new Intent(this, PanelService.class).setAction(PanelService.ACTION_REMOVE));
             status.postDelayed(this::refreshStatus, 300);

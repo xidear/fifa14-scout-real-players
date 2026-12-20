@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="#121212">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="FIFA14 改能力"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:textSize="15sp"
+        android:lineSpacingExtra="4dp"
+        android:textColor="#B0BEC5" />
+
+    <Button
+        android:id="@+id/start"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="开启改能力面板" />
+
+    <Button
+        android:id="@+id/remove"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="把「能」按钮从屏幕上移除" />
+
+    <Button
+        android:id="@+id/restore"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="从备份恢复两个数据库" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:textSize="13sp"
+        android:lineSpacingExtra="4dp"
+        android:textColor="#9E9E9E"
+        android:text="用法：\n1. 先完全关闭 FIFA14\n2. 点上面的按钮，再回到桌面\n3. 屏幕上出现小圆按钮「能」，点开面板\n4. 搜球员名 → 选球员 → 改属性或潜力 → 保存\n5. 冷启动 FIFA14 生效\n\n免 root：授予存储权限即可直接改库。\n有 root：保存前会自动强退 FIFA14。" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:textSize="12sp"
+        android:textColor="#616161"
+        android:text="只改 data/cmn/fifa.db 与 data/cmn/New DB/fifa.db。\n首次保存前自动备份为 .bak_attr，支持一键恢复。" />
+</LinearLayout>
