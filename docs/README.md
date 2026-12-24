@@ -4,6 +4,7 @@
 
 ## 当前有效（以这些为准）
 
+- [attr_editor_2_4_20261225.md](attr_editor_2_4_20261225.md) — 改能力编辑器 2.4：易用性（触控、未保存确认、还原、状态、清空）与 Android CLI 实测。
 - [attr_editor_2_3_20261225.md](attr_editor_2_3_20261225.md) — 改能力编辑器 2.3：分项能力、按位置建议、宽屏网格、键盘收起。
 - [work_experience.md](work_experience.md) — 跨模块工作经验：证据链、数据完整性、存档写入、App 发布、交付纪律与未验证事项。
 - [attr_team_list_20261224.md](attr_team_list_20261224.md) — 改能力/潜力 2.2：当前球队名单 + 全存档搜索 + 生涯生成球员提示。
@@ -24,5 +25,5 @@
 
 - `scout/main_fifa.db` — md5 `dfa2df76162b8fa0221b0bc727e758e8`，4,141,385 B
 - `scout/newdb_fifa.db` — md5 `11e2438f72f1c5966f26dc4033a29a6f`，4,742,345 B
-- `jersey-app/apk/jersey-app.apk` — 2.3 / versionCode 5，SHA-256 `65542da55c6703cb416eaedb93baf9a2b93809c8d3e8059f6eb843b54e9e77b1`
+- `jersey-app/apk/jersey-app.apk` — 2.4 / versionCode 6，SHA-256 `8e62327cbce60a8347c28c15d42c9a163e17fc1fd86945bc829ea30dea2f8e13`
 - GitHub 提交：`aba9f93`（数据修复）+ 本次文档更新

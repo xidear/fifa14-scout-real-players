@@ -5,11 +5,11 @@
 Este repositorio contiene dos partes independientes:
 
 1. **Cantera de jugadores reales para ojeadores** — sustituye los 16.282 jugadores ficticios (`400000–416281`) de la base de datos original de FIFA 14 por futbolistas profesionales reales (convocatorias de torneos 2014–2026 + valoraciones FIFA15–FC26) y escribe la máxima puntuación histórica de potencial para los 1.826 jugadores que ya existían en la base original. Incluye dos archivos `fifa.db` listos para copiar y scripts de despliegue.
-2. **App editora de carrera (2.3, con editor de atributos integrado)** — herramienta flotante para Android. En el modo carrera aparece un botón **改** (editar), ocultable y desactivable. Selecciona un jugador, escribe un dorsal y la partida se modifica directamente; si el dorsal está ocupado, los dos jugadores intercambian sus números. Desde 2.1 los nombres se leen en tiempo real del `fifa.db` de la tablet (sin índice incrustado). Desde 2.2 el editor de atributos/potencial abre directamente con la **plantilla del equipo actual de la carrera** y permite buscar en toda la partida. La versión 2.3 añade resúmenes de atributos por posición en las filas de la plantilla, un editor de atributos agrupado como FIFA14 en una cuadrícula de varias columnas con recomendaciones por posición y un botón **收起键盘** (ocultar teclado) para cerrar el teclado numérico.
+2. **App editora de carrera (2.4, con editor de atributos integrado)** — herramienta flotante para Android. En el modo carrera aparece un botón **改** (editar), ocultable y desactivable. Selecciona un jugador, escribe un dorsal y la partida se modifica directamente; si el dorsal está ocupado, los dos jugadores intercambian sus números. Desde 2.1 los nombres se leen en tiempo real del `fifa.db` de la tablet (sin índice incrustado). Desde 2.2 el editor de atributos/potencial abre directamente con la **plantilla del equipo actual de la carrera** y permite buscar en toda la partida. La versión 2.3 añade resúmenes de atributos por posición en las filas de la plantilla, un editor de atributos agrupado como FIFA14 en una cuadrícula de varias columnas con recomendaciones por posición y un botón **收起键盘** (ocultar teclado) para cerrar el teclado numérico. La versión 2.4 pule la usabilidad tras una prueba real con adb + Android CLI: campos numéricos de 44dp con etiquetas accesibles, confirmación al volver con cambios sin guardar, línea de estado persistente, 还原 (restaurar) devuelve los valores de la base, 清空 vacía la búsqueda y se conserva el desplazamiento de la lista; los números modificados se ven en azul.
 
 > Probado en una Xiaomi Mi Pad 4 con root (Magisk), Android 10, FIFA 14 original (paquete `com.ea.game.fifa14_row`). Para otros dispositivos o paquetes, ajusta las rutas de los scripts.
 
-> Notas técnicas detalladas (en chino): [corrección del índice en vivo 2.1](docs/jersey_live_index_fix_20261224.md) · [lista de equipo del editor 2.2](docs/attr_team_list_20261224.md) · [Experiencia de trabajo / lecciones de ingeniería](docs/work_experience.md) · [Manual detallado de la app (chino)](jersey-app/README.md) · [editor de atributos agrupado 2.3](docs/attr_editor_2_3_20261225.md)
+> Notas técnicas detalladas (en chino): [corrección del índice en vivo 2.1](docs/jersey_live_index_fix_20261224.md) · [lista de equipo del editor 2.2](docs/attr_team_list_20261224.md) · [Experiencia de trabajo / lecciones de ingeniería](docs/work_experience.md) · [Manual detallado de la app (chino)](jersey-app/README.md) · [editor de atributos agrupado 2.3](docs/attr_editor_2_3_20261225.md) · [usabilidad 2.4 + prueba con Android CLI](docs/attr_editor_2_4_20261225.md)
 
 ---
 
@@ -70,7 +70,7 @@ En macOS/Linux usa `tools/push_db.sh`. Si copias a mano, conserva el propietario
 
 ## Parte 2 — App editora de carrera (dorsales, atributos, potencial)
 
-APK: `jersey-app/apk/jersey-app.apk` (versión 2.3, versionCode 5). Manual detallado en chino: [jersey-app/README.md](jersey-app/README.md).
+APK: `jersey-app/apk/jersey-app.apk` (versión 2.4, versionCode 6). Manual detallado en chino: [jersey-app/README.md](jersey-app/README.md).
 
 ### Qué hace la app
 
@@ -87,10 +87,11 @@ APK: `jersey-app/apk/jersey-app.apk` (versión 2.3, versionCode 5). Manual detal
 - Instalación: `python tools/install_app.py --adb adb`, o `adb install -r jersey-app/apk/jersey-app.apk`.
 - Abre **FIFA14 改号**; comprueba que las tres líneas de estado indican autorizado / en ejecución / activado (已授权 / 运行中 / 已开启); pulsa **开启改号面板**; vuelve al modo carrera de FIFA 14.
 
-### Editor de atributos / potencial (desde 2.0; lista del equipo en 2.2; 2.3 con grupos, recomendaciones, cuadrícula y teclado)
+### Editor de atributos / potencial (desde 2.0; lista del equipo en 2.2; 2.3 con grupos, recomendaciones, cuadrícula y teclado; 2.4 usabilidad)
 - Filas de 2.3: cinco atributos relacionados con la posición (GK → estirada, reflejos, colocación del portero, manejo, reacciones; otros → velocidad de sprint, aceleración + tres sugerencias más de la posición).
 - Editor 2.3: 26 atributos agrupados como en FIFA14 (velocidad, tiro, pase, regate, defensa, físico, mental, portero) en una cuadrícula de hasta 4 columnas según el ancho de pantalla (el Mi Pad 4 en horizontal usa 4); el potencial está en la fila superior de controles. La línea `位置建议（RB 右后卫）· 优先修改：…` y las ★ naranjas marcan los campos recomendados por posición y se actualizan al cambiar el desplegable de posición.
 - Teclado y guardado 2.3: botón persistente **收起键盘**, la tecla ✓ del teclado (IME done) y tocar un área vacía cierran el teclado numérico; `adjustResize` mantiene la barra inferior sobre el teclado.
+- Usabilidad 2.4: campos numéricos de 44dp y etiquetas pulsables; al volver se confirma antes de descartar cambios; la línea inferior muestra `已改动 N 项 · 尚未保存` o `已保存并校验…`; 还原 devuelve los valores de la base, 清空 vacía la búsqueda y se conserva el desplazamiento. Probado con adb + Android CLI.
 
 - Se abre desde la pantalla principal: **打开改能力 / 潜力编辑器** (`AttrEditorActivity`). Viene dentro del mismo APK desde 2.1; no hace falta instalar `attr-app` por separado.
 - Vista por defecto en 2.2: **plantilla del equipo actual de la carrera** — dorsal, nombre, posición, potencial — ordenada por dorsal; toca un jugador para editar. La cabecera muestra p. ej. `当前球队：Milan (id 47) · 23 人` y los recuentos `主库 32564 人 / New DB 32565 人`.

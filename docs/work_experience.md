@@ -13,7 +13,7 @@ Engineering lessons distilled from building the FIFA 14 real-player scout pool a
 | 模块 | 当前产物 | 已验证 | 未验证 / 限制 |
 |---|---|---|---|
 | 球探真实球员池（2026-11-29 最终库，仓库内） | `scout/main_fifa.db` MD5 `dfa2df76162b8fa0221b0bc727e758e8`；`scout/newdb_fifa.db` MD5 `11e2438f72f1c5966f26dc4033a29a6f` | 16,282 个假球员槽位全部替换；2026-11-29 全量审计后 donor 位置 / 评分 / 潜力规则修复完成 | 赛季末闪退未修（`libFIFA14.so` allocator 堆损坏，与 donor 数据无关）；旧生涯存档不兼容 |
-| 改号 / 改能力 App 2.3（2026-12-25） | `jersey-app/apk/jersey-app.apk`（versionCode 5），SHA-256 `65542da55c6703cb416eaedb93baf9a2b93809c8d3e8059f6eb843b54e9e77b1` | Mi Pad 4 / Android 10 实测：2.3 名单分项摘要、4 列分组编辑、位置建议与星标、键盘收起；De Sciglio 真机保存（拉回两位库解析一致）后用 `.bak_attr` 恢复 | 未进 FIFA14 游戏内看综合显示；1/2/3 列网格未在窄屏实测 |
+| 改号 / 改能力 App 2.4（2026-12-25） | `jersey-app/apk/jersey-app.apk`（versionCode 6），SHA-256 `8e62327cbce60a8347c28c15d42c9a163e17fc1fd86945bc829ea30dea2f8e13` | Mi Pad 4 / Android 10：2.4 用 Android CLI 实际点击走完 改值 → 还原 → 未保存确认 → 搜索/清空 → 位置建议 → 键盘 → 保存/恢复；2.3 的 4 列分组/分项/键盘已测 | 未进 FIFA14 游戏内看综合显示；窄屏列数未实测 |
 | 改号核心链路（2.0 之前） | `SaveBackend`、`PanelService`、`AttrBackend` 等 | 改号在游戏内生效并经重启复测；号码交换、CRC 重算、备份、回读比对 | 只实测原版 `com.ea.game.fifa14_row` 和原版存档 |
 | Magisk 自动悬浮模块（可选） | `magisk-module/` | 启动 FIFA14 时自动拉起改号悬浮按钮；不直接改 APK 本体 | 依赖已装 App + Magisk root；本轮未重新实测；其他包名要改 `service.sh` 的 `PKG` |
 | 2026-12-19 后续三问题修复（球探模板、转会分配、真实潜力 / 成长） | 交付文件在当时的 `work/career_fix_final_20261219/`（被 `.gitignore` 忽略，不在本仓库） | 数据库层 0 错误；主库 `b3115295662bae0b7616ac103bfafe11`、New DB `abd4d8c1401f8f7b093c66d3ca2e279a`；模拟器推送后 MD5 一致 | 新开生涯后的游戏内表现未实测（当时平板离线，x86 模拟器 ARM 转译 GL 线程崩溃） |
@@ -67,7 +67,9 @@ Engineering lessons distilled from building the FIFA 14 real-player scout pool a
 - 2.3：编辑页按屏幕宽度排 1–4 列（`screenWidthDp` ≥900 → 4 列），26 个字段按 FIFA14 式 8 组展示；名单每一行要显示该位置关心的 5 个分项能力。分组必须覆盖全部 `ATTRIBUTES`——第一版漏了 `heading`（头球），补上一组后加守卫逐 key 核对。
 - 2.3：数字输入法（LatinIME）没有收起键 → App 自己提供底部常驻「收起键盘」，并把输入框设 `IME_ACTION_DONE` + `onEditorAction`、`adjustResize`。**别给 ScrollView 加「滚动就 hideKeyboard」**：窗口因 adjustResize 缩放时滚动监听触发，键盘刚弹出就被收掉。
 - 2.3：按位置给建议（12 个位置各自的优先能力），建议项用 ★ + 橙色；改「位置」下拉即时更新建议，不保存就不改库。
-- 版本纪律：`versionName 2.3 / versionCode 5`；仓库 APK 与平板安装包 SHA-256 一致（`65542da5…e77b1`）才算交付；带资产检查的构建脚本比口头约定可靠。
+- **2.4 的易用性教训（用 Android CLI 实际点才发现的）**：数字输入框 29dp 高不好点（提到 44dp，点字段名也能聚焦）；返回会无声丢掉修改（弹确认 + 底部常驻 `已改动 N 项 · 尚未保存` / `已保存并校验…`）；改错无法回退（加「还原」）；搜索不能一键清空（加「清空」）；搜索/从编辑返回会丢滚动位置（保留）；名单没有可点提示（加 `编辑 ›`）；位置只显示英文代码且下拉文字截断（改中英标签并加宽）。
+- 用 `android layout` 读控件树当场抓到 2.4 第一版 `controlsB` 漏 `addView`（目标值/补值/还原整行消失），控件树对照比只看截图更早发现。
+- 版本纪律：`versionName 2.4 / versionCode 6`；仓库 APK 与平板安装包 SHA-256 一致（`8e62327c…2f8e13`）才算交付；带资产检查的构建脚本比口头约定可靠。
 
 ### 2.6 交付与协作
 
@@ -105,7 +107,7 @@ save names=11542 pid213666='Ruben Loftus-Cheek'
 OK: live index guards passed
 ```
 
-并核对 `shasum -a 256 jersey-app/apk/jersey-app.apk` = `65542da55c6703cb416eaedb93baf9a2b93809c8d3e8059f6eb843b54e9e77b1`，与 `docs/attr_editor_2_3_20261225.md` 的平板安装包记录一致（2.2 的旧 hash `9a16b6dc…a189d` 见 `docs/attr_team_list_20261224.md`）。
+并核对 `shasum -a 256 jersey-app/apk/jersey-app.apk` = `8e62327cbce60a8347c28c15d42c9a163e17fc1fd86945bc829ea30dea2f8e13`，与 `docs/attr_editor_2_4_20261225.md` 的平板安装包记录一致（2.3 的旧 hash `65542da5…e77b1` / 2.2 的 `9a16b6dc…a189d` 分别见对应文档）。
 
 2.3 的真机保存验证（Mi Pad 4）：De Sciglio（pid 206058）目标 80 → 保存到两库，扑救 10→80、抢断 79→80、传中 78→80、潜力 78→80，冲刺速度 85 不变；随后用 App 生成的 `.bak_attr` 恢复原库并核对 md5（main `103e0781…` / newdb `731fe23f…`），删掉两份 `.bak_attr`。
 
@@ -139,6 +141,7 @@ OK: live index guards passed
 - [改号 App 2.1：实时姓名与生涯生成球员名修复](jersey_live_index_fix_20261224.md)
 - [改能力 / 潜力编辑器 2.2：当前球队名单 + 搜索](attr_team_list_20261224.md)
 - [改能力 / 潜力编辑器 2.3：分项能力、按位置建议、宽屏网格、键盘收起](attr_editor_2_3_20261225.md)
+- [改能力 / 潜力编辑器 2.4：易用性 + Android CLI 实测](attr_editor_2_4_20261225.md)
 - [改号 App 说明](../jersey-app/README.md) · [Magisk 自动悬浮模块](../magisk-module/README.md)
 - 多语言说明： [中文](../README.md) · [English](../README.en.md) · [Español](../README.es.md) · [日本語](../README.ja.md) · [Português](../README.pt.md) · [Русский](../README.ru.md) · [العربية](../README.ar.md)
 

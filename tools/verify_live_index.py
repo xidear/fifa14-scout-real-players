@@ -168,15 +168,19 @@ def main():
     manifest = open(os.path.join(ROOT, "jersey-app", "src", "AndroidManifest.xml"), encoding="utf-8").read()
     vc = re.search(r'android:versionCode="(\d+)"', manifest)
     vn = re.search(r'android:versionName="([^"]+)"', manifest)
-    if not vc or int(vc.group(1)) < 5:
-        errors.append("versionCode must be >= 5 (2.3 attribute-editor build)")
-    if not vn or vn.group(1) != "2.3":
-        errors.append("versionName must be 2.3")
+    if not vc or int(vc.group(1)) < 6:
+        errors.append("versionCode must be >= 6 (2.4 attribute-editor UX build)")
+    if not vn or vn.group(1) != "2.4":
+        errors.append("versionName must be 2.4")
     attr = open(os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrEditorActivity.java"), encoding="utf-8").read()
     if "renderTeam" not in attr or "loadCareer" not in attr:
         errors.append("AttrEditorActivity no longer loads the current-team roster")
     for needle, what in (("hideKeyboard", "in-app keyboard hide"), ("收起键盘", "hide-keyboard button"),
-                         ("AttrGuide.summary", "roster stat summary"), ("setOnEditorActionListener", "IME done action")):
+                         ("AttrGuide.summary", "roster stat summary"), ("setOnEditorActionListener", "IME done action"),
+                         ("leaveEditor", "unsaved-changes confirm"), ("放弃未保存的修改", "discard dialog title"),
+                         ("已改动 ", "dirty counter"), ("已保存并校验", "persisted save status"),
+                         ("还原", "restore button"), ("清空", "search clear button"),
+                         ("setMinimumHeight(dp(44))", "44dp touch target"), ("setContentDescription", "a11y descriptions")):
         if needle not in attr:
             errors.append("AttrEditorActivity missing %s (%s)" % (what, needle))
     guide_path = os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrGuide.java")

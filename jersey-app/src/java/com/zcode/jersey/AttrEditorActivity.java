@@ -2,6 +2,7 @@ package com.zcode.jersey;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
@@ -50,6 +51,12 @@ public class AttrEditorActivity extends Activity {
     private TextView statusView;
     private EditText searchBox;
     private LinearLayout resultsBox;
+    private ScrollView resultsScroll;
+    private int savedScrollY;
+    private boolean editorDirty;
+    private int dirtyCount;
+    private boolean saving;
+    private String savedNotice;
     private String query = "";
     private PlayerIndex index;
     private List<SaveBackend.Block> saveBlocks = new ArrayList<>();
@@ -89,8 +96,26 @@ public class AttrEditorActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (showingEditor) { showSearchScreen(); return; }
+        if (showingEditor) { leaveEditor(); return; }
         super.onBackPressed();
+    }
+
+    /** Leaving with unsaved input must be explicit: the user may have spent a minute on 26 values. */
+    private void leaveEditor() {
+        if (saving) { toast("正在保存，请稍候…"); return; }
+        if (editorDirty) {
+            new AlertDialog.Builder(this)
+                    .setTitle("放弃未保存的修改？")
+                    .setMessage("已改动 " + dirtyCount + " 项，还没有写入数据库。")
+                    .setPositiveButton("放弃修改", (d, w) -> {
+                        editorDirty = false;
+                        showSearchScreen();
+                    })
+                    .setNegativeButton("继续编辑", null)
+                    .show();
+        } else {
+            showSearchScreen();
+        }
     }
 
     private boolean hasStoragePermission() {
@@ -156,10 +181,11 @@ public class AttrEditorActivity extends Activity {
     private EditText numberInput(String value) {
         EditText field = input("", true);
         field.setText(value);
-        field.setTextSize(15);
+        field.setTextSize(16);
         field.setSingleLine(true);
         field.setGravity(Gravity.CENTER);
-        field.setPadding(dp(4), dp(4), dp(4), dp(4));
+        field.setMinimumHeight(dp(44));
+        field.setPadding(dp(4), dp(6), dp(4), dp(6));
         field.setImeOptions(EditorInfo.IME_ACTION_DONE);
         field.setSelectAllOnFocus(true);
         field.setOnEditorActionListener((v, actionId, event) -> {
@@ -190,22 +216,33 @@ public class AttrEditorActivity extends Activity {
         searchBox = input("搜索球员（模糊，如 raya）；清空回到当前球队", false);
         searchBox.setSingleLine(true);
         searchBox.setText(query);
+        final Button clearButton = button("清空", v -> {
+            searchBox.setText("");
+            hideKeyboard();
+        });
         searchBox.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {}
             public void afterTextChanged(Editable s) {
                 query = s.toString();
+                boolean hasQuery = query.length() > 0;
+                clearButton.setEnabled(hasQuery);
+                clearButton.setAlpha(hasQuery ? 1f : 0.4f);
                 scheduleSearch();
             }
         });
+        boolean hasQuery = query != null && query.length() > 0;
+        clearButton.setEnabled(hasQuery);
+        clearButton.setAlpha(hasQuery ? 1f : 0.4f);
         searchRow.addView(searchBox, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        searchRow.addView(clearButton);
         searchRow.addView(button("刷新", v -> loadDatabases()));
         root.addView(searchRow);
 
         resultsBox = new LinearLayout(this);
         resultsBox.setOrientation(LinearLayout.VERTICAL);
-        ScrollView resultsScroll = new ScrollView(this);
+        resultsScroll = new ScrollView(this);
         resultsScroll.addView(resultsBox);
         root.addView(resultsScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -309,6 +346,7 @@ public class AttrEditorActivity extends Activity {
     private void renderResults() {
         if (resultsBox == null || mainDb == null) return;
         resultsBox.removeAllViews();
+        if (resultsScroll != null) resultsScroll.scrollTo(0, 0);
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) renderTeam();
         else renderSaveSearch(q);
@@ -386,17 +424,27 @@ public class AttrEditorActivity extends Activity {
     private void addPlayerRow(final int playerId, String caption, String stats) {
         final boolean editable = mainDb.row(playerId) >= 0;
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(10), dp(5), dp(10), dp(5));
         row.setBackgroundColor(editable ? 0xFF1E1E1E : 0xFF161616);
+
+        LinearLayout lines = new LinearLayout(this);
+        lines.setOrientation(LinearLayout.VERTICAL);
         TextView line1 = text(caption, 15, editable ? Color.WHITE : 0xFF9E9E9E);
         line1.setTypeface(null, android.graphics.Typeface.BOLD);
-        row.addView(line1);
+        lines.addView(line1);
         if (stats != null && !stats.isEmpty()) {
             TextView line2 = text(stats, 13, 0xFFB0BEC5);
             line2.setPadding(0, dp(1), 0, 0);
-            row.addView(line2);
+            lines.addView(line2);
         }
+        row.addView(lines, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView action = text(editable ? "编辑 ›" : "只读", 14,
+                editable ? 0xFFFFB74D : 0xFF757575);
+        action.setPadding(dp(12), 0, 0, 0);
+        row.addView(action);
         row.setClickable(true);
         row.setFocusable(true);
         row.setOnClickListener(v -> {
@@ -410,6 +458,11 @@ public class AttrEditorActivity extends Activity {
     }
 
     private void showEditor(int playerId) {
+        if (resultsScroll != null) savedScrollY = resultsScroll.getScrollY();
+        editorDirty = false;
+        dirtyCount = 0;
+        saving = false;
+        savedNotice = null;
         if (mainDb == null || mainDb.row(playerId) < 0) {
             toast("该球员是生涯生成球员，不在 fifa.db 中，无法改能力/潜力");
             return;
@@ -424,8 +477,13 @@ public class AttrEditorActivity extends Activity {
 
     private void showSearchScreen() {
         showingEditor = false;
+        editorDirty = false;
         setContentView(buildSearchScreen());
         if (mainDb != null) renderResults();
+        if (resultsScroll != null && savedScrollY > 0) {
+            final int restoreY = savedScrollY;
+            resultsScroll.post(() -> resultsScroll.scrollTo(0, restoreY));
+        }
     }
 
     private View buildEditor(final int playerId) {
@@ -438,8 +496,7 @@ public class AttrEditorActivity extends Activity {
         final LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF121212);
-
-        ScrollView scroll = new ScrollView(this);
+        final ScrollView scroll = new ScrollView(this);
         final LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16), dp(8), dp(16), dp(8));
@@ -458,7 +515,7 @@ public class AttrEditorActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(button("返回", v -> {
             hideKeyboard();
-            showSearchScreen();
+            leaveEditor();
         }));
         content.addView(header);
 
@@ -468,35 +525,50 @@ public class AttrEditorActivity extends Activity {
 
         final Map<String, EditText> inputByKey = new HashMap<>();
         final Map<String, TextView> labelByKey = new HashMap<>();
+        final TextView changeStatus = text("", 13, 0xFFFFB74D);
 
         LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setGravity(Gravity.CENTER_VERTICAL);
-        controls.addView(text("位置", 14, Color.WHITE));
+        controls.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout controlsA = new LinearLayout(this);
+        controlsA.setOrientation(LinearLayout.HORIZONTAL);
+        controlsA.setGravity(Gravity.CENTER_VERTICAL);
+        controlsA.addView(text("位置", 14, Color.WHITE));
         final Spinner positionChoice = new Spinner(this);
+        String[] positionLabels = new String[AttrBackend.POSITION_CODES.length];
+        for (int i = 0; i < positionLabels.length; i++) {
+            positionLabels[i] = AttrGuide.positionText(AttrBackend.POSITION_CODES[i]);
+        }
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, AttrBackend.POSITION_NAMES);
+                android.R.layout.simple_spinner_item, positionLabels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         positionChoice.setAdapter(adapter);
-        int positionIndex = AttrGuide.positionIndex(originalPosition);
+        final int positionIndex = AttrGuide.positionIndex(originalPosition);
         final boolean positionKnown = positionIndex >= 0;
         positionChoice.setSelection(positionKnown ? positionIndex : 0);
-        controls.addView(positionChoice, new LinearLayout.LayoutParams(dp(96),
+        controlsA.addView(positionChoice, new LinearLayout.LayoutParams(dp(160),
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        controls.addView(text(" 潜力", 14, Color.WHITE));
+        controlsA.addView(text("    潜力", 14, Color.WHITE));
         final EditText potentialInput = numberInput(String.valueOf(database.potential(playerId)));
-        controls.addView(potentialInput, new LinearLayout.LayoutParams(dp(56),
+        potentialInput.setContentDescription("潜力 数值");
+        controlsA.addView(potentialInput, new LinearLayout.LayoutParams(dp(64),
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         inputByKey.put("potential", potentialInput);
+        controls.addView(controlsA);
 
-        controls.addView(text(" 目标值", 14, Color.WHITE));
+        LinearLayout controlsB = new LinearLayout(this);
+        controlsB.setOrientation(LinearLayout.HORIZONTAL);
+        controlsB.setGravity(Gravity.CENTER_VERTICAL);
+        controlsB.addView(text("目标值", 14, Color.WHITE));
         final EditText targetInput = numberInput("80");
-        controls.addView(targetInput, new LinearLayout.LayoutParams(dp(56),
+        targetInput.setContentDescription("目标值 数值");
+        controlsB.addView(targetInput, new LinearLayout.LayoutParams(dp(64),
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final Button fillButton = button("全部补到目标值", v -> {
             hideKeyboard();
+            final String potentialBeforeFill = potentialInput.getText().toString().trim();
             int target;
             try {
                 target = Integer.parseInt(targetInput.getText().toString().trim());
@@ -523,12 +595,16 @@ public class AttrEditorActivity extends Activity {
                     changed++;
                 }
             }
-            toast("已把 " + changed + " 项补到 " + target + "，点保存写入");
+            boolean potentialTouched = !potentialInput.getText().toString().trim()
+                    .equals(potentialBeforeFill);
+            toast("已把 " + changed + " 项" + (potentialTouched ? "（含潜力）" : "")
+                    + "补到 " + target + "（尚未保存）");
         });
-        controls.addView(fillButton);
+        controlsB.addView(fillButton);
+        controls.addView(controlsB);
         content.addView(controls);
 
-        // FIFA14-like groups in a compact grid: 3 columns on the Mi Pad 4 landscape window.
+        // FIFA14-like groups in a grid whose column count follows the screen width.
         for (AttrGuide.Group group : AttrGuide.GROUPS) {
             TextView heading = text(group.label, 13, 0xFF80CBC4);
             heading.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -547,9 +623,15 @@ public class AttrEditorActivity extends Activity {
                 TextView label = text(field.label, 14, Color.WHITE);
                 cell.addView(label, new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                EditText fieldInput = numberInput(String.valueOf(database.field(playerId, field.bit)));
-                cell.addView(fieldInput, new LinearLayout.LayoutParams(dp(56),
+                final EditText fieldInput = numberInput(String.valueOf(database.field(playerId, field.bit)));
+                fieldInput.setContentDescription(field.label + " 数值");
+                cell.addView(fieldInput, new LinearLayout.LayoutParams(dp(64),
                         ViewGroup.LayoutParams.WRAP_CONTENT));
+                cell.setOnClickListener(v -> {
+                    fieldInput.requestFocus();
+                    InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                    if (imm != null) imm.showSoftInput(fieldInput, InputMethodManager.SHOW_IMPLICIT);
+                });
                 row.addView(cell, new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 labelByKey.put(key, label);
@@ -569,6 +651,44 @@ public class AttrEditorActivity extends Activity {
                 content.addView(row);
             }
         }
+
+        final Runnable updateDirty = new Runnable() {
+            @Override
+            public void run() {
+                int changed = 0;
+                for (AttrBackend.Field field : AttrBackend.ATTRIBUTES) {
+                    EditText in = inputByKey.get(field.key);
+                    if (in == null) continue;
+                    boolean differs;
+                    try {
+                        int value = Integer.parseInt(in.getText().toString().trim());
+                        differs = value != database.field(playerId, field.bit);
+                    } catch (Exception e) {
+                        differs = true;
+                    }
+                    in.setTextColor(differs ? 0xFF4FC3F7 : Color.WHITE);
+                    if (differs) changed++;
+                }
+                int selected = positionChoice.getSelectedItemPosition();
+                if (selected < 0) selected = 0;
+                int chosen = AttrBackend.POSITION_CODES[selected];
+                if (!positionKnown && selected == 0) chosen = originalPosition;
+                if (chosen != originalPosition) changed++;
+                dirtyCount = changed;
+                editorDirty = changed > 0;
+                if (editorDirty) {
+                    savedNotice = null;
+                    changeStatus.setTextColor(0xFFFFB74D);
+                    changeStatus.setText("已改动 " + changed + " 项 · 尚未保存");
+                } else if (savedNotice != null) {
+                    changeStatus.setTextColor(0xFF81C784);
+                    changeStatus.setText(savedNotice);
+                } else {
+                    changeStatus.setTextColor(0xFF9E9E9E);
+                    changeStatus.setText("与数据库一致");
+                }
+            }
+        };
 
         final Runnable updateGuide = new Runnable() {
             @Override
@@ -600,6 +720,7 @@ public class AttrEditorActivity extends Activity {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
                 updateGuide.run();
+                updateDirty.run();
             }
 
             @Override
@@ -607,7 +728,31 @@ public class AttrEditorActivity extends Activity {
         });
         updateGuide.run();
 
-        TextView note = text("★ 为该位置建议优先修改的能力。潜力是独立字段；综合由游戏按属性计算。\n点「收起键盘」或输入法的完成键可收起数字键盘。", 12, 0xFF9E9E9E);
+        final Button restoreButton = button("还原", v -> {
+            hideKeyboard();
+            for (AttrBackend.Field field : AttrBackend.ATTRIBUTES) {
+                EditText in = inputByKey.get(field.key);
+                if (in != null) in.setText(String.valueOf(database.field(playerId, field.bit)));
+            }
+            positionChoice.setSelection(positionKnown ? positionIndex : 0);
+            updateGuide.run();
+            updateDirty.run();
+            toast("已还原为数据库中的值（未保存）");
+        });
+        controlsB.addView(restoreButton);
+
+        for (AttrBackend.Field field : AttrBackend.ATTRIBUTES) {
+            final EditText in = inputByKey.get(field.key);
+            if (in == null) continue;
+            in.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                public void onTextChanged(CharSequence s, int a, int b, int c) {}
+                public void afterTextChanged(Editable s) { updateDirty.run(); }
+            });
+        }
+        updateDirty.run();
+
+        TextView note = text("★ 橙色 = 位置建议 · 蓝色数字 = 已改动 · 综合由游戏按属性计算", 12, 0xFF9E9E9E);
         note.setPadding(0, dp(6), 0, 0);
         content.addView(note);
 
@@ -617,6 +762,7 @@ public class AttrEditorActivity extends Activity {
         bar.addView(button("收起键盘", v -> hideKeyboard()), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button save = button("保存到两个数据库", v -> {
+            if (saving) { toast("正在保存，请稍候…"); return; }
             hideKeyboard();
             List<Integer> values = new ArrayList<>();
             for (AttrBackend.Field field : AttrBackend.ATTRIBUTES) {
@@ -642,6 +788,8 @@ public class AttrEditorActivity extends Activity {
         });
         bar.addView(save, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 2f));
+        changeStatus.setPadding(dp(16), 0, dp(16), dp(2));
+        root.addView(changeStatus);
         root.addView(bar);
 
         return root;
@@ -649,6 +797,7 @@ public class AttrEditorActivity extends Activity {
 
     private void saveValues(int playerId, List<AttrBackend.Field> fields,
                             List<Integer> values, int chosenPosition) {
+        saving = true;
         Log.i("AttrEditorActivity save start pid=" + playerId);
         new Thread(() -> {
             boolean running = AttrBackend.gameRunning();
@@ -692,6 +841,10 @@ public class AttrEditorActivity extends Activity {
             ui.post(() -> {
                 mainDb = mainReloaded;
                 newDb = newReloaded;
+                saving = false;
+                editorDirty = false;
+                dirtyCount = 0;
+                savedNotice = "已保存并校验（" + mainResult.method + "）· 冷启动 FIFA14 生效";
                 Toast.makeText(this, "已写入并校验（" + mainResult.method
                         + "）。冷启动 FIFA14 后生效。", Toast.LENGTH_LONG).show();
                 setContentView(buildEditor(playerId));
@@ -701,7 +854,10 @@ public class AttrEditorActivity extends Activity {
 
     private void fail(String message) {
         Log.e("AttrEditorActivity " + message);
-        ui.post(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show());
+        ui.post(() -> {
+            saving = false;
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        });
     }
 
     private void toast(String message) {

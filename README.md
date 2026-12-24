@@ -5,11 +5,11 @@
 两个互相独立的部分：
 
 1. **球探真实球员池**：把原版 FIFA14 数据库里 `400000–416281` 的 16,282 个假球员全部替换成真实职业球员（2014–2026 大赛名单 + FIFA15–FC26 评分），并给 1,826 名原版已有球员写入历史最高潜力。配套两个 `fifa.db`，覆盖即用；也附推送脚本。
-2. **改号 App（2.3，已内置改能力编辑器）**：Android 外置悬浮工具。进入生涯模式后在屏幕上出现一个可隐藏、可整体移除的「改」按钮，选中球员、输入号码，直接修改生涯存档；号码被占用时自动交换。用于解决「新援抢走 2 号」这类引擎选号问题。2.1 起球员姓名实时读取平板的 `fifa.db`，不再使用内置索引；2.2 改能力/潜力编辑器默认显示当前生涯球队名单，并可搜索全存档；2.3 名单行显示分项能力，编辑页按 FIFA14 分组分列并给出位置建议，数字键盘可用「收起键盘」按钮收掉。
+2. **改号 App（2.4，已内置改能力编辑器）**：Android 外置悬浮工具。进入生涯模式后在屏幕上出现一个可隐藏、可整体移除的「改」按钮，选中球员、输入号码，直接修改生涯存档；号码被占用时自动交换。用于解决「新援抢走 2 号」这类引擎选号问题。2.1 起球员姓名实时读取平板的 `fifa.db`，不再使用内置索引；2.2 改能力/潜力编辑器默认显示当前生涯球队名单，并可搜索全存档；2.3 名单行显示分项能力，编辑页按 FIFA14 分组分列并给出位置建议，数字键盘可用「收起键盘」按钮收掉；2.4 修易用性：加大触控目标、未保存确认、还原、常驻保存状态、搜索清空。
 
 > 已在已 root（Magisk）的小米平板 4、Android 10、原版 FIFA14（包名 `com.ea.game.fifa14_row`）上实测。其他设备/包名请自行改脚本里的路径。
 
-> 2.1 姓名修复：[docs/jersey_live_index_fix_20261224.md](docs/jersey_live_index_fix_20261224.md)；2.2 改能力球队列表：[docs/attr_team_list_20261224.md](docs/attr_team_list_20261224.md)；2.3 分项能力 / 网格 / 位置建议 / 键盘收起：[docs/attr_editor_2_3_20261225.md](docs/attr_editor_2_3_20261225.md)。
+> 2.1 姓名修复：[docs/jersey_live_index_fix_20261224.md](docs/jersey_live_index_fix_20261224.md)；2.2 改能力球队列表：[docs/attr_team_list_20261224.md](docs/attr_team_list_20261224.md)；2.3 分项能力 / 网格 / 位置建议 / 键盘收起：[docs/attr_editor_2_3_20261225.md](docs/attr_editor_2_3_20261225.md)；2.4 易用性（Android CLI 实测）：[docs/attr_editor_2_4_20261225.md](docs/attr_editor_2_4_20261225.md)。
 >
 > 跨模块工作经验（含未验证事项与验收命令）：[docs/work_experience.md](docs/work_experience.md)。
 
@@ -94,7 +94,7 @@ macOS/Linux 也可以直接用 `tools/push_db.sh`。不想用脚本就手动覆�
 
 ![悬浮按钮](docs/screenshot-button.png)
 
-### 改能力 / 潜力编辑器（2.3）
+### 改能力 / 潜力编辑器（2.4）
 
 主界面点「打开改能力 / 潜力编辑器」→ 默认显示当前生涯球队名单。每行显示位置、潜力和该位置的 5 个分项能力（GK：扑救、门将反应、门将站位、手型、反应；其他位置：冲刺速度、加速度 + 位置建议的其余 3 项）。点球员进入编辑：
 
@@ -102,8 +102,9 @@ macOS/Linux 也可以直接用 `tools/push_db.sh`。不想用脚本就手动覆�
 - 顶部按位置给出建议：「位置建议（RB 右后卫）· 优先修改：冲刺速度、加速度、传中、体能、抢断、盯人」，建议项标 ★ 和橙色；改「位置」下拉后建议立即更新。
 - 底部常驻「收起键盘」与「保存到两个数据库」；数字键盘可用 App 的「收起键盘」或输入法 ✓ 收起。
 - 保存前关闭 FIFA14；先备份 `.bak_attr`，写入后回读校验，主库与 New DB 同时改。
+- 2.4：输入框加高到 44dp，点字段名也能聚焦并弹键盘；有改动时按返回先弹确认；底部常驻 `已改动 N 项 · 尚未保存` / `已保存并校验…`；目标值旁有「还原」、搜索旁有「清空」；改动后的数字变蓝，建议项仍是橙色 ★。
 
-截图：[名单](docs/attr_editor_2_3_roster.png) · [GK](docs/attr_editor_2_3_gk.png) · [RB](docs/attr_editor_2_3_rb.png) · [键盘](docs/attr_editor_2_3_keyboard.png)。细节见 [docs/attr_editor_2_3_20261225.md](docs/attr_editor_2_3_20261225.md)。
+截图：[名单 2.3](docs/attr_editor_2_3_roster.png) · [GK](docs/attr_editor_2_3_gk.png) · [RB](docs/attr_editor_2_3_rb.png) · [键盘](docs/attr_editor_2_3_keyboard.png)；2.4：[名单](docs/attr_editor_2_4_roster.png) · [编辑页](docs/attr_editor_2_4_editor.png) · [未保存确认](docs/attr_editor_2_4_dirty_dialog.png) · [已保存](docs/attr_editor_2_4_saved.png)。细节见 [docs/attr_editor_2_3_20261225.md](docs/attr_editor_2_3_20261225.md)、[docs/attr_editor_2_4_20261225.md](docs/attr_editor_2_4_20261225.md)。
 
 ### 可选：进游戏自动出现按钮（Magisk 模块）
 
