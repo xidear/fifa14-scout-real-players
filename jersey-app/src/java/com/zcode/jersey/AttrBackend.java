@@ -149,24 +149,33 @@ final class AttrBackend {
         String name(int playerId) {
             int offset = row(playerId);
             if (offset < 0) return null;
-            ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-            StringBuilder out = new StringBuilder();
-            int[] shifts = layout.rowSize == 72 ? new int[]{4, 8, 12} : new int[]{4, 8, 12, 16};
-            for (int shift : shifts) {
-                int pointer = b.getInt(offset + shift);
-                if (pointer <= 0 || pointer + 2 > data.length) continue;
-                int length = (data[pointer] & 0xFF) | ((data[pointer + 1] & 0xFF) << 8);
-                if (length <= 0 || pointer + 2 + length > data.length) continue;
-                try {
-                    String part = new String(data, pointer + 2, length, "UTF-8");
-                    if (!part.isEmpty()) {
-                        if (out.length() > 0) out.append(' ');
-                        out.append(part);
-                    }
-                } catch (Exception ignored) {
-                }
+            String first = namePart(offset + 4);
+            String last = namePart(offset + 8);
+            String nick = namePart(offset + 12);
+            String extra = layout.rowSize >= 76 ? namePart(offset + 16) : null;
+            first = first == null ? "" : first.trim();
+            last = last == null ? "" : last.trim();
+            nick = nick == null ? "" : nick.trim();
+            extra = extra == null ? "" : extra.trim();
+            // Same display rule as PlayerIndex: first + surname; nickname only as fallback.
+            if (!first.isEmpty() && !last.isEmpty()) return first + " " + last;
+            if (!last.isEmpty()) return last;
+            if (!first.isEmpty()) return first;
+            if (!nick.isEmpty()) return nick;
+            return extra.isEmpty() ? null : extra;
+        }
+
+        private String namePart(int fieldOffset) {
+            int pointer = (data[fieldOffset] & 0xFF) | ((data[fieldOffset + 1] & 0xFF) << 8)
+                    | ((data[fieldOffset + 2] & 0xFF) << 16) | ((data[fieldOffset + 3] & 0xFF) << 24);
+            if (pointer <= 0 || pointer + 2 > data.length) return null;
+            int length = (data[pointer] & 0xFF) | ((data[pointer + 1] & 0xFF) << 8);
+            if (length <= 0 || length > 512 || pointer + 2 + length > data.length) return null;
+            try {
+                return new String(data, pointer + 2, length, "UTF-8");
+            } catch (Exception e) {
+                return null;
             }
-            return out.length() == 0 ? null : out.toString();
         }
 
         int position(int playerId) {

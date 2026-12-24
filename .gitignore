@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 out/
+work/
 .push_db.tmp.sh
 *.keystore
 *.jks

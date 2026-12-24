@@ -2,6 +2,13 @@
 
 在原版 FIFA14 生涯模式里给球员改球衣号。不修改游戏 APK、不改数据库，直接改生涯存档；号码被占用时与对方交换。
 
+## 2.1 变更（2026-12-24）
+
+- **删除随包 `assets/fifa.db`**：`PlayerIndex` 每次加载直接读平板当前的 `cmn/fifa.db` 与 `cmn/New DB/fifa.db`，不再用 App 内置的旧 pid→姓名索引。
+- 新增 `SaveNames.java`：从存档里的 72 字节球员表和姓名池解析**生涯生成球员**（数据库里没有的 pid，例如 `213666 → Ruben Loftus-Cheek`）。
+- `AttrBackend` 的姓名显示也统一为「名 + 姓」，不再拼上短名。
+- 版本号 2.1（versionCode 3），改号与改能力在同一个 APK。
+
 ## 功能
 
 - 屏幕上只有一个 46dp 的圆形「改」按钮，**可拖动到屏幕任意位置**，位置会记住；点开才是面板。
@@ -20,7 +27,7 @@
 - 允许「显示在其他应用上层」（App 首次进入会自己申请）。
 - 游戏为原版 FIFA14，包名 `com.ea.game.fifa14_row`，存档在
   `/sdcard/Android/data/com.ea.game.fifa14_row/SAVECAREER.*`。
-- 实测：小米平板 4（Android 8.1 / crDroid 6.12）、Magisk 30.7。
+- 实测：小米平板 4（Android 10 / crDroid）、Magisk。
 
 ## 安装
 
@@ -63,11 +70,13 @@ src/java/com/zcode/jersey/
   MainActivity.java    启动页、状态、开启/移除
   PanelService.java    前台服务：悬浮按钮、面板、球队选择、号码弹窗
   SaveBackend.java     存档读写：发现球队块、改/换号码、属主保持、自动备份
-  PlayerIndex.java     读取 assets/fifa.db（pid→姓名、球队→名单）
+  PlayerIndex.java     实时读取设备上的 cmn/fifa.db + New DB（pid→姓名、球队→名单）
+  SaveNames.java       从 SAVECAREER 的 72 字节球员表解析生涯生成球员姓名
+  AttrBackend.java     两个 fifa.db 的属性读写；改能力编辑器
+  AttrEditorActivity.java 改能力界面
   RootUtil.java        su 封装
   RootBridge.java      PC 桥接回退（可选）
-src/assets/fifa.db     790 KB 索引：32,564 名球员、631 支球队（由 tools/build_player_index.py 从 cmn/fifa.db 重新生成）
-apk/jersey-app.apk     已签名可安装包
+apk/jersey-app.apk     已签名可安装包（2.1）
 ```
 
 ## 重新编译
@@ -87,7 +96,8 @@ Windows 下也可以直接用 Git Bash。产物在 `jersey-app/out/jersey-app.ap
 ## 已知限制
 
 - 只实测过 `com.ea.game.fifa14_row` 与原版存档；其他版本需改 `SaveBackend.DIR`。
-- 名字来自随包的 `assets/fifa.db`（由球探球员池生成）；未收录的 pid 会显示 `pid N`。
+- 球员名实时读设备上的两个 `fifa.db`；数据库里没有的生涯生成球员名从存档解析。若未来存档结构变化导致解析不到，才退回显示 `pid N`。
+- 2.1 换了新的签名证书（旧 keystore 未找到）：旧版无法直接覆盖安装；先备份 `jersey.xml`（球队 id / 悬浮按钮位置），卸载旧版再安装 2.1。新 keystore 不入库。
 - 号码范围 1–99。
 - 存档写入在后台线程完成，界面会提示「重新读档后生效」。
 
@@ -95,9 +105,9 @@ Windows 下也可以直接用 Git Bash。产物在 `jersey-app/out/jersey-app.ap
 
 仅供个人离线使用。改存档前请自行备份；因使用本工具造成的存档损坏/丢失由使用者自行承担。
 
-## 改能力编辑器（2.0）
+## 改能力编辑器（2.0，已并入 2.1 APK）
 
-原改号功能保持不变。主界面新增「打开改能力编辑器（免 root）」按钮，打开 `AttrEditorActivity`。
+原改号功能保持不变。主界面新增「打开改能力编辑器（免 root）」按钮，打开 `AttrEditorActivity`。2.1 的 `jersey-app/apk/jersey-app.apk` 已包含本编辑器，不再需要单独安装 `attr-app`。
 
 1. 搜索任意球员。
 2. 编辑 26 项属性：加速度、侵略性、控球、传中、盘带、射门、任意球、头球、长传、远射、盯人、沉着、跑位、潜力、反应、短传、射门力量、冲刺速度、体能、力量、抢断、战术意识、扑救、门将站位、手型、门将反应。

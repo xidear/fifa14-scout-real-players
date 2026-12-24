@@ -2,6 +2,7 @@
 
 ## 当前有效（以这些为准）
 
+- [jersey_live_index_fix_20261224.md](jersey_live_index_fix_20261224.md) — 改号 App 2.1：删除内置索引，实时读设备库；存档生成球员名解析；2.1 安装与验证。
 - [FIFA14_球探池与闪退修复_20261129.md](FIFA14_球探池与闪退修复_20261129.md) —
   本会话权威记录：最终库、全量审计、存档 overall 表、赛季末闪退 tombstone、v4 OBB、部署/回滚。
 - [scout_donor_fix_20261129.md](scout_donor_fix_20261129.md) — donor/候选池数据修复细节。

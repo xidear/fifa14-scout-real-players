@@ -510,6 +510,8 @@ public class PanelService extends Service {
                 ui.post(() -> statusView.setText("读取失败（需要 root）"));
                 return;
             }
+            PlayerIndex liveIndex = PlayerIndex.get(this);
+            if (liveIndex != null) liveIndex.setSaveNames(data);
             List<SaveBackend.Block> bs = SaveBackend.parse(data);
             int header = SaveBackend.headerTeam(data);
             int useTeam = team;
@@ -631,7 +633,7 @@ public class PanelService extends Service {
         listView.removeAllViews();
         PlayerIndex ix = PlayerIndex.get(this);
         if (ix == null) {
-            if (statusView != null) statusView.setText("球员索引加载失败：assets/fifa.db 读取异常");
+            if (statusView != null) statusView.setText("球员库读取失败：请确认 FIFA14 的两个 fifa.db 可读");
             return;
         }
         String q = query == null ? "" : query.trim();

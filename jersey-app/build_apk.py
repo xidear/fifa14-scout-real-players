@@ -90,11 +90,16 @@ def main():
 
     run([os.path.join(bt, exe("aapt2")), "compile", "--dir", os.path.join(SRC, "res"),
          "-o", os.path.join(OUT, "res.zip")])
-    run([os.path.join(bt, exe("aapt2")), "link", "-I", aj,
-         "--manifest", os.path.join(SRC, "AndroidManifest.xml"),
-         "-o", os.path.join(OUT, "res.apk"),
-         "--java", os.path.join(OUT, "gen"),
-         "-A", os.path.join(SRC, "assets"), os.path.join(OUT, "res.zip")])
+    link = [os.path.join(bt, exe("aapt2")), "link", "-I", aj,
+            "--manifest", os.path.join(SRC, "AndroidManifest.xml"),
+            "-o", os.path.join(OUT, "res.apk"),
+            "--java", os.path.join(OUT, "gen")]
+    assets = os.path.join(SRC, "assets")
+    # 2.1+: never bundle a pid index again; names come live from the device's fifa.db.
+    if os.path.isdir(assets) and os.listdir(assets):
+        sys.exit("2.1+ does not bundle assets; remove " + assets)
+    link.append(os.path.join(OUT, "res.zip"))
+    run(link)
 
     java_files = []
     for base in (os.path.join(SRC, "java"), os.path.join(OUT, "gen")):
