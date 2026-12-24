@@ -2,6 +2,14 @@
 
 在原版 FIFA14 生涯模式里给球员改球衣号。不修改游戏 APK、不改数据库，直接改生涯存档；号码被占用时与对方交换。
 
+## 2.2 变更（2026-12-24）
+
+- 改能力 / 潜力编辑器默认显示**当前生涯球队名单**：从最新 `SAVECAREER` 的球队块取当前队，按号码排序，每行带位置和潜力。
+- 搜索框改为**跨全存档模糊搜索**，清空即回到当前球队；存档里搜不到时再回退到数据库搜索。
+- 生涯生成球员（不在 `fifa.db` 里，如 pid 213666）会标记为「生涯生成球员」，点击会提示无法改能力/潜力。
+- 返回键从编辑页回到列表并保留搜索词；右上角「刷新」重读数据库与当前存档。
+- 版本号 2.2（versionCode 4）。
+
 ## 2.1 变更（2026-12-24）
 
 - **删除随包 `assets/fifa.db`**：`PlayerIndex` 每次加载直接读平板当前的 `cmn/fifa.db` 与 `cmn/New DB/fifa.db`，不再用 App 内置的旧 pid→姓名索引。
@@ -73,10 +81,10 @@ src/java/com/zcode/jersey/
   PlayerIndex.java     实时读取设备上的 cmn/fifa.db + New DB（pid→姓名、球队→名单）
   SaveNames.java       从 SAVECAREER 的 72 字节球员表解析生涯生成球员姓名
   AttrBackend.java     两个 fifa.db 的属性读写；改能力编辑器
-  AttrEditorActivity.java 改能力界面
+  AttrEditorActivity.java 改能力界面：当前球队名单 + 全存档搜索
   RootUtil.java        su 封装
   RootBridge.java      PC 桥接回退（可选）
-apk/jersey-app.apk     已签名可安装包（2.1）
+apk/jersey-app.apk     已签名可安装包（2.2）
 ```
 
 ## 重新编译
@@ -105,9 +113,11 @@ Windows 下也可以直接用 Git Bash。产物在 `jersey-app/out/jersey-app.ap
 
 仅供个人离线使用。改存档前请自行备份；因使用本工具造成的存档损坏/丢失由使用者自行承担。
 
-## 改能力编辑器（2.0，已并入 2.1 APK）
+## 改能力编辑器（2.0 起并入，2.2 当前球队列表）
 
-原改号功能保持不变。主界面新增「打开改能力编辑器（免 root）」按钮，打开 `AttrEditorActivity`。2.1 的 `jersey-app/apk/jersey-app.apk` 已包含本编辑器，不再需要单独安装 `attr-app`。
+原改号功能保持不变。主界面「打开改能力 / 潜力编辑器」进入 `AttrEditorActivity`。2.1 起本编辑器已包含在 `jersey-app/apk/jersey-app.apk`，不再需要单独安装 `attr-app`。
+
+2.2 默认显示当前生涯球队名单（号码、姓名、位置、潜力），可直接点人进入属性编辑；搜索框可模糊搜全存档，清空回到当前球队。读取当前球队名单需要 root 读取 `SAVECAREER`；没有 root 时仍可搜索数据库。
 
 1. 搜索任意球员。
 2. 编辑 26 项属性：加速度、侵略性、控球、传中、盘带、射门、任意球、头球、长传、远射、盯人、沉着、跑位、潜力、反应、短传、射门力量、冲刺速度、体能、力量、抢断、战术意识、扑救、门将站位、手型、门将反应。

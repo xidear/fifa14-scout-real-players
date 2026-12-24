@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Guard for the 2.1 live-index fix (2026-12-24).
+"""Guard for the 2.2 live-index / team-list fix (2026-12-24).
 
 Static checks always run: no bundled assets/fifa.db, no getAssets().open("fifa.db"),
 version >= 2.1.  With --main/--newdb/--save it also checks the actual tablet data:
@@ -168,10 +168,13 @@ def main():
     manifest = open(os.path.join(ROOT, "jersey-app", "src", "AndroidManifest.xml"), encoding="utf-8").read()
     vc = re.search(r'android:versionCode="(\d+)"', manifest)
     vn = re.search(r'android:versionName="([^"]+)"', manifest)
-    if not vc or int(vc.group(1)) < 3:
-        errors.append("versionCode must be >= 3 (2.1 live-index build)")
-    if not vn or vn.group(1) != "2.1":
-        errors.append("versionName must be 2.1")
+    if not vc or int(vc.group(1)) < 4:
+        errors.append("versionCode must be >= 4 (2.2 team-list build)")
+    if not vn or vn.group(1) != "2.2":
+        errors.append("versionName must be 2.2")
+    attr = open(os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrEditorActivity.java"), encoding="utf-8").read()
+    if "renderTeam" not in attr or "loadCareer" not in attr:
+        errors.append("AttrEditorActivity no longer loads the current-team roster")
     if args.apk and zipfile.is_zipfile(args.apk):
         names = zipfile.ZipFile(args.apk).namelist()
         if "assets/fifa.db" in names:

@@ -35,7 +35,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="打开改能力编辑器（免 root）" />
+        android:text="打开改能力 / 潜力编辑器" />
 
     <Button
         android:id="@+id/remove"
@@ -51,7 +51,7 @@
         android:textSize="13sp"
         android:lineSpacingExtra="4dp"
         android:textColor="#9E9E9E"
-        android:text="改号：\n1. 先打开 FIFA14 并进入生涯模式\n2. 点上面的按钮，回到游戏\n3. 屏幕左侧出现小圆按钮「改」，点开面板\n4. 搜球员名 → 定位 → 点号码输入新号\n5. 改完点「收起」，比赛中不会遮挡画面\n\n改能力：\n先关闭 FIFA14，再点「打开改能力编辑器」。\n可改 26 项细分属性、潜力和位置，保存后冷启动游戏生效。" />
+        android:text="改号：\n1. 先打开 FIFA14 并进入生涯模式\n2. 点上面的按钮，回到游戏\n3. 屏幕左侧出现小圆按钮「改」，点开面板\n4. 搜球员名 → 定位 → 点号码输入新号\n5. 改完点「收起」，比赛中不会遮挡画面\n\n改能力：\n先关闭 FIFA14，再点「打开改能力 / 潜力编辑器」。\n默认显示当前生涯球队名单，也可搜全存档。\n可改 26 项细分属性、潜力和位置，保存后冷启动游戏生效。" />
 
     <TextView
         android:layout_width="match_parent"

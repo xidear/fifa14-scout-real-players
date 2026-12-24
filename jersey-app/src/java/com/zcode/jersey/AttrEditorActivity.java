@@ -8,10 +8,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -22,8 +25,14 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
+/**
+ * 改能力 / 潜力。默认显示当前生涯球队名单（和改号面板一样读 SAVECAREER 的球队块），
+ * 输入名字时搜索全存档；存档里找不到再退回搜索 fifa.db。
+ */
 public class AttrEditorActivity extends Activity {
 
     private static final int REQUEST_STORAGE = 2201;
@@ -35,6 +44,21 @@ public class AttrEditorActivity extends Activity {
     private TextView statusView;
     private EditText searchBox;
     private LinearLayout resultsBox;
+    private String query = "";
+    private PlayerIndex index;
+    private List<SaveBackend.Block> saveBlocks = new ArrayList<>();
+    private SaveBackend.Block teamBlock;
+    private int teamId = -1;
+    private String teamName = "";
+    private boolean showingEditor;
+    private Runnable pendingSearch;
+
+    private static final class Career {
+        List<SaveBackend.Block> blocks = new ArrayList<>();
+        SaveBackend.Block team;
+        int teamId = -1;
+        String teamName = "";
+    }
 
     @Override
     protected void onCreate(Bundle bundle) {
@@ -55,6 +79,12 @@ public class AttrEditorActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (!loading && mainDb == null && hasStoragePermission()) loadDatabases();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (showingEditor) { showSearchScreen(); return; }
+        super.onBackPressed();
     }
 
     private boolean hasStoragePermission() {
@@ -112,20 +142,28 @@ public class AttrEditorActivity extends Activity {
         TextView title = text("改能力 / 潜力", 24, Color.WHITE);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(title);
-        root.addView(text("搜索任意球员，编辑属性、潜力与位置。\n保存后冷启动 FIFA14 生效。", 13, 0xFFB0BEC5));
+        root.addView(text("默认显示当前生涯球队名单；输入球员名搜索全存档。\n点球员改属性、潜力与位置，保存后冷启动 FIFA14 生效。", 13, 0xFFB0BEC5));
 
-        statusView = text("读取数据库…", 13, 0xFFB0BEC5);
+        statusView = text(mainDb == null ? "读取数据库和当前球队…" : "读取当前球队…", 13, 0xFFB0BEC5);
         statusView.setPadding(0, dp(8), 0, dp(8));
         root.addView(statusView);
 
         LinearLayout searchRow = new LinearLayout(this);
         searchRow.setOrientation(LinearLayout.HORIZONTAL);
-        searchBox = input("搜索球员，例如 Maignan", false);
+        searchBox = input("搜索球员（模糊，如 raya）；清空回到当前球队", false);
         searchBox.setSingleLine(true);
+        searchBox.setText(query);
+        searchBox.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            public void afterTextChanged(Editable s) {
+                query = s.toString();
+                scheduleSearch();
+            }
+        });
         searchRow.addView(searchBox, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button searchButton = button("搜索", v -> search());
-        searchRow.addView(searchButton);
+        searchRow.addView(button("刷新", v -> loadDatabases()));
         root.addView(searchRow);
 
         resultsBox = new LinearLayout(this);
@@ -137,77 +175,207 @@ public class AttrEditorActivity extends Activity {
         return root;
     }
 
+    private void scheduleSearch() {
+        if (pendingSearch != null) ui.removeCallbacks(pendingSearch);
+        pendingSearch = () -> {
+            pendingSearch = null;
+            if (!showingEditor) renderResults();
+        };
+        ui.postDelayed(pendingSearch, 120);
+    }
+
+    private Career loadCareer(PlayerIndex ix) {
+        Career c = new Career();
+        try {
+            String path = SaveBackend.newestPath();
+            if (path == null) return c;
+            byte[] data = SaveBackend.read(this, path);
+            if (data == null) return c;
+            if (ix != null) ix.setSaveNames(data);
+            c.blocks = SaveBackend.parse(data);
+            int use = SaveBackend.headerTeam(data);
+            if (use <= 0 || SaveBackend.teamBlock(c.blocks, use) == null) {
+                int pref = getSharedPreferences("jersey", MODE_PRIVATE).getInt("team_id", -1);
+                if (pref > 0 && SaveBackend.teamBlock(c.blocks, pref) != null) use = pref;
+                else use = detectLargestTeam(c.blocks);
+            }
+            c.team = SaveBackend.teamBlock(c.blocks, use);
+            c.teamId = use;
+            if (ix != null && use > 0) {
+                PlayerIndex.Team t = ix.team(use);
+                c.teamName = t == null ? ("team " + use) : t.name;
+            }
+        } catch (Exception e) {
+            Log.e("AttrEditorActivity loadCareer failed", e);
+        }
+        return c;
+    }
+
+    private static int detectLargestTeam(List<SaveBackend.Block> blocks) {
+        SaveBackend.Block best = null;
+        for (SaveBackend.Block b : blocks) {
+            if (best == null || b.rows > best.rows
+                    || (b.rows == best.rows && b.team < best.team)) best = b;
+        }
+        return best == null ? -1 : best.team;
+    }
+
     private void loadDatabases() {
         if (loading) return;
         loading = true;
-        if (statusView != null) statusView.setText("读取数据库…");
+        if (statusView != null) statusView.setText("读取数据库和当前球队…");
         new Thread(() -> {
             final AttrBackend.Database loadedMain = AttrBackend.open(this, AttrBackend.MAIN);
             final AttrBackend.Database loadedNew = AttrBackend.open(this, AttrBackend.NEWDB);
+            final PlayerIndex loadedIndex = PlayerIndex.get(this);
+            final Career career = loadCareer(loadedIndex);
             Log.i("AttrEditorActivity load main=" + (loadedMain != null)
-                    + " new=" + (loadedNew != null));
+                    + " new=" + (loadedNew != null) + " team=" + career.teamId
+                    + " rows=" + (career.team == null ? 0 : career.team.rows));
             ui.post(() -> {
                 loading = false;
                 mainDb = loadedMain;
                 newDb = loadedNew;
-                if (statusView != null) {
-                    statusView.setText(loadedMain == null
-                            ? "读取失败：请授予存储权限，并确认游戏至少启动过一次"
-                            : "主库 " + loadedMain.recordCount + " 人 / New DB "
-                            + (loadedNew == null ? "未读到" : loadedNew.recordCount + " 人"));
+                index = loadedIndex;
+                saveBlocks = career.blocks;
+                teamBlock = career.team;
+                teamId = career.teamId;
+                teamName = career.teamName;
+                if (showingEditor || resultsBox == null) return;
+                if (mainDb == null) {
+                    statusView.setText("读取数据库失败：请授予存储权限，并确认游戏至少启动过一次");
+                    resultsBox.removeAllViews();
+                    return;
                 }
-                search();
+                renderResults();
             });
         }).start();
     }
 
-    private void search() {
-        if (mainDb == null || resultsBox == null) return;
-        String query = searchBox.getText().toString().trim();
-        resultsBox.removeAllViews();
-        if (query.isEmpty()) {
-            resultsBox.addView(text("输入球员名开始搜索。支持模糊搜索。", 13, 0xFF9E9E9E));
-            return;
+    private String playerName(int pid) {
+        if (index != null) return index.name(pid);
+        if (mainDb != null) {
+            String n = mainDb.name(pid);
+            if (n != null) return n;
         }
-        final AttrBackend.Database database = mainDb;
-        new Thread(() -> {
-            final List<Integer> hits = database.searchByName(query, 40);
-            Log.i("AttrEditorActivity search '" + query + "' hits=" + hits.size());
-            ui.post(() -> showResults(database, hits));
-        }).start();
+        return "pid " + pid;
     }
 
-    private void showResults(AttrBackend.Database database, List<Integer> hits) {
-        if (resultsBox == null) return;
+    private String teamLabel(int id) {
+        if (index != null) {
+            PlayerIndex.Team t = index.team(id);
+            if (t != null) return t.name;
+        }
+        return "队 " + id;
+    }
+
+    private void renderResults() {
+        if (resultsBox == null || mainDb == null) return;
         resultsBox.removeAllViews();
+        String q = query == null ? "" : query.trim();
+        if (q.isEmpty()) renderTeam();
+        else renderSaveSearch(q);
+    }
+
+    private void renderTeam() {
+        if (teamBlock == null || teamBlock.list.isEmpty()) {
+            statusView.setText("未读到当前生涯球队名单；可输入球员名搜索数据库");
+            resultsBox.addView(text("未读到当前球队存档（读取 SAVECAREER 需要 root）。", 13, 0xFF9E9E9E));
+            return;
+        }
+        List<SaveBackend.Row> rows = new ArrayList<>(teamBlock.list);
+        Collections.sort(rows, Comparator.comparingInt(SaveBackend.Row::jersey));
+        statusView.setText("当前球队：" + (teamName.isEmpty() ? "队 " + teamId : teamName)
+                + " (id " + teamId + ") · " + rows.size() + " 人\n主库 "
+                + mainDb.recordCount + " 人 / New DB "
+                + (newDb == null ? "未读到" : newDb.recordCount + " 人"));
+        for (SaveBackend.Row r : rows) {
+            boolean editable = mainDb.row(r.pid) >= 0;
+            String caption = "#" + r.jersey() + "  " + playerName(r.pid);
+            if (editable) {
+                caption += " · " + AttrBackend.positionName(mainDb.position(r.pid))
+                        + " · 潜力 " + mainDb.potential(r.pid);
+            } else {
+                caption += " · 生涯生成球员";
+            }
+            addPlayerRow(r.pid, caption);
+        }
+    }
+
+    private void renderSaveSearch(String q) {
+        String[] tokens = q.toLowerCase().split("[ ]+");
+        int shown = 0;
+        for (SaveBackend.Block b : saveBlocks) {
+            String tn = teamLabel(b.team);
+            for (SaveBackend.Row r : b.list) {
+                String nm = playerName(r.pid);
+                if (!PlayerIndex.nameMatches(nm, tokens)) continue;
+                boolean editable = mainDb.row(r.pid) >= 0;
+                String caption = "#" + r.jersey() + "  " + nm + " · " + tn;
+                if (editable) caption += " · 潜力 " + mainDb.potential(r.pid);
+                else caption += " · 生涯生成球员";
+                addPlayerRow(r.pid, caption);
+                if (++shown >= 300) break;
+            }
+            if (shown >= 300) break;
+        }
+        Log.i("AttrEditorActivity save search '" + q + "' hits=" + shown);
+        if (shown == 0) { renderDbSearch(q); return; }
+        statusView.setText("搜索 “" + q + "”：全存档 " + shown + " 人 · 清空搜索返回当前球队");
+    }
+
+    private void renderDbSearch(String q) {
+        List<Integer> hits = mainDb.searchByName(q, 60);
         if (hits.isEmpty()) {
+            statusView.setText("没有匹配 “" + q + "” 的球员");
             resultsBox.addView(text("没有匹配的球员", 13, 0xFF9E9E9E));
             return;
         }
+        statusView.setText("存档中未找到 “" + q + "”；数据库匹配 " + hits.size() + " 人");
         for (Integer playerId : hits) {
-            String name = database.name(playerId);
-            int position = database.position(playerId);
-            String caption = (name == null ? "pid " + playerId : name)
-                    + " · " + AttrBackend.positionName(position)
-                    + " · 潜力 " + database.potential(playerId);
-            Button row = button(caption, v -> showEditor(playerId));
-            row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            row.setTextColor(Color.WHITE);
-            row.setTextSize(14);
-            resultsBox.addView(row, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            String caption = playerName(playerId) + " · "
+                    + AttrBackend.positionName(mainDb.position(playerId))
+                    + " · 潜力 " + mainDb.potential(playerId);
+            addPlayerRow(playerId, caption);
         }
     }
 
+    private void addPlayerRow(final int playerId, String caption) {
+        final boolean editable = mainDb.row(playerId) >= 0;
+        Button row = button(caption, v -> {
+            if (editable) showEditor(playerId);
+            else toast("该球员是生涯生成球员，不在 fifa.db 中，无法改能力/潜力");
+        });
+        row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        row.setTextColor(Color.WHITE);
+        row.setTextSize(14);
+        resultsBox.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
     private void showEditor(int playerId) {
-        if (mainDb == null) return;
+        if (mainDb == null || mainDb.row(playerId) < 0) {
+            toast("该球员是生涯生成球员，不在 fifa.db 中，无法改能力/潜力");
+            return;
+        }
+        showingEditor = true;
+        if (searchBox != null) {
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(searchBox.getWindowToken(), 0);
+        }
         setContentView(buildEditor(playerId));
+    }
+
+    private void showSearchScreen() {
+        showingEditor = false;
+        setContentView(buildSearchScreen());
+        if (mainDb != null) renderResults();
     }
 
     private View buildEditor(int playerId) {
         final AttrBackend.Database database = mainDb;
         final int position = database.position(playerId);
-        final String name = database.name(playerId);
+        final String name = playerName(playerId);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(12), dp(16), dp(12));
@@ -216,12 +384,11 @@ public class AttrEditorActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text((name == null ? "pid " + playerId : name)
-                + "　潜力 " + database.potential(playerId), 20, Color.WHITE);
+        TextView title = text(name + "　潜力 " + database.potential(playerId), 20, Color.WHITE);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         header.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        header.addView(button("返回", v -> setContentView(buildSearchScreen())));
+        header.addView(button("返回", v -> showSearchScreen()));
         root.addView(header);
 
         LinearLayout positionRow = new LinearLayout(this);

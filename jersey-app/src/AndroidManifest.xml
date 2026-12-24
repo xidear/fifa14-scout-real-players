@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     package="com.zcode.jersey"
-    android:versionCode="3"
-    android:versionName="2.1">
+    android:versionCode="4"
+    android:versionName="2.2">
 
     <!-- No uses-sdk made the app inherit targetSdk=1, which puts it in legacy
          screen-compatibility mode: a 512x320 canvas at density 1.0 upscaled ~3.75x.
