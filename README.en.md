@@ -5,11 +5,11 @@
 This repository contains two independent parts:
 
 1. **Scout real-player pool** — replaces all 16,282 fake players (`400000–416281`) in the original FIFA 14 database with real professional footballers (2014–2026 tournament squads + FIFA15–FC26 ratings), and writes historical maximum potential for the 1,826 players already present in the original database. Two drop-in `fifa.db` files and push scripts are included.
-2. **Career editor app (2.4, built-in attribute editor)** — an Android overlay tool. In career mode a hideable, removable **改** (Edit) button appears on screen. Select a player, type a shirt number, and the career save is edited directly; if the number is taken, the two players swap numbers. Since 2.1 player names are read live from the tablet's `fifa.db` (no embedded index). Since 2.2 the attribute/potential editor opens on the **current career team roster** and can search the whole save. Version 2.3 adds per-position stat summaries in roster rows, an attribute editor grouped like FIFA14 in a multi-column grid with position recommendations, and an in-app **收起键盘** button to dismiss the numeric keyboard. Version 2.4 polishes usability after a real adb + Android CLI click-through: number fields are 44dp tall with accessible labels, Back asks before discarding unsaved edits, a persistent line shows the changed count or saved status, 还原 restores DB values, 清空 clears the search, and the roster scroll position is kept; changed numbers turn blue.
+2. **Career editor app (2.5, built-in attribute editor)** — an Android overlay tool. In career mode a hideable, removable **改** (Edit) button appears on screen. Select a player, type a shirt number, and the career save is edited directly; if the number is taken, the two players swap numbers. Since 2.1 player names are read live from the tablet's `fifa.db` (no embedded index). Since 2.2 the attribute/potential editor opens on the **current career team roster** and can search the whole save. Version 2.3 adds per-position stat summaries in roster rows, an attribute editor grouped like FIFA14 in a multi-column grid with position recommendations, and an in-app **收起键盘** button to dismiss the numeric keyboard. Version 2.4 polishes usability after a real adb + Android CLI click-through: number fields are 44dp tall with accessible labels, Back asks before discarding unsaved edits, a persistent line shows the changed count or saved status, 还原 restores DB values, 清空 clears the search, and the roster scroll position is kept; changed numbers turn blue. Version 2.5 removes the hard root requirement: with storage permission, both jersey and attribute editing work without root; root is only needed for force-stop and as a fallback. Verified on device through Android CLI (Magisk policy denial) and in FIFA 14.
 
 > Tested on a rooted (Magisk) Xiaomi Mi Pad 4, Android 10, original FIFA 14 (package `com.ea.game.fifa14_row`). For other devices or packages, adjust the paths in the scripts.
 
-> Chinese deep-dive notes: [2.1 live index fix](docs/jersey_live_index_fix_20261224.md) · [2.2 attribute editor team list](docs/attr_team_list_20261224.md) · [Work experience / engineering lessons](docs/work_experience.md) · [Detailed app manual (Chinese)](jersey-app/README.md) · [2.3 grouped attribute editor](docs/attr_editor_2_3_20261225.md) · [2.4 usability + Android CLI test](docs/attr_editor_2_4_20261225.md)
+> Chinese deep-dive notes: [2.1 live index fix](docs/jersey_live_index_fix_20261224.md) · [2.2 attribute editor team list](docs/attr_team_list_20261224.md) · [Work experience / engineering lessons](docs/work_experience.md) · [Detailed app manual (Chinese)](jersey-app/README.md) · [2.3 grouped attribute editor](docs/attr_editor_2_3_20261225.md) · [2.4 usability + Android CLI test](docs/attr_editor_2_4_20261225.md) · [2.5 non-root jersey research](docs/nonroot_jersey_20261225.md)
 
 ---
 
@@ -70,7 +70,7 @@ On macOS/Linux use `tools/push_db.sh`. To copy manually, keep the original owner
 
 ## Part 2 — Career editor app (jersey numbers, attributes, potential)
 
-APK: `jersey-app/apk/jersey-app.apk` (version 2.4, versionCode 6). Detailed Chinese manual: [jersey-app/README.md](jersey-app/README.md).
+APK: `jersey-app/apk/jersey-app.apk` (version 2.5, versionCode 7). Detailed Chinese manual: [jersey-app/README.md](jersey-app/README.md).
 
 ### What the app does
 
@@ -83,15 +83,16 @@ APK: `jersey-app/apk/jersey-app.apk` (version 2.4, versionCode 6). Detailed Chin
 
 ### Requirements, install and first run
 
-- Rooted device (Magisk grants root to the app); overlay permission (requested on first launch); original FIFA 14 `com.ea.game.fifa14_row` with saves in `/sdcard/Android/data/com.ea.game.fifa14_row/SAVECAREER.*`. Tested on Mi Pad 4 (Android 10 / crDroid) with Magisk.
+- Android 6+ with storage permission (root optional: without it jersey/attribute edits still work; only force-stop needs root); overlay permission (requested on first launch); original FIFA 14 `com.ea.game.fifa14_row` with saves in `/sdcard/Android/data/com.ea.game.fifa14_row/SAVECAREER.*`. Tested on Mi Pad 4 (Android 10 / crDroid) with Magisk.
 - Install: `python tools/install_app.py --adb adb`, or `adb install -r jersey-app/apk/jersey-app.apk`.
 - Open **FIFA14 改号**; make sure the three status lines read authorized / running / enabled (已授权 / 运行中 / 已开启); tap **开启改号面板**; return to FIFA 14 career mode.
 
-### Attribute / potential editor (2.0 onwards; 2.2 team list; 2.3 grouped stats, recommendations, grid, keyboard; 2.4 usability)
+### Attribute / potential editor (2.0 onwards; 2.2 team list; 2.3 grouped stats, recommendations, grid, keyboard; 2.4 usability) + 2.5 no-root
 - 2.3 roster rows show five related attributes for the player's position: GK → diving, reflexes, goalkeeping positioning, handling, reactions; other positions → sprint speed, acceleration plus three more suggestions for that position.
 - 2.3 editor: 26 attributes grouped like FIFA14 (pace, shooting, passing, dribbling, defending, physical, mental, goalkeeper) in a grid of up to 4 columns depending on screen width (the Mi Pad 4 landscape uses 4); potential sits in the top control row. A `位置建议（RB 右后卫）· 优先修改：…` line and orange ★ marks show the position's recommended fields and update when the position spinner changes.
 - 2.3 keyboard and saving: a persistent **收起键盘** button, the IME done key (✓) and tapping blank content dismiss the numeric keyboard; `adjustResize` keeps the bottom bar above the keyboard.
 - 2.4 usability: 44dp number fields and tappable labels; Back confirms before discarding unsaved edits; the bottom line shows `已改动 N 项 · 尚未保存` or `已保存并校验…`; 还原 restores DB values, 清空 clears the search and roster scroll is kept. Tested with adb + Android CLI.
+- 2.5 no-root: `SaveBackend` reads/writes `SAVECAREER` directly with storage permission (temp+rename, backup, byte-for-byte read-back), falling back to root; the start button is no longer blocked by missing root; without root the app asks you to reload from the game's Load Options instead of force-stopping. Tested: De Sciglio #2→#99 shown in FIFA 14's squad screen with app root denied.
 
 - Open it from the main screen: **打开改能力 / 潜力编辑器** (`AttrEditorActivity`). It ships inside the same APK since 2.1; no separate `attr-app` install is needed.
 - 2.2 default view: **current career team roster** — number, name, position, potential — sorted by shirt number; tap a player to edit. The header shows e.g. `当前球队：Milan (id 47) · 23 人` and database counts `主库 32564 人 / New DB 32565 人`.
@@ -100,7 +101,7 @@ APK: `jersey-app/apk/jersey-app.apk` (version 2.4, versionCode 6). Detailed Chin
 - Editing: 26 attributes (acceleration, aggression, ball control, crossing, dribbling, shooting, free kicks, heading, long passing, long shots, marking, composure, positioning, potential, reactions, short passing, shot power, sprint speed, stamina, strength, tackling, tactical awareness, GK diving, GK positioning, GK handling, GK reflexes), 12 positions (GK, RB, CB, LB, CDM, RM, CM, LM, LW, CAM, RW, ST). Enter a target value and tap **全部补到目标值** (raise attributes below the target); default 80. The overall rating is recomputed by the game itself.
 - **Fully close FIFA 14 before saving.** The app edits in-memory copies of both databases and then writes the main DB and New DB. First save backs each up as `.bak_attr`; writes use a temporary file and byte-for-byte read-back.
 - Without root the app writes directly via storage permission to `/storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/`; with root it can force-stop FIFA 14 before saving.
-- Reading the current team requires root access to `SAVECAREER`; without root the database search still works.
+- Reading the current team reads `SAVECAREER` directly with storage permission (2.5: no root; root is only a fallback if direct access fails).
 - Verification status: the 2.3 grouped editor was verified on the Mi Pad 4 (Android 10): roster stat summaries, 4-column grid, position recommendations and keyboard dismissal. Attribute saving was verified on the device with De Sciglio (pid 206058): target 80 → save to both DBs gave diving 10→80, tackling 79→80, crossing 78→80, potential 78→80, sprint speed 85 unchanged; both DBs matched. The original DBs were then restored from the `.bak_attr` backups and md5-verified. 2.0's save path was earlier verified on an Android 14 emulator (Maignan). **The overall rating inside FIFA 14 was not checked after editing.**
 
 ### Optional: button appears automatically on game launch (Magisk module)

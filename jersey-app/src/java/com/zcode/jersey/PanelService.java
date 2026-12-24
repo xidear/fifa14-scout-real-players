@@ -35,8 +35,8 @@ import java.util.List;
 /**
  * Floating jersey editor that edits the career save file (SAVECAREER.*).
  *
- * The save is read/written through root; the number lives in the flags byte of the
- * 16-byte roster row. The floating button can be hidden or removed entirely so nothing
+ * The save is read/written directly when the storage permission allows it, with root
+ * as fallback; the number lives in the flags byte of the 16-byte roster row. The floating button can be hidden or removed entirely so nothing
  * stays on screen during a match.
  */
 public class PanelService extends Service {
@@ -288,7 +288,8 @@ public class PanelService extends Service {
                 });
             }).start();
         }));
-        box.addView(btn("强退游戏（改完号再重进）", v -> { closeModal(); confirmForceStop(); }));
+        box.addView(btn(RootUtil.hasRoot() ? "强退游戏（改完号再重进）" : "改完号怎么生效（非 root）",
+                v -> { closeModal(); confirmForceStop(); }));
         box.addView(btn("退出面板", v -> { closeModal(); stopSelf(); }));
         box.addView(btn("取消", v -> closeModal()));
         showModal(box);
@@ -296,7 +297,9 @@ public class PanelService extends Service {
 
     private void updateDone() {
         if (doneBtn == null) return;
-        doneBtn.setText("完成并强退游戏（已改 " + pending + " 处）");
+        doneBtn.setText(RootUtil.hasRoot()
+                ? "完成并强退游戏（已改 " + pending + " 处）"
+                : "已写入 " + pending + " 处 · 回游戏「读取选项」读档");
         doneBtn.setVisibility(pending > 0 ? View.VISIBLE : View.GONE);
         // the button appearing/disappearing changes the panel height -> re-fit
         if (panelRoot != null) panelRoot.post(this::fitPanel);
@@ -307,12 +310,22 @@ public class PanelService extends Service {
         Log.i("confirm force-stop shown, pending=" + pending);
         LinearLayout box = newModalBox();
         TextView t = new TextView(this);
-        t.setText("改号已写入并校验（本次 " + pending + " 处）。" + NL + NL
-                + "确定现在强退游戏吗？" + NL
-                + "未保存的比赛进度会丢失，" + NL + "但号码修改会保留。");
         t.setTextColor(Color.WHITE);
         t.setTextSize(14);
         t.setPadding(dp(4), 0, dp(4), dp(8));
+        if (!RootUtil.hasRoot()) {
+            t.setText("已写入并校验（本次 " + pending + " 处）。" + NL + NL
+                    + "非 root 模式不能强退游戏。" + NL
+                    + "请回到 FIFA14 的「读取选项」重新载入生涯，" + NL
+                    + "或手动关闭 FIFA14 后再打开。");
+            box.addView(t);
+            box.addView(btn("好", v -> closeModal()));
+            showModal(box);
+            return;
+        }
+        t.setText("改号已写入并校验（本次 " + pending + " 处）。" + NL + NL
+                + "确定现在强退游戏吗？" + NL
+                + "未保存的比赛进度会丢失，" + NL + "但号码修改会保留。");
         box.addView(t);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -507,7 +520,7 @@ public class PanelService extends Service {
             byte[] data = SaveBackend.read(this, path);
             if (data == null) {
                 Log.e("save read failed path=" + path);
-                ui.post(() -> statusView.setText("读取失败（需要 root）"));
+                ui.post(() -> statusView.setText("读取失败：请确认已授予存储权限（或 root）"));
                 return;
             }
             PlayerIndex liveIndex = PlayerIndex.get(this);
@@ -804,8 +817,10 @@ public class PanelService extends Service {
                 loadSave();
                 pending++;
                 updateDone();
-                if (RootUtil.fifaPid() > 0 && statusView != null) {
-                    statusView.setText("已写入 " + pending + " 处；全部改完后点「完成并强退游戏」");
+                if (statusView != null) {
+                    statusView.setText(RootUtil.hasRoot()
+                            ? "已写入 " + pending + " 处；全部改完后点「完成并强退游戏」"
+                            : "已写入 " + pending + " 处；请回游戏「读取选项」重新读档");
                 }
             });
         }).start();

@@ -168,10 +168,10 @@ def main():
     manifest = open(os.path.join(ROOT, "jersey-app", "src", "AndroidManifest.xml"), encoding="utf-8").read()
     vc = re.search(r'android:versionCode="(\d+)"', manifest)
     vn = re.search(r'android:versionName="([^"]+)"', manifest)
-    if not vc or int(vc.group(1)) < 6:
-        errors.append("versionCode must be >= 6 (2.4 attribute-editor UX build)")
-    if not vn or vn.group(1) != "2.4":
-        errors.append("versionName must be 2.4")
+    if not vc or int(vc.group(1)) < 7:
+        errors.append("versionCode must be >= 7 (2.5 no-root support build)")
+    if not vn or vn.group(1) != "2.5":
+        errors.append("versionName must be 2.5")
     attr = open(os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrEditorActivity.java"), encoding="utf-8").read()
     if "renderTeam" not in attr or "loadCareer" not in attr:
         errors.append("AttrEditorActivity no longer loads the current-team roster")
@@ -183,6 +183,21 @@ def main():
                          ("setMinimumHeight(dp(44))", "44dp touch target"), ("setContentDescription", "a11y descriptions")):
         if needle not in attr:
             errors.append("AttrEditorActivity missing %s (%s)" % (what, needle))
+    main_java = open(os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "MainActivity.java"), encoding="utf-8").read()
+    save_java = open(os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "SaveBackend.java"), encoding="utf-8").read()
+    panel_java = open(os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "PanelService.java"), encoding="utf-8").read()
+    for needle, what in (("PUBLIC_DIR", "direct storage path"), ("writeDirect", "no-root direct save write"),
+                         ("readDirectFile", "no-root direct save read"), ("newestIn", "direct newest-save lookup")):
+        if needle not in save_java:
+            errors.append("SaveBackend missing %s (%s)" % (what, needle))
+    for needle, what in (("hasStoragePermission", "runtime storage permission"),
+                         ("ensureOverlayThenStart", "overlay gate")):
+        if needle not in main_java:
+            errors.append("MainActivity missing %s (%s)" % (what, needle))
+    if "!RootUtil.hasRoot()" in main_java:
+        errors.append("MainActivity still blocks starting the panel on missing root")
+    if "非 root 模式" not in main_java or "非 root 模式" not in panel_java:
+        errors.append("non-root status/help text missing")
     guide_path = os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrGuide.java")
     if not os.path.exists(guide_path):
         errors.append("AttrGuide.java missing (position suggestions + stat groups)")

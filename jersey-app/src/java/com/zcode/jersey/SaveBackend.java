@@ -13,7 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reads and writes SAVECAREER.* through root.
+ * Reads and writes SAVECAREER.*: direct storage first (works without root on Android 10),
+ * root shell as fallback.
  *
  * Roster rows are 16 bytes (team, player, flags, alt); jersey = ((flags & 0xFF) >> 1) + 1.
  * The last 4 bytes hold a CRC-32 over the rest of the file; the game rejects a save whose
@@ -23,6 +24,8 @@ import java.util.List;
 final class SaveBackend {
 
     static final String DIR = "/data/media/0/Android/data/com.ea.game.fifa14_row/";
+    /** Same directory as DIR, but the path an app with storage permission can read/write directly. */
+    static final String PUBLIC_DIR = "/storage/emulated/0/Android/data/com.ea.game.fifa14_row/";
     static final int ROW = 16;
 
     static final class Row {
@@ -43,12 +46,46 @@ final class SaveBackend {
     private SaveBackend() {}
 
     static String newestPath() {
+        String direct = newestIn(new File(PUBLIC_DIR));
+        if (direct != null) return direct;          // no root needed
         String out = RootUtil.shRead("ls -t " + DIR + "SAVECAREER* 2>/dev/null | grep -v '\\.bak' | grep -v '\\.app_' | head -1", 3).trim();
         return out.isEmpty() ? null : out;
     }
 
+    private static String newestIn(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return null;
+        File best = null;
+        for (File f : files) {
+            if (!f.isFile()) continue;
+            String n = f.getName();
+            if (!n.startsWith("SAVECAREER") || n.contains(".bak") || n.contains(".app_")) continue;
+            if (best == null || f.lastModified() > best.lastModified()) best = f;
+        }
+        return best == null ? null : best.getAbsolutePath();
+    }
+
+    private static byte[] readDirectFile(File f) {
+        if (f == null || !f.isFile() || !f.canRead()) return null;
+        try (FileInputStream in = new FileInputStream(f)) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream((int) Math.max(16, f.length()));
+            byte[] buf = new byte[1 << 16];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            return bo.toByteArray();
+        } catch (Exception e) {
+            Log.w("readDirectFile failed: " + f + ": " + e);
+            return null;
+        }
+    }
+
     static byte[] read(Context ctx, String path) {
         long t0 = System.currentTimeMillis();
+        byte[] direct = readDirectFile(new File(path));
+        if (direct != null && direct.length > 0) {
+            Log.i("read: direct " + direct.length + " bytes in " + (System.currentTimeMillis() - t0) + "ms");
+            return direct;
+        }
         File cache = new File(ctx.getCacheDir(), "save_read.bin");
         if (cache.exists()) cache.delete();
         String cmd = "cp '" + path + "' '" + cache.getAbsolutePath() + "' && chmod 644 '"
@@ -91,6 +128,12 @@ final class SaveBackend {
         int crc = (data[data.length - 4] & 0xFF) | ((data[data.length - 3] & 0xFF) << 8)
                 | ((data[data.length - 2] & 0xFF) << 16) | ((data[data.length - 1] & 0xFF) << 24);
         Log.i("write: start path=" + path + " bytes=" + data.length + " crc=0x" + Integer.toHexString(crc));
+        WriteResult direct = writeDirect(path, data);
+        if (direct.ok) {
+            Log.i("write: direct verified OK in " + (System.currentTimeMillis() - t0) + "ms");
+            return direct;
+        }
+        Log.i("write: direct path not used (" + direct.error + "), trying root");
         File f = new File(ctx.getCacheDir(), "save_write.bin");
         try (FileOutputStream out = new FileOutputStream(f)) {
             out.write(data);
@@ -148,9 +191,64 @@ final class SaveBackend {
         return r;
     }
 
+    /** Direct (no-root) write: temp file + rename, with the same read-back proof as the root path. */
+    private static WriteResult writeDirect(String path, byte[] data) {
+        File target = new File(path);
+        if (!target.isFile() || !target.canWrite()) return WriteResult.fail("存档不可直写");
+        File bak = new File(path + ".bak_jersey");
+        if (!bak.exists()) {
+            byte[] original = readDirectFile(target);
+            if (original == null) return WriteResult.fail("读原存档失败");
+            try (FileOutputStream out = new FileOutputStream(bak)) {
+                out.write(original);
+                out.flush();
+                out.getFD().sync();
+            } catch (Exception e) {
+                return WriteResult.fail("写备份失败: " + e.getMessage());
+            }
+        }
+        File tmp = new File(path + ".app_tmp");
+        if (tmp.exists() && !tmp.delete()) return WriteResult.fail("无法删除旧临时文件");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(data);
+            out.flush();
+            out.getFD().sync();
+        } catch (Exception e) {
+            tmp.delete();
+            return WriteResult.fail("写临时文件失败: " + e.getMessage());
+        }
+        if (!tmp.renameTo(target)) {
+            try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(target, "rw")) {
+                raf.seek(0);
+                raf.write(data);
+                raf.setLength(data.length);
+                raf.getFD().sync();
+            } catch (Exception e) {
+                tmp.delete();
+                return WriteResult.fail("替换存档失败: " + e.getMessage());
+            }
+            if (tmp.exists()) tmp.delete();
+        }
+        byte[] back = readDirectFile(target);
+        if (back == null) return WriteResult.fail("写入后回读失败");
+        if (back.length != data.length) return WriteResult.fail("回读长度不符 " + back.length + " != " + data.length);
+        for (int i = 0; i < back.length; i++) {
+            if (back[i] != data[i]) return WriteResult.fail("回读内容不符，首个差异 @" + Integer.toHexString(i));
+        }
+        WriteResult r = new WriteResult();
+        r.ok = true;
+        return r;
+    }
+
     /** Restores the untouched copy saved by write(); false when there is none. */
     static boolean restoreBackup(String path) {
         Log.i("restore: start path=" + path);
+        byte[] directBackup = readDirectFile(new File(path + ".bak_jersey"));
+        if (directBackup != null) {
+            WriteResult direct = writeDirect(path, directBackup);
+            Log.i("restore: direct ok=" + direct.ok + (direct.ok ? "" : " error=" + direct.error));
+            if (direct.ok) return true;
+        }
         String bak = path + ".bak_jersey";
         String own = RootUtil.shRead("stat -c '%u %g %a' '" + path + "'", 2).trim();
         String[] og = own.split("\\s+");
@@ -164,6 +262,7 @@ final class SaveBackend {
     }
 
     static boolean hasBackup(String path) {
+        if (new File(path + ".bak_jersey").exists()) return true;
         String cmd = "[ -f '" + path + ".bak_jersey' ] && echo Y";
         return RootUtil.shRead(cmd, 1).trim().equals("Y");
     }

@@ -4,6 +4,14 @@
 
 在原版 FIFA14 生涯模式里给球员改球衣号。不修改游戏 APK、不改数据库，直接改生涯存档；号码被占用时与对方交换。
 
+## 2.5 变更（2026-12-25）
+
+- **不再强制 root**：有存储权限就能改号、改能力。`SaveBackend` 改为先走普通文件 API（`/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.*`）：读、临时文件替换写、`.bak_jersey`、回读逐字节校验都可免 root；失败才回退原来的 root 路径。
+- 主界面不再用「未授权 root」挡住「开启改号面板」；Android 6+ 首次开面板会申请存储权限。状态行区分「已授权（可强退游戏）」/「未授权 — 非 root 模式可用：改号 / 改能力（不能强退游戏）」。
+- 非 root 下改完号，按钮和弹窗提示回 FIFA14「读取选项」重新载入生涯，或手动关闭游戏再开；不能 `am force-stop` 别的进程。
+- 实测（Mi Pad 4 / Android 10，Magisk 收回本 App 的 root）：改 De Sciglio #2→#99，进游戏 阵型设置→球队管理 看到 99；恢复 root 后强退流程正常。记录：[docs/nonroot_jersey_20261225.md](../docs/nonroot_jersey_20261225.md)。
+- 版本号 2.5（versionCode 7），签名不变；APK SHA-256 `8ead2ea4cd20fc724cd1248477b56c0d5a78a7206e0bdcd105550fbed1dc48c4`。
+
 ## 2.4 变更（2026-12-25）
 
 - 易用性一轮（用 adb + Android CLI 真机实际点击后修正）：数字输入框加高到 44dp（点字段名也能聚焦并弹键盘），输入框带无障碍名称。
@@ -49,7 +57,7 @@
 
 ## 环境
 
-- 已 root（Magisk 授权本应用）。
+- Android 6+，授予存储权限；root 可选（有 root 才能「强退游戏」）。
 - 允许「显示在其他应用上层」（App 首次进入会自己申请）。
 - 游戏为原版 FIFA14，包名 `com.ea.game.fifa14_row`，存档在
   `/sdcard/Android/data/com.ea.game.fifa14_row/SAVECAREER.*`。
@@ -135,7 +143,7 @@ Windows 下也可以直接用 Git Bash。产物在 `jersey-app/out/jersey-app.ap
 
 原改号功能保持不变。主界面「打开改能力 / 潜力编辑器」进入 `AttrEditorActivity`。2.1 起本编辑器已包含在 `jersey-app/apk/jersey-app.apk`，不再需要单独安装 `attr-app`。
 
-2.2 默认显示当前生涯球队名单（号码、姓名、位置、潜力），可直接点人进入属性编辑；搜索框可模糊搜全存档，清空回到当前球队。读取当前球队名单需要 root 读取 `SAVECAREER`；没有 root 时仍可搜索数据库。
+2.2 默认显示当前生涯球队名单（号码、姓名、位置、潜力），可直接点人进入属性编辑；搜索框可模糊搜全存档，清空回到当前球队。2.5 起读取当前球队名单不再需要 root：有存储权限即可直读 `SAVECAREER`，失败才回退 root。
 
 2.3 起名单每一行在姓名/位置/潜力下面再显示 5 个相关分项能力（GK：扑救、门将反应、门将站位、手型、反应；其他位置：冲刺速度、加速度 + 该位置建议的 3 项）。编辑页按 8 个分组排成 4 列（依屏幕宽度 1–4 列），橙色 ★ 标出位置建议项，改位置下拉时即时更新；底部有「收起键盘」和「保存到两个数据库」两个常驻按钮。
 
@@ -150,6 +158,7 @@ Windows 下也可以直接用 Git Bash。产物在 `jersey-app/out/jersey-app.ap
 
 无 root 时用存储权限直写 `/storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/`。
 有 root 时可在保存前自动强退 FIFA14，帮助不大，但可选。Android 10 可用免 root 直写。
+2.5 起 `SAVECAREER` 改号也走同一套存储直写（root 仅作回退）；非 root 改完请回 FIFA14「读取选项」重新载入生涯。
 
 设备库 Maignan（pid 215698）原值：潜力 86、位置 GK、加速度 44、冲刺速度 43、力量 72、扑救 64。
 在 Android 14 模拟器上选中 Maignan，点「全部补到目标值」默认 80 并保存。

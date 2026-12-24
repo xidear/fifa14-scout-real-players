@@ -355,7 +355,7 @@ public class AttrEditorActivity extends Activity {
     private void renderTeam() {
         if (teamBlock == null || teamBlock.list.isEmpty()) {
             statusView.setText("未读到当前生涯球队名单；可输入球员名搜索数据库");
-            resultsBox.addView(text("未读到当前球队存档（读取 SAVECAREER 需要 root）。", 13, 0xFF9E9E9E));
+            resultsBox.addView(text("未读到当前球队存档（请确认已授予存储权限，并至少保存过一次生涯）。", 13, 0xFF9E9E9E));
             return;
         }
         List<SaveBackend.Row> rows = new ArrayList<>(teamBlock.list);
