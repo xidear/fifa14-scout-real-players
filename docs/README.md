@@ -1,7 +1,10 @@
 # 文档索引
 
+**多语言说明：** [中文](../README.md) · [English](../README.en.md) · [Español](../README.es.md) · [日本語](../README.ja.md) · [Português](../README.pt.md) · [Русский](../README.ru.md) · [العربية](../README.ar.md)
+
 ## 当前有效（以这些为准）
 
+- [work_experience.md](work_experience.md) — 跨模块工作经验：证据链、数据完整性、存档写入、App 发布、交付纪律与未验证事项。
 - [attr_team_list_20261224.md](attr_team_list_20261224.md) — 改能力/潜力 2.2：当前球队名单 + 全存档搜索 + 生涯生成球员提示。
 - [jersey_live_index_fix_20261224.md](jersey_live_index_fix_20261224.md) — 改号 App 2.1：删除内置索引，实时读设备库；存档生成球员名解析；2.1 安装与验证。
 - [FIFA14_球探池与闪退修复_20261129.md](FIFA14_球探池与闪退修复_20261129.md) —

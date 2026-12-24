@@ -1,5 +1,7 @@
 # FIFA14 原版球探全真实球员池 + 生涯改号工具
 
+**语言：** 中文 · [English](README.en.md) · [Español](README.es.md) · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
+
 两个互相独立的部分：
 
 1. **球探真实球员池**：把原版 FIFA14 数据库里 `400000–416281` 的 16,282 个假球员全部替换成真实职业球员（2014–2026 大赛名单 + FIFA15–FC26 评分），并给 1,826 名原版已有球员写入历史最高潜力。配套两个 `fifa.db`，覆盖即用；也附推送脚本。
@@ -8,6 +10,8 @@
 > 已在已 root（Magisk）的小米平板 4、Android 10、原版 FIFA14（包名 `com.ea.game.fifa14_row`）上实测。其他设备/包名请自行改脚本里的路径。
 
 > 2.1 姓名修复：[docs/jersey_live_index_fix_20261224.md](docs/jersey_live_index_fix_20261224.md)；2.2 改能力球队列表：[docs/attr_team_list_20261224.md](docs/attr_team_list_20261224.md)。
+>
+> 跨模块工作经验（含未验证事项与验收命令）：[docs/work_experience.md](docs/work_experience.md)。
 
 ---
 

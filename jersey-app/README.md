@@ -1,5 +1,7 @@
 # FIFA14 改号 App（生涯模式悬浮改号）
 
+**语言：** 中文 · [English](../README.en.md) · [Español](../README.es.md) · [日本語](../README.ja.md) · [Português](../README.pt.md) · [Русский](../README.ru.md) · [العربية](../README.ar.md) — 各语言 README 的第二部分覆盖本 App 的完整说明；本文是详细中文版。跨模块经验见 [docs/work_experience.md](../docs/work_experience.md)。
+
 在原版 FIFA14 生涯模式里给球员改球衣号。不修改游戏 APK、不改数据库，直接改生涯存档；号码被占用时与对方交换。
 
 ## 2.2 变更（2026-12-24）
