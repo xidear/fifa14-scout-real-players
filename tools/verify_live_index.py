@@ -168,13 +168,43 @@ def main():
     manifest = open(os.path.join(ROOT, "jersey-app", "src", "AndroidManifest.xml"), encoding="utf-8").read()
     vc = re.search(r'android:versionCode="(\d+)"', manifest)
     vn = re.search(r'android:versionName="([^"]+)"', manifest)
-    if not vc or int(vc.group(1)) < 4:
-        errors.append("versionCode must be >= 4 (2.2 team-list build)")
-    if not vn or vn.group(1) != "2.2":
-        errors.append("versionName must be 2.2")
+    if not vc or int(vc.group(1)) < 5:
+        errors.append("versionCode must be >= 5 (2.3 attribute-editor build)")
+    if not vn or vn.group(1) != "2.3":
+        errors.append("versionName must be 2.3")
     attr = open(os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrEditorActivity.java"), encoding="utf-8").read()
     if "renderTeam" not in attr or "loadCareer" not in attr:
         errors.append("AttrEditorActivity no longer loads the current-team roster")
+    for needle, what in (("hideKeyboard", "in-app keyboard hide"), ("收起键盘", "hide-keyboard button"),
+                         ("AttrGuide.summary", "roster stat summary"), ("setOnEditorActionListener", "IME done action")):
+        if needle not in attr:
+            errors.append("AttrEditorActivity missing %s (%s)" % (what, needle))
+    guide_path = os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrGuide.java")
+    if not os.path.exists(guide_path):
+        errors.append("AttrGuide.java missing (position suggestions + stat groups)")
+    else:
+        guide = open(guide_path, encoding="utf-8").read()
+        backend = open(os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrBackend.java"), encoding="utf-8").read()
+        keys = set(re.findall(r'new Field\("([^"]+)"', backend))
+        codes_match = re.search(r"POSITION_CODES\s*=\s*\{([^}]*)\}", backend)
+        codes = [x.strip() for x in codes_match.group(1).split(",") if x.strip()] if codes_match else []
+        table = dict(re.findall(r'SUGGESTIONS\.put\((\d+),\s*new String\[\]\{([^}]*)\}\)', guide))
+        if len(codes) != 12 or len(table) != 12:
+            errors.append("AttrGuide must define suggestions for all 12 positions")
+        for code in codes:
+            entries = re.findall(r'"([^"]+)"', table.get(code, ""))
+            if not entries:
+                errors.append("AttrGuide has no suggested attributes for position code %s" % code)
+            unknown = [k for k in entries if k not in keys]
+            if unknown:
+                errors.append("AttrGuide position %s uses unknown field keys %s" % (code, unknown))
+        for code, required in (("0", ["gkdiving", "gkpositioning"]), ("1", ["sprintspeed", "crossing"]), ("3", ["sprintspeed", "crossing"])):
+            entries = re.findall(r'"([^"]+)"', table.get(code, ""))
+            missing = [k for k in required if k not in entries]
+            if missing:
+                errors.append("AttrGuide position %s misses recommended keys %s" % (code, missing))
+        if '"sprintspeed"' not in guide or "listKeys" not in guide:
+            errors.append("AttrGuide must show pace in roster stat summaries")
     if args.apk and zipfile.is_zipfile(args.apk):
         names = zipfile.ZipFile(args.apk).namelist()
         if "assets/fifa.db" in names:

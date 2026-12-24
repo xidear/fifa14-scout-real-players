@@ -5,11 +5,11 @@
 Este repositorio contiene dos partes independientes:
 
 1. **Cantera de jugadores reales para ojeadores** — sustituye los 16.282 jugadores ficticios (`400000–416281`) de la base de datos original de FIFA 14 por futbolistas profesionales reales (convocatorias de torneos 2014–2026 + valoraciones FIFA15–FC26) y escribe la máxima puntuación histórica de potencial para los 1.826 jugadores que ya existían en la base original. Incluye dos archivos `fifa.db` listos para copiar y scripts de despliegue.
-2. **App editora de carrera (2.2, con editor de atributos integrado)** — herramienta flotante para Android. En el modo carrera aparece un botón **改** (editar), ocultable y desactivable. Selecciona un jugador, escribe un dorsal y la partida se modifica directamente; si el dorsal está ocupado, los dos jugadores intercambian sus números. Desde 2.1 los nombres se leen en tiempo real del `fifa.db` de la tablet (sin índice incrustado). Desde 2.2 el editor de atributos/potencial abre directamente con la **plantilla del equipo actual de la carrera** y permite buscar en toda la partida.
+2. **App editora de carrera (2.3, con editor de atributos integrado)** — herramienta flotante para Android. En el modo carrera aparece un botón **改** (editar), ocultable y desactivable. Selecciona un jugador, escribe un dorsal y la partida se modifica directamente; si el dorsal está ocupado, los dos jugadores intercambian sus números. Desde 2.1 los nombres se leen en tiempo real del `fifa.db` de la tablet (sin índice incrustado). Desde 2.2 el editor de atributos/potencial abre directamente con la **plantilla del equipo actual de la carrera** y permite buscar en toda la partida. La versión 2.3 añade resúmenes de atributos por posición en las filas de la plantilla, un editor de atributos agrupado como FIFA14 en una cuadrícula de varias columnas con recomendaciones por posición y un botón **收起键盘** (ocultar teclado) para cerrar el teclado numérico.
 
 > Probado en una Xiaomi Mi Pad 4 con root (Magisk), Android 10, FIFA 14 original (paquete `com.ea.game.fifa14_row`). Para otros dispositivos o paquetes, ajusta las rutas de los scripts.
 
-> Notas técnicas detalladas (en chino): [corrección del índice en vivo 2.1](docs/jersey_live_index_fix_20261224.md) · [lista de equipo del editor 2.2](docs/attr_team_list_20261224.md) · [Experiencia de trabajo / lecciones de ingeniería](docs/work_experience.md) · [Manual detallado de la app (chino)](jersey-app/README.md)
+> Notas técnicas detalladas (en chino): [corrección del índice en vivo 2.1](docs/jersey_live_index_fix_20261224.md) · [lista de equipo del editor 2.2](docs/attr_team_list_20261224.md) · [Experiencia de trabajo / lecciones de ingeniería](docs/work_experience.md) · [Manual detallado de la app (chino)](jersey-app/README.md) · [editor de atributos agrupado 2.3](docs/attr_editor_2_3_20261225.md)
 
 ---
 
@@ -70,7 +70,7 @@ En macOS/Linux usa `tools/push_db.sh`. Si copias a mano, conserva el propietario
 
 ## Parte 2 — App editora de carrera (dorsales, atributos, potencial)
 
-APK: `jersey-app/apk/jersey-app.apk` (versión 2.2, versionCode 4). Manual detallado en chino: [jersey-app/README.md](jersey-app/README.md).
+APK: `jersey-app/apk/jersey-app.apk` (versión 2.3, versionCode 5). Manual detallado en chino: [jersey-app/README.md](jersey-app/README.md).
 
 ### Qué hace la app
 
@@ -87,7 +87,10 @@ APK: `jersey-app/apk/jersey-app.apk` (versión 2.2, versionCode 4). Manual detal
 - Instalación: `python tools/install_app.py --adb adb`, o `adb install -r jersey-app/apk/jersey-app.apk`.
 - Abre **FIFA14 改号**; comprueba que las tres líneas de estado indican autorizado / en ejecución / activado (已授权 / 运行中 / 已开启); pulsa **开启改号面板**; vuelve al modo carrera de FIFA 14.
 
-### Editor de atributos / potencial (desde 2.0; lista del equipo actual desde 2.2)
+### Editor de atributos / potencial (desde 2.0; lista del equipo en 2.2; 2.3 con grupos, recomendaciones, cuadrícula y teclado)
+- Filas de 2.3: cinco atributos relacionados con la posición (GK → estirada, reflejos, colocación del portero, manejo, reacciones; otros → velocidad de sprint, aceleración + tres sugerencias más de la posición).
+- Editor 2.3: 26 atributos agrupados como en FIFA14 (velocidad, tiro, pase, regate, defensa, físico, mental, portero) en una cuadrícula de hasta 4 columnas según el ancho de pantalla (el Mi Pad 4 en horizontal usa 4); el potencial está en la fila superior de controles. La línea `位置建议（RB 右后卫）· 优先修改：…` y las ★ naranjas marcan los campos recomendados por posición y se actualizan al cambiar el desplegable de posición.
+- Teclado y guardado 2.3: botón persistente **收起键盘**, la tecla ✓ del teclado (IME done) y tocar un área vacía cierran el teclado numérico; `adjustResize` mantiene la barra inferior sobre el teclado.
 
 - Se abre desde la pantalla principal: **打开改能力 / 潜力编辑器** (`AttrEditorActivity`). Viene dentro del mismo APK desde 2.1; no hace falta instalar `attr-app` por separado.
 - Vista por defecto en 2.2: **plantilla del equipo actual de la carrera** — dorsal, nombre, posición, potencial — ordenada por dorsal; toca un jugador para editar. La cabecera muestra p. ej. `当前球队：Milan (id 47) · 23 人` y los recuentos `主库 32564 人 / New DB 32565 人`.
@@ -97,7 +100,7 @@ APK: `jersey-app/apk/jersey-app.apk` (versión 2.2, versionCode 4). Manual detal
 - **Cierra FIFA 14 por completo antes de guardar.** La app edita copias en memoria de ambas bases y luego escribe la base principal y New DB. El primer guardado crea una copia `.bak_attr` de cada una; la escritura usa un archivo temporal y relectura byte a byte.
 - Sin root la app escribe directamente con permiso de almacenamiento en `/storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/`; con root puede forzar el cierre de FIFA 14 antes de guardar.
 - Leer el equipo actual requiere acceso root a `SAVECAREER`; sin root la búsqueda en las bases sigue funcionando.
-- Estado de verificación: el **guardado** de atributos se verificó en un emulador Android 14 (2.0: Maignan, 25 atributos subidos a 80, potencial intacto en 86, ambas bases idénticas). En la tablet, 2.1/2.2 verificaron instalación, nombres en vivo, lista del equipo actual, búsqueda, apertura de la página de edición y el aviso de jugador generado; **el guardado de atributos en la tablet física no se volvió a probar en 2.1/2.2**.
+- Estado de verificación: el editor agrupado de la 2.3 se verificó en la Mi Pad 4 (Android 10): resúmenes de atributos en la plantilla, cuadrícula de 4 columnas, recomendaciones por posición y cierre del teclado. El guardado se verificó en el dispositivo con De Sciglio (pid 206058): objetivo 80 → guardar en ambas bases → estirada 10→80, entrada 79→80, centro 78→80, potencial 78→80, velocidad de sprint 85 sin cambios; ambas bases coincidieron. Después se restauraron las bases originales desde `.bak_attr` y se comprobó el md5. La ruta de guardado de 2.0 se había verificado antes en un emulador Android 14 (Maignan). **No se comprobó la valoración global dentro de FIFA 14 tras la edición.**
 
 ### Opcional: botón automático al iniciar el juego (módulo Magisk)
 

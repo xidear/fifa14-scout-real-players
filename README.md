@@ -5,11 +5,11 @@
 两个互相独立的部分：
 
 1. **球探真实球员池**：把原版 FIFA14 数据库里 `400000–416281` 的 16,282 个假球员全部替换成真实职业球员（2014–2026 大赛名单 + FIFA15–FC26 评分），并给 1,826 名原版已有球员写入历史最高潜力。配套两个 `fifa.db`，覆盖即用；也附推送脚本。
-2. **改号 App（2.2，已内置改能力编辑器）**：Android 外置悬浮工具。进入生涯模式后在屏幕上出现一个可隐藏、可整体移除的「改」按钮，选中球员、输入号码，直接修改生涯存档；号码被占用时自动交换。用于解决「新援抢走 2 号」这类引擎选号问题。2.1 起球员姓名实时读取平板的 `fifa.db`，不再使用内置索引；2.2 改能力/潜力编辑器默认显示当前生涯球队名单，并可搜索全存档。
+2. **改号 App（2.3，已内置改能力编辑器）**：Android 外置悬浮工具。进入生涯模式后在屏幕上出现一个可隐藏、可整体移除的「改」按钮，选中球员、输入号码，直接修改生涯存档；号码被占用时自动交换。用于解决「新援抢走 2 号」这类引擎选号问题。2.1 起球员姓名实时读取平板的 `fifa.db`，不再使用内置索引；2.2 改能力/潜力编辑器默认显示当前生涯球队名单，并可搜索全存档；2.3 名单行显示分项能力，编辑页按 FIFA14 分组分列并给出位置建议，数字键盘可用「收起键盘」按钮收掉。
 
 > 已在已 root（Magisk）的小米平板 4、Android 10、原版 FIFA14（包名 `com.ea.game.fifa14_row`）上实测。其他设备/包名请自行改脚本里的路径。
 
-> 2.1 姓名修复：[docs/jersey_live_index_fix_20261224.md](docs/jersey_live_index_fix_20261224.md)；2.2 改能力球队列表：[docs/attr_team_list_20261224.md](docs/attr_team_list_20261224.md)。
+> 2.1 姓名修复：[docs/jersey_live_index_fix_20261224.md](docs/jersey_live_index_fix_20261224.md)；2.2 改能力球队列表：[docs/attr_team_list_20261224.md](docs/attr_team_list_20261224.md)；2.3 分项能力 / 网格 / 位置建议 / 键盘收起：[docs/attr_editor_2_3_20261225.md](docs/attr_editor_2_3_20261225.md)。
 >
 > 跨模块工作经验（含未验证事项与验收命令）：[docs/work_experience.md](docs/work_experience.md)。
 
@@ -94,6 +94,17 @@ macOS/Linux 也可以直接用 `tools/push_db.sh`。不想用脚本就手动覆�
 
 ![悬浮按钮](docs/screenshot-button.png)
 
+### 改能力 / 潜力编辑器（2.3）
+
+主界面点「打开改能力 / 潜力编辑器」→ 默认显示当前生涯球队名单。每行显示位置、潜力和该位置的 5 个分项能力（GK：扑救、门将反应、门将站位、手型、反应；其他位置：冲刺速度、加速度 + 位置建议的其余 3 项）。点球员进入编辑：
+
+- 26 项按 FIFA14 式 8 组（速度 / 射门 / 传球 / 盘带 / 防守 / 身体 / 精神 / 门将）排成多列网格；Mi Pad 4 横屏是 4 列，基本一屏看全，潜力单独放顶部控件行。
+- 顶部按位置给出建议：「位置建议（RB 右后卫）· 优先修改：冲刺速度、加速度、传中、体能、抢断、盯人」，建议项标 ★ 和橙色；改「位置」下拉后建议立即更新。
+- 底部常驻「收起键盘」与「保存到两个数据库」；数字键盘可用 App 的「收起键盘」或输入法 ✓ 收起。
+- 保存前关闭 FIFA14；先备份 `.bak_attr`，写入后回读校验，主库与 New DB 同时改。
+
+截图：[名单](docs/attr_editor_2_3_roster.png) · [GK](docs/attr_editor_2_3_gk.png) · [RB](docs/attr_editor_2_3_rb.png) · [键盘](docs/attr_editor_2_3_keyboard.png)。细节见 [docs/attr_editor_2_3_20261225.md](docs/attr_editor_2_3_20261225.md)。
+
 ### 可选：进游戏自动出现按钮（Magisk 模块）
 
 安装 `magisk-module/` 后，每次启动 FIFA14 会自动显示「改」按钮，不必先打开本 App。详见 [`magisk-module/README.md`](magisk-module/README.md)，也说明了为什么没有直接改 APK 本体。
@@ -106,8 +117,8 @@ macOS/Linux 也可以直接用 `tools/push_db.sh`。不想用脚本就手动覆�
 scout/        球员池数据库、完整名单、球探清单、核对表、构建脚本
 jersey-app/   改号 App 源码、构建脚本、已签名 APK
 magisk-module/ Magisk 模块：启动 FIFA14 时自动显示改号按钮
-tools/        push_db（推送数据库）、verify_md5、patch_career_cpu（可选）
-docs/         存档格式说明、球衣号码逆向研究、球探池构建经验、**全流程经验总结（FIFA14_全流程经验_20260125.md）**
+tools/        push_db（推送数据库）、verify_md5、patch_career_cpu（可选）、verify_live_index（守卫）
+docs/         存档格式说明、球衣号码逆向研究、球探池构建经验、**工作经验总结（work_experience.md）**
 ```
 
 ## 四、免责声明

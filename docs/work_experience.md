@@ -1,6 +1,6 @@
 # 工作经验总结：FIFA14 球探球员池与生涯改号工具
 
-> 更新时间：2026-12-25。范围：球探真实球员池、生涯存档改号 / 改能力 App（2.0 → 2.2）、Magisk 自动悬浮模块。
+> 更新时间：2026-12-25。范围：球探真实球员池、生涯存档改号 / 改能力 App（2.0 → 2.3）、Magisk 自动悬浮模块。
 > 本文是跨模块的经验提炼。具体字节、日志和截图证据在各专题文档里；事实冲突时以代码和设备实测为准。
 > 多语言入口见 [README 语言切换](#语言切换)；各语言的完整说明见仓库根目录的 `README.<语言>.md`。
 
@@ -13,7 +13,7 @@ Engineering lessons distilled from building the FIFA 14 real-player scout pool a
 | 模块 | 当前产物 | 已验证 | 未验证 / 限制 |
 |---|---|---|---|
 | 球探真实球员池（2026-11-29 最终库，仓库内） | `scout/main_fifa.db` MD5 `dfa2df76162b8fa0221b0bc727e758e8`；`scout/newdb_fifa.db` MD5 `11e2438f72f1c5966f26dc4033a29a6f` | 16,282 个假球员槽位全部替换；2026-11-29 全量审计后 donor 位置 / 评分 / 潜力规则修复完成 | 赛季末闪退未修（`libFIFA14.so` allocator 堆损坏，与 donor 数据无关）；旧生涯存档不兼容 |
-| 改号 / 改能力 App 2.2 | `jersey-app/apk/jersey-app.apk`（versionCode 4），SHA-256 `9a16b6dcca8d33c7fdb740796370f57f0f028452923a38400017dda9ab5a189d` | Mi Pad 4 / Android 10 实测：安装一致；改号面板按设备库实时显示姓名；改能力编辑器默认显示当前生涯球队（Milan id 47，23 人）、全存档搜索、返回保留搜索词、生涯生成球员提示；静态守卫 + 数据守卫通过 | 2.1 / 2.2 两轮**没有执行属性保存**；真机属性写入仍是 2.0 时代在 Android 14 模拟器上的验证结果 |
+| 改号 / 改能力 App 2.3（2026-12-25） | `jersey-app/apk/jersey-app.apk`（versionCode 5），SHA-256 `65542da55c6703cb416eaedb93baf9a2b93809c8d3e8059f6eb843b54e9e77b1` | Mi Pad 4 / Android 10 实测：2.3 名单分项摘要、4 列分组编辑、位置建议与星标、键盘收起；De Sciglio 真机保存（拉回两位库解析一致）后用 `.bak_attr` 恢复 | 未进 FIFA14 游戏内看综合显示；1/2/3 列网格未在窄屏实测 |
 | 改号核心链路（2.0 之前） | `SaveBackend`、`PanelService`、`AttrBackend` 等 | 改号在游戏内生效并经重启复测；号码交换、CRC 重算、备份、回读比对 | 只实测原版 `com.ea.game.fifa14_row` 和原版存档 |
 | Magisk 自动悬浮模块（可选） | `magisk-module/` | 启动 FIFA14 时自动拉起改号悬浮按钮；不直接改 APK 本体 | 依赖已装 App + Magisk root；本轮未重新实测；其他包名要改 `service.sh` 的 `PKG` |
 | 2026-12-19 后续三问题修复（球探模板、转会分配、真实潜力 / 成长） | 交付文件在当时的 `work/career_fix_final_20261219/`（被 `.gitignore` 忽略，不在本仓库） | 数据库层 0 错误；主库 `b3115295662bae0b7616ac103bfafe11`、New DB `abd4d8c1401f8f7b093c66d3ca2e279a`；模拟器推送后 MD5 一致 | 新开生涯后的游戏内表现未实测（当时平板离线，x86 模拟器 ARM 转译 GL 线程崩溃） |
@@ -64,7 +64,10 @@ Engineering lessons distilled from building the FIFA 14 real-player scout pool a
 - 对不能编辑的对象要**明确拒绝并解释**：生涯生成球员（不在 `fifa.db`，如 pid 213666）标记「生涯生成球员」，点击提示 `该球员是生涯生成球员，不在 fifa.db 中，无法改能力/潜力`，不进入编辑页——而不是打开一个空白或报错的编辑页。
 - 姓名显示统一为「名 + 姓」，昵称/短名只作后备；`AttrBackend` 读取带 512 字节长度上限；悬浮面板对连续重复的姓去重（`Lucas Piazon Piazon` → `Lucas Piazon`）。
 - **签名密钥是长期资产**：2.1 时旧 keystore 丢失，只能换新证书；旧版无法覆盖安装，升级必须先备份 `jersey.xml`（球队 id、悬浮按钮位置）→ 卸载旧版 → 安装新版并重新授权 root。新 keystore 固定放在 `~/.config/fifa14-jersey/`，口令同目录，**绝不入库**；以后所有版本只用这一把钥匙签名。
-- 版本纪律：`versionName 2.2 / versionCode 4`；仓库 APK 与平板安装包 SHA-256 一致（`9a16b6dc…a189d`）才算交付；带资产检查的构建脚本比口头约定可靠。
+- 2.3：编辑页按屏幕宽度排 1–4 列（`screenWidthDp` ≥900 → 4 列），26 个字段按 FIFA14 式 8 组展示；名单每一行要显示该位置关心的 5 个分项能力。分组必须覆盖全部 `ATTRIBUTES`——第一版漏了 `heading`（头球），补上一组后加守卫逐 key 核对。
+- 2.3：数字输入法（LatinIME）没有收起键 → App 自己提供底部常驻「收起键盘」，并把输入框设 `IME_ACTION_DONE` + `onEditorAction`、`adjustResize`。**别给 ScrollView 加「滚动就 hideKeyboard」**：窗口因 adjustResize 缩放时滚动监听触发，键盘刚弹出就被收掉。
+- 2.3：按位置给建议（12 个位置各自的优先能力），建议项用 ★ + 橙色；改「位置」下拉即时更新建议，不保存就不改库。
+- 版本纪律：`versionName 2.3 / versionCode 5`；仓库 APK 与平板安装包 SHA-256 一致（`65542da5…e77b1`）才算交付；带资产检查的构建脚本比口头约定可靠。
 
 ### 2.6 交付与协作
 
@@ -102,14 +105,16 @@ save names=11542 pid213666='Ruben Loftus-Cheek'
 OK: live index guards passed
 ```
 
-并核对 `shasum -a 256 jersey-app/apk/jersey-app.apk` = `9a16b6dcca8d33c7fdb740796370f57f0f028452923a38400017dda9ab5a189d`，与 `docs/attr_team_list_20261224.md` 的平板安装包记录一致。
+并核对 `shasum -a 256 jersey-app/apk/jersey-app.apk` = `65542da55c6703cb416eaedb93baf9a2b93809c8d3e8059f6eb843b54e9e77b1`，与 `docs/attr_editor_2_3_20261225.md` 的平板安装包记录一致（2.2 的旧 hash `9a16b6dc…a189d` 见 `docs/attr_team_list_20261224.md`）。
+
+2.3 的真机保存验证（Mi Pad 4）：De Sciglio（pid 206058）目标 80 → 保存到两库，扑救 10→80、抢断 79→80、传中 78→80、潜力 78→80，冲刺速度 85 不变；随后用 App 生成的 `.bak_attr` 恢复原库并核对 md5（main `103e0781…` / newdb `731fe23f…`），删掉两份 `.bak_attr`。
 
 球探库 MD5：`md5 scout/main_fifa.db scout/newdb_fifa.db` 应与 `scout/md5.txt` 一致（见第 1 节）。
 
 ## 4. 仍待解决 / 未验证（不要当成已解决）
 
 - 赛季末闪退**未修**：当前最大嫌疑是 `libFIFA14.so` allocator 堆损坏，与 donor 数据无关；平板用 v4 OBB（`MAX_PER_TEAM_BUYS/SALES` 12→3）做手动赛季测试，结论未回填。
-- 改号 App 2.1 / 2.2 只验证了读取链路：安装、实时姓名、当前球队列表、搜索、编辑页打开、返回保留搜索词、生成球员提示。**属性保存流程沿用 2.0 代码，本轮未在真机复测。**
+- 改号 App 2.1 / 2.2 只验证了读取链路：安装、实时姓名、当前球队列表、搜索、编辑页打开、返回保留搜索词、生成球员提示。**2.3 已在真机验证属性保存**（见第 3 节）；但保存后只核对了数据库，**没有进 FIFA14 游戏内看新的综合显示**。
 - 2.0 属性写入仅在 Android 14 模拟器验证（Maignan，25 项补到 80，潜力 86 保持，两份库一致）；修改后综合由游戏运行时计算，未在游戏内确认显示。
 - 2026-12-19 后续三问题（球探模板、未搜到球员进入转会市场、已有球员真实潜力 / 成长）只在数据库层和模拟器部署层验证，未在新开生涯中观察；产物不在本仓库。
 - 2.1 更换签名证书后不能覆盖安装旧版；升级需备份 `jersey.xml` 后卸载重装。
@@ -133,6 +138,7 @@ OK: live index guards passed
 - [2026-12-19 球探与生涯三问题修复](career_three_fixes_20261219.md)
 - [改号 App 2.1：实时姓名与生涯生成球员名修复](jersey_live_index_fix_20261224.md)
 - [改能力 / 潜力编辑器 2.2：当前球队名单 + 搜索](attr_team_list_20261224.md)
+- [改能力 / 潜力编辑器 2.3：分项能力、按位置建议、宽屏网格、键盘收起](attr_editor_2_3_20261225.md)
 - [改号 App 说明](../jersey-app/README.md) · [Magisk 自动悬浮模块](../magisk-module/README.md)
 - 多语言说明： [中文](../README.md) · [English](../README.en.md) · [Español](../README.es.md) · [日本語](../README.ja.md) · [Português](../README.pt.md) · [Русский](../README.ru.md) · [العربية](../README.ar.md)
 
