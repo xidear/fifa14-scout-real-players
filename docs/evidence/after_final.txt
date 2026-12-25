@@ -1,0 +1,26 @@
+=== final isolation verification (after last install, after two seasons simulated) ===
+Fri Dec 25 12:09:29 CST 2026
+--- original file md5
+597f52d0883372c636c5328d25eed7cc  /storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/fifa.db
+7a145b18737be40a086405032283253d  /storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/New DB/fifa.db
+07dd4e84751830807b3435291bfbb18c  /storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+--- packages
+package:com.android.theme.font.fifa2018
+package:com.ea.game.fifa14_row
+package:com.xidear.fifa14replica
+package:com.zcode.jersey
+--- replica package times/dirs
+    codePath=/data/app/com.xidear.fifa14replica-wIBu3BjO4G84khXyw13Fkw==
+    versionCode=1 minSdk=23 targetSdk=35
+    versionName=0.1
+    dataDir=/data/user/0/com.xidear.fifa14replica
+    firstInstallTime=2026-12-25 11:17:01
+    lastUpdateTime=2026-12-25 11:58:08
+--- replica manifest permissions
+package: com.xidear.fifa14replica
+--- final apk sha256
+3931c8e9f6c33ecf93aef09dcd17332dafb72e3c9fcee24388049f8befb4b43b  build/fifa14-replica-v0.1.apk
+3931c8e9f6c33ecf93aef09dcd17332dafb72e3c9fcee24388049f8befb4b43b  build/latest.apk
+--- original process / current replica pid
+1719
+29156

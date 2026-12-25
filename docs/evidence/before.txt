@@ -1,0 +1,33 @@
+=== before ===
+Fri Dec 25 11:16:47 CST 2026
+597f52d0883372c636c5328d25eed7cc  /storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/fifa.db
+total 1259592
+-rw-rw---- 1 u0_a245 sdcard_rw     269931 2026-12-24 21:48 MemoryCorruption.xml
+-rw-rw---- 1 u0_a245 sdcard_rw     116682 2026-12-20 07:25 MemoryExhausted.xml
+-rw-rw---- 1 u0_a245 sdcard_rw      14400 2026-12-25 10:04 Profile
+-rw-rw---- 1 u0_a245 sdcard_rw    3423800 2026-12-21 00:09 SAVECAREER.20.12.2026.9.12.25
+-rw-rw---- 1 u0_a245 sdcard_rw    3423800 2026-12-25 09:59 SAVECAREER.24.12.2026.21.13.51
+-rw-rw---- 1 u0_a245 sdcard_rw    3423800 2026-12-24 21:48 SAVECAREER.24.12.2026.21.13.51.bak_jersey
+-rw-rw---- 1 u0_a245 sdcard_rw          8 2026-01-21 06:40 age_gate.txt
+-rw-rw---- 1 u0_a245 sdcard_rw       2004 2026-12-20 23:45 compsave
+drwxrwx--x 3 u0_a245 sdcard_rw       4096 2026-01-20 15:01 data
+-rw-rw---- 1 u0_a245 sdcard_rw       3071 2026-12-25 10:04 devicespecs.log
+drwxrwx--x 2 u0_a245 sdcard_rw       4096 2026-01-23 07:52 files
+drwxrwx--x 3 u0_a245 sdcard_rw       4096 2026-01-20 15:03 fut
+-rw-rw---- 1 u0_a245 sdcard_rw          5 2026-12-25 10:04 ipspFlags.dat
+-rw-rw---- 1 u0_a245 sdcard_rw 1279037808 2026-12-25 11:12 mtx.log
+-rw-rw---- 1 u0_a245 sdcard_rw         52 2026-12-25 11:16 music
+drwxrwx--x 2 u0_a245 sdcard_rw       4096 2026-01-20 15:03 roster
+drwxrwx--x 2 u0_a245 sdcard_rw       4096 2026-01-21 09:46 save_backup_20261020
+drwxrwx--x 2 u0_a245 sdcard_rw       4096 2026-01-24 12:00 save_backup_20261023_131255
+drwxrwx--x 2 u0_a245 sdcard_rw       4096 2026-01-26 07:13 save_backup_20261025_082555
+drwxrwx--x 2 u0_a245 sdcard_rw       4096 2026-11-29 21:44 save_backup_20261129_manual
+drwxrwx--x 2 u0_a245 sdcard_rw       4096 2026-12-20 07:18 save_backup_20261220_pre_final_test
+-rw-rw---- 1 u0_a245 sdcard_rw      25768 2026-12-24 21:45 scriptsave
+-rw-rw---- 1 u0_a245 sdcard_rw        612 2026-12-25 10:04 tutorialsave
+package:com.zcode.jersey
+package:com.ea.game.fifa14_row
+=== before checksum ===
+597f52d0883372c636c5328d25eed7cc  /storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/fifa.db
+7a145b18737be40a086405032283253d  /storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/New DB/fifa.db
+07dd4e84751830807b3435291bfbb18c  /storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
