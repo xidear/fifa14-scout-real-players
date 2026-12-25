@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.11.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.11.apk)；v0.10 及更早被 v0.11 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.12.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.12.apk)；v0.11 及更早被 v0.12 替代。
 
 ## 1. v0.2 改了什么
 
@@ -154,9 +154,19 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 
 ## 15. v0.11：俱乐部永久空缺号码 + 新援手动选号 / 老将让号 / 抢号（2026-12-26）
 
-- 交付 `fifa14-plus-v0.11.apk`：18,988,663 B，SHA-256 `edbd29e98ddfb475b4bd1340c8c37e605ae205575847be53c0ca2a6068aeca51`；平板安装 base.apk sha256 相同。
+- 交付 `fifa14-plus-v0.12.apk`：18,988,663 B，SHA-256 `edbd29e98ddfb475b4bd1340c8c37e605ae205575847be53c0ca2a6068aeca51`；平板安装 base.apk sha256 相同。
 - 默认 6 条：Milan #3 Paolo Maldini、#6 Franco Baresi；Sevilla FC #16 Antonio Puerta；Brescia #10 Roberto Baggio；Napoli #10 Diego Maradona；Ajax #14 Johan Cruyff。资料/阵容的号码设置可勾选/取消、删除、新增；停用/删除即解锁。状态保存在现代 localStorage 的 `state.retiredNumberRules`；v0.10 的 `numberRules.reserved` 自动迁移。
 - AC 米兰 #2 内置 bugfix：引擎默认保留给 Mattia De Sciglio (206058)，界面不再提供锁定号码输入框或按钮；原版 Java `NumberRules.apply` 每次执行时强制归位米兰 #2。平板实测用换号把 Amelia 换到 #2 后返回，logcat 自动 `AC 米兰 2 号内置保护：Marco Amelia #2→#3 → Mattia De Sciglio（原 #1）…保留 #3：Marco Amelia #3→#8`；随后恢复备份，存档 md5 回到 07dd。
 - 新援不再自动顺位分号：`attemptBuy` / `loanIn` / `promoteYouth` 给本队的号码为 0（待选号）并自动开新援选号。可手选空号；选占用号先弹「老将改号」给原持有人选新空号，再把号码转给新援；「全队号码」可一次手填全队。平板：Chris Day €0.8M 签入后选手动空号 #10；青训 Kévin Appin 选 #7，Robinho 改穿 #13；全队 32 人号码保存。
 - 测试：新增 retired_numbers 53 项 + number_ui 38 项；总 242 引擎检查 + 5 UI smoke 全 PASS。
 - 证据：`screenshots/v011_*.png`、`evidence/number_tablet.log`、`evidence/retired_numbers_test.log`、`evidence/number_ui_test.log`、`evidence/build_v011.log`。
+
+
+## 16. v0.12：FIFA14 PLUS 入口并入原版设置页（2026-12-26）
+
+- 交付 `fifa14-plus-v0.12.apk`：19,173,130 B，SHA-256 `205cc6c5651ec16628a46db0c91ba4ce6ebfbdb276bf32fa973834e049cd8b59`；平板安装 base.apk sha256 相同。
+- 用户反馈 v0.9 3D 训练截图的绿色 WebView 距 FIFA14 太远、入口不应是另外的悬浮按钮。v0.12：删除主界面上常驻的三个悬浮胶囊；在 FIFA14 原版「设置」页右下角（原「球队更新」格位）覆盖一张同尺寸、同版式的 FIFA14 PLUS 卡片。只有 PixelCopy 检测到设置页激活时显示；主界面隐藏。
+- 点卡片：`ModernActivity` 带 `EXTRA_OPEN=numbers`，Web 的 `__openPlusNumbers()` 在页面加载后调用 `switchTab('about')` 并打开号码设置对话框。旧原生「原版换号（直接改存档）」「原版号码保护」移入号码设置底部，经 JS bridge `openJersey()` / `protectNumbers()` 调用。
+- Theme：`assets/modern/fifa14plus.css` 覆盖为 FIFA14 银白 topbar/nav、FIFA14 蓝 accent 与深蓝灰卡片；`ModernActivity` 顶栏银白；文件名为 `FIFA14 PLUS`。3D 训练仍是项目简化画布。
+- 测试与实测：`number_ui` 41 项 PASS（新增深链和 bridge 断言）；其余引擎 242 项 + 4 个 UI smoke PASS。89e96829 平板：主界面无悬浮按钮；设置页 tile 出现，点它直达号码设置；返回设置 tile 仍在；回主界面 tile 消失（log `visible=false`）；再进设置恢复（`visible=true`）；原生存档 md5 `07dd4e84…` 未变；原版换号可打开并返回 ModernActivity。
+- 证据：`screenshots/v012_*.png`、`evidence/number_tablet_v012.log`、`evidence/v012_test_summary.txt`、`evidence/build_v012.log`。

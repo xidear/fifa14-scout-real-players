@@ -1,15 +1,15 @@
-# FIFA14 Plus：原版窗口内号码系统 + 现代足球中心（v0.11）
+# FIFA14 Plus：原版窗口内号码系统 + 现代足球中心（v0.12）
 
-改号功能做在 **FIFA14 游戏自己的窗口里**，没有第二个桌面图标、不是独立 App。`Fifa14Activity` 窗口右侧中部有一组两格控件：**「换号」** 打开号码名单；**「号码保护」** 弹出永久留空对话框。点「返回游戏」回到刚才的游戏画面。
+改号与手动选号做在 **FIFA14 游戏自己的窗口里**，没有第二个桌面图标、不是独立 App。v0.12 把入口并进 FIFA14 原版 **「设置」** 页：右下角原「球队更新」格位换成同尺寸、同排版的 **FIFA14 PLUS** 卡片；只在设置页出现，点它直接到号码设置。旧版右侧三颗常驻悬浮胶囊已删除，原版「换号 / 号码保护」收进号码设置对话框底部。
 
-> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎；v0.6 又把它里的死敌转会改成可配置的「永不交易 / 自定义溢价 xx%」；v0.7 再增加国家队模式、欧洲杯/美洲杯/亚洲杯与 64 队世界杯；v0.8 加入其他俱乐部之间的频繁转会与全俱乐部青训；v0.9 加入每周训练专项、按训练质量/年龄/伤病调整成长曲线，并把 3D 训练赛上滑射门与左右/下滑传球拆开；v0.10 通过 FifaNative 桥只读原版 SAVECAREER，把球队/日期→赛季/资金/阵容上下文与现代状态合并；v0.11 加入俱乐部永久空缺号码设置（默认 AC 米兰 3/6 等）、新援手动选号/老将让号/新援抢号与全队号码编辑。请用 v0.11。
+> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎；v0.6 又把它里的死敌转会改成可配置的「永不交易 / 自定义溢价 xx%」；v0.7 再增加国家队模式、欧洲杯/美洲杯/亚洲杯与 64 队世界杯；v0.8 加入其他俱乐部之间的频繁转会与全俱乐部青训；v0.9 加入每周训练专项、按训练质量/年龄/伤病调整成长曲线，并把 3D 训练赛上滑射门与左右/下滑传球拆开；v0.10 通过 FifaNative 桥只读原版 SAVECAREER，把球队/日期→赛季/资金/阵容上下文与现代状态合并；v0.11 加入俱乐部永久空缺号码设置（默认 AC 米兰 3/6 等）、新援手动选号/老将让号/新援抢号与全队号码编辑；v0.12 将入口并入 FIFA14 原版设置页的 FIFA14 PLUS 卡片（不再有三颗悬浮胶囊），现代页改 FIFA14 银白蓝皮肤并直达号码设置。请用 v0.12。
 
 ## 成品
 
 | 文件 | 值 |
 |---|---|
-| APK | [`apk/fifa14-plus-v0.11.apk`](apk/fifa14-plus-v0.11.apk) |
-| 大小 / SHA-256 | 18,988,663 B / `edbd29e98ddfb475b4bd1340c8c37e605ae205575847be53c0ca2a6068aeca51` |
+| APK | [`apk/fifa14-plus-v0.12.apk`](apk/fifa14-plus-v0.12.apk) |
+| 大小 / SHA-256 | 19,173,130 B / `205cc6c5651ec16628a46db0c91ba4ce6ebfbdb276bf32fa973834e049cd8b59` |
 | 原始基座 | [`base/fifa14_base.apk`](base/fifa14_base.apk)，16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636` |
 | 包名 / 版本 | `com.ea.game.fifa14_row` / 1.3.6（versionCode 136，未改；OBB 仍是 `main.136…obb`） |
 | 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity`、`ModernActivity` 均 `exported=false`、无 intent-filter |
@@ -33,6 +33,15 @@
 - **锁定号码**：在「号码保护」弹窗底部新增「锁定号码…」。点它 → 列出本队球员（`#号码  姓名 (pid)`）→ 选人 → 确认 1–99 号 → 把 `号码=球员ID` 写进同一条 `number_rules` 并立即 `NumberRules.apply`。实测选 Mattia De Sciglio（#2，pid 206058）输入 2 保存，保存 `47||2=206058`，提示「规则已满足」。
 - **锁定的自动恢复**：规则存好后在「换号」把 Marco Amelia #1→#2，和 De Sciglio 交换（De Sciglio #1、Amelia #2）。点「返回游戏」后无操作，日志自动 `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`；名单回到 #2 De Sciglio、#3 Amelia。
 - 截图：`screenshots/v04_number_window_status.png`、`v04_protect_dialog_lock_button.png`、`v04_lock_player_picker.png`、`v04_lock_number_dialog.png`、`v04_lock_enforce_roster.png`、`v04_window_closed_status.png`、`v04_window_closed_toast.png`。
+
+## v0.12：FIFA14 PLUS 入口并入原版设置页（已实测）
+
+- **入口**：FIFA14 窗口右侧的「换号 / 号码保护 / 现代足球」三颗常驻悬浮胶囊已删除。打开 FIFA14 原版「设置」页，右下角原「球队更新」格位换成同尺寸同排版的 **FIFA14 PLUS** 卡片（使用 FIFA14 原菜单照片作底 + 深蓝渐变，按 1920×1200 网格 `[1434,893]-[1900,1175]` 对齐）。设置页只在 `SurfaceView` 像素检测到 top tab「设置」为当前页时显示卡片，回到主界面即隐藏（不靠截图工具，不用悬浮窗权限，也不改 EA 菜单数据）。
+- **点击**：FIFA14 PLUS 卡片 → `ModernActivity` 深链直接打开「号码设置 · 俱乐部永久空缺」对话框，无需再点「资料 → 号码设置」。旧的「原版换号（直接改存档）」「原版号码保护」两个入口保留在号码设置对话框底部，仍分别打开 `JerseyActivity`（回退回 FIFA14 PLUS，不丢现代窗口）和原版永久空缺对话框。
+- **视觉**：ModernActivity 顶栏/HTML topbar 改 FIFA14 银白渐变，主按钮与页签 accent 改 FIFA14 蓝，正文深蓝灰；页面更名 FIFA14 PLUS。3D 训练赛仍是本项目的简化 3D 画布（不是 EA 比赛引擎），同一个 FIFA14 PLUS 窗口内可玩可上滑射门。
+- 测试：`number_ui` 新增 3 项（深链直达号码设置、原版入口存在、原生桥调用）→ **41 项** PASS；原引擎 242 项 + 其余 4 个 UI smoke 全 PASS。
+- 平板实测（89e96829，v0.12，APK sha256 `205cc6c5…`）：安装后 cold start，主界面无任何悬浮按钮；点「设置」→ 右下角出现 FIFA14 PLUS 卡片（logcat `JerseyApp: plus settings tile visible=true`）；点卡片 → ModernActivity 置于前台并直接展开号码设置；返回游戏再回设置，卡片仍在；点「主界面」，卡片隐藏（visible=false）；再点「设置」，卡片重新出现；原生存档 md5 仍 `07dd4e84…`。原版换号可打开，返回后回到 FIFA14 PLUS。
+- 截图：`screenshots/v012_main_clean.png`、`v012_settings_plus_tile.png`、`v012_deeplink_numbers.png`、`v012_number_dialog_bottom.png`、`v012_main_tile_hidden.png`、`v012_back_to_settings_tile.png`、`v012_3d_training_skin.png`；日志/汇总：`evidence/number_tablet_v012.log`、`evidence/v012_test_summary.txt`、`evidence/build_v012.log`。
 
 ## v0.11：俱乐部永久空缺号码 + 新援手动选号 / 老将让号 / 抢号（已实测）
 
@@ -99,11 +108,13 @@
 - 已重跑随包引擎的测试：`node tests/engine.test.js` → `PASS 53 checks`；`node tests/ui.smoke.test.js` → `UI SMOKE PASS`。
 - 截图：`screenshots/v05_modern_start.png`、`v05_modern_dashboard.png`、`v05_modern_transfer_page.png`、`v05_modern_value_breakdown.png`、`v05_back_to_fifa_menu.png`。
 
-## 入口 / 使用
+## 入口 / 使用（v0.12）
 
-装好并进入 FIFA14 后，**主界面、读取选项、阵型设置等画面右侧中部**有两个控件：`换号`（bounds 约 `[1765,533]-[1913,596]`）和 `号码保护`（约 `[1765,603]-[1913,666]`，1920×1200）。点前者进改号名单；点后者弹上面的保护框。修改后回到游戏，在「读取选项」→「继续职业生涯」重读生涯。
+进入 FIFA14 后打开原版 **「设置」** 页。右下角（原「球队更新」格位）会出现与原生卡片同尺寸的 **FIFA14 PLUS** 卡片；它只在设置页显示，主界面/进行游戏等其它画面不再有悬停按钮。
 
-不需要在桌面找第二个图标：`aapt2 dump badging` 的 launchable-activity 只剩 `com.ea.game.fifa14.Fifa14Activity`。`JerseyActivity` 没有 launcher intent，只能从游戏里的「换号」进入：改完点「返回游戏」`finish()` 回原 `Fifa14Activity`（同 task、同进程）。
+点 **FIFA14 PLUS** → 进入同 APK 的 FIFA14 PLUS 窗口，并直接展开 **号码设置**。旧版原生「换号（直接改存档）」「号码保护」在号码设置底部仍可打开；改完号回原版「读取选项」→「继续职业生涯」重读生涯。
+
+不需要在桌面找第二个图标：`aapt2 dump badging` 的 launchable-activity 只剩 `com.ea.game.fifa14.Fifa14Activity`。`JerseyActivity`、`ModernActivity` 都无 launcher intent；它们同 task、同进程，返回键/返回游戏回到 Fifa14Activity。
 
 ## 换号 / 规则 / 备份这些已有功能
 
@@ -142,17 +153,18 @@ ANDROID_HOME=/path/to/android-sdk \
 FIFA14_PLUS_KEYSTORE=/path/to/release.keystore \
 FIFA14_PLUS_KS_PASS=file:/path/to/password.txt \
 FIFA14_PLUS_KEY_ALIAS=jersey \
-python3 build_apk.py --out apk/fifa14-plus-v0.11.apk
+python3 build_apk.py --out apk/fifa14-plus-v0.12.apk
 ```
 
-脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.11 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
+脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.12 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
 
 完整实测记录见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。
 
-## 验证摘要（v0.11）
+## 验证摘要（v0.12）
+- v0.12：主界面三颗悬浮胶囊移除；设置页出现同格 FIFA14 PLUS 卡片，点它直达号码设置；回主界面卡片隐藏、再进设置复现；原版换号桥可用且返回现代窗口；原生存档 07dd 未变。全引擎 242 项 + 5 UI smoke（number_ui 41）PASS。
 - v0.11：号码设置勾选/停用 Milan #3；新签 Chris Day 手动选 #10；青训 Kévin Appin 抢 Robinho #7、Robinho 改 #13；全队 32 人号码保存；原版 Java 号码保护预填 3,6 无锁定按钮，Amelia→#2 后 onResume 内置 bugfix 恢复 De Sciglio #2，并恢复备份到 07dd。
 
-- `apksigner verify`：v1/v2/v3 全过；1 个 signer，`CN=FIFA14 Jersey`。平板安装的 APK sha256 与成品相同（`edbd29e9…`）。
+- `apksigner verify`：v1/v2/v3 全过；1 个 signer，`CN=FIFA14 Jersey`。平板安装的 APK sha256 与成品相同（`205cc6c5…`）。
 - 平板 Android 10（`89e96829`）：v0.2→v0.3 same-signature `install -r` 成功，`aapt2 dump badging` 只列出 `Fifa14Activity` 一个 launchable。
 - 主菜单右侧同时显示 `换号`、`号码保护`。`号码保护` 弹窗：队 Milan(47)、选择球队弹出全量列表；选择 `1. FC Kaiserslautern(29)` 后 title/field 更新；输入 `2` 保存 → 日志 `保留 #2：Mattia De Sciglio #2→#3`，md5 `07dd…`→`35cae40f…`（与 07dd 字节 diff 只有 1 个 roster flag 字节 + 4 字节 CRC）；reread 生涯阵型中 De Sciglio 显示 #3、换号名单 #1/#3/#4/#5/#7…（#2 空）。
 - 自动再执行：再在「换号」把 Amelia 改成受保护的 #2，回游戏后 onResume 自动在后台应用规则 → `保留 #2：Marco Amelia #2→#6`，名单 #2 又空；输入 `2,6` 再次保存 → `保留 #6：Marco Amelia #6→#8`。

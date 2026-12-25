@@ -2,7 +2,7 @@
 
 **اللغات:** [中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · **العربية**
 
-**جديد 2026-12-26:** [FIFA14 Plus: تحرير أرقام القمصان داخل نافذة FIFA14 نفسها (v0.11، بدون أيقونة ثانية؛ قواعد الأرقام والاختيار اليدوي)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.11.apk`. التوقيع تغيّر؛ اقرأ README قبل التثبيت.
+**جديد 2026-12-26:** [FIFA14 Plus: تحرير أرقام القمصان داخل نافذة FIFA14 نفسها (v0.12، بدون أيقونة ثانية؛ قواعد الأرقام والاختيار اليدوي)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.12.apk`. التوقيع تغيّر؛ اقرأ README قبل التثبيت.
 
 يحتوي هذا المستودع على جزأين مستقلين:
 

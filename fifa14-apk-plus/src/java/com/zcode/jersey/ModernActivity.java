@@ -1,6 +1,7 @@
 package com.zcode.jersey;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
@@ -26,22 +27,24 @@ import java.util.Locale;
 /** In-window home for the modern-football engine adapted from FIFA14 Replica. */
 public final class ModernActivity extends Activity {
     private static final String TAG = "FifaModern";
+    public static final String EXTRA_OPEN = "open";
+    public static final String OPEN_NUMBERS = "numbers";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0E1512);
+        root.setBackgroundColor(0xFF081A25);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(0xDD14532D);
+        bar.setBackgroundColor(0xFFE4EEF5);
         bar.setPadding(dp(18), dp(6), dp(10), dp(6));
 
         TextView title = new TextView(this);
-        title.setText("FIFA14 现代足球");
-        title.setTextColor(Color.WHITE);
+        title.setText("FIFA14 PLUS · 号码与足球中心");
+        title.setTextColor(0xFF102C3D);
         title.setTextSize(17);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -52,16 +55,16 @@ public final class ModernActivity extends Activity {
         back.setGravity(Gravity.CENTER);
         back.setPadding(dp(18), dp(8), dp(18), dp(8));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xCC166534);
+        bg.setColor(0xFF1C96CE);
         bg.setCornerRadius(dp(16));
-        bg.setStroke(dp(1), 0xCC86EFAC);
+        bg.setStroke(dp(1), 0xFFBEE4F6);
         back.setBackground(bg);
         back.setClickable(true);
         back.setOnClickListener(v -> finish());
         bar.addView(back);
 
         final WebView web = new WebView(this);
-        web.setBackgroundColor(0xFF0E1512);
+        web.setBackgroundColor(0xFF081A25);
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
@@ -74,7 +77,14 @@ public final class ModernActivity extends Activity {
         ws.setLoadWithOverviewMode(true);
         ws.setBuiltInZoomControls(false);
         ws.setDisplayZoomControls(false);
-        web.setWebViewClient(new WebViewClient());
+        final boolean openNumbers = OPEN_NUMBERS.equals(getIntent().getStringExtra(EXTRA_OPEN));
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (openNumbers) {
+                    view.evaluateJavascript("window.__openPlusNumbers ? window.__openPlusNumbers() : false", null);
+                }
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onConsoleMessage(ConsoleMessage m) {
                 Log.i(TAG, m.message() + " @ " + m.sourceId() + ":" + m.lineNumber());
@@ -140,6 +150,22 @@ public final class ModernActivity extends Activity {
 
         @JavascriptInterface
         public void log(String msg) { Log.i(TAG, "native: " + msg); }
+
+        @JavascriptInterface
+        public void openJersey() {
+            final Activity a = (Activity) ctx;
+            a.runOnUiThread(new Runnable() { @Override public void run() {
+                a.startActivity(new Intent(a, JerseyActivity.class));
+            }});
+        }
+
+        @JavascriptInterface
+        public void protectNumbers() {
+            final Activity a = (Activity) ctx;
+            a.runOnUiThread(new Runnable() { @Override public void run() {
+                GameEntry.showPermanentProtect(a);
+            }});
+        }
     }
 
     private int dp(int v) {

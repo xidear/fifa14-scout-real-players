@@ -1,0 +1,36 @@
+/* FIFA14 PLUS skin: native FIFA14 is silver-white chrome, deep blue-grey tiles.
+   These overrides sit after style.css; content colours intentionally stay dark for contrast. */
+:root{
+  --bg:#081a25; --bg2:#0d2635; --panel:#103040; --panel2:#173f51; --panel3:#205168;
+  --line:#2d5669; --line2:#42748d; --text:#f0f6fa; --muted:#a1b9c8; --dim:#7d9aac;
+  --lime:#53c5f4; --lime2:#239bd4; --gold:#ffd166; --red:#ff877c; --blue:#77cbff; --purple:#c5a4ff;
+}
+html,body{background:#081a25}
+#app{background:linear-gradient(160deg,#0c2838,#06151f 50%)}
+#start{background:radial-gradient(ellipse at 78% 10%,#18475e 0%,rgba(8,26,37,0) 48%),radial-gradient(ellipse at 5% 85%,#143b50 0%,rgba(8,26,37,0) 45%),#081a25}
+#boot{background:radial-gradient(circle at 50% 30%,#18465d,#081a25 68%)}
+
+/* silver header from FIFA14's native menu bar */
+.topbar{background:linear-gradient(180deg,#f8fbfd 0%,#e6f0f6 55%,#d3e2ec 100%);color:#112c3d;border-bottom:1px solid #abc4d5;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.topbar .brandmark{background:#0a6da5;color:#fff;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.brandname{font-family:'Arial Narrow','Roboto Condensed',sans-serif;letter-spacing:.2px}
+.brandname small{color:#0072a8}
+.clubchip{border-left-color:#b6cbd9}.clubchip span{color:#597589}
+.topmeta .kv span{color:#597589}
+.topmeta .kv b{color:#112c3d}
+.nav{background:linear-gradient(180deg,#e8f1f6,#d5e4ed);border-bottom:1px solid #abc1d0}
+.navbtn{color:#526f82}.navbtn:hover{color:#0c2d41}.navbtn[aria-current='page']{color:#082a3d}
+.navbtn[aria-current='page']::after{background:#0d83bd}
+.navbtn .badge{background:#0e86bc;color:#fff}
+
+.card{background:linear-gradient(155deg,#123344,#0b2230);border-color:#2d5669}
+.valuebox,.msg,.attrcard,.scoutcard,.formfield .field,input,select,textarea{background:#0a2231}
+.field{border-color:#42748d}
+.btn.primary{background:#1c96ce;border-color:#1c96ce;color:#fff}.btn.primary:hover{background:#38a9dc}
+.btn:hover{background:#205168;border-color:#5b90a8}
+.chip.ok{color:#b9eeff;border-color:#2e7696;background:#0c3447}
+.chip.warn{color:#ffe19b;border-color:#725c2c;background:#30280f}
+.chip.bad{color:#ffc2ba;border-color:#713d39;background:#2d1817}
+.dialog-card,dialog,.modal-head{background:#102d3d}dialog{border-color:#42748d}
+dialog::backdrop{background:rgba(2,10,16,.72)}
+#toast{background:#f0f7fa;color:#0a2230}

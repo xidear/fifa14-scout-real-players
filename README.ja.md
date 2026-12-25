@@ -2,7 +2,7 @@
 
 **言語:** [中文](README.md) · [English](README.en.md) · [Español](README.es.md) · **日本語** · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
-**2026-12-26 新規：** [FIFA14 Plus：FIFA14 自身のウィンドウに背番号編集を追加（v0.11、2 つ目のアイコンなし・背番号ルールと手動選択）](fifa14-apk-plus/README.md)。APK: `fifa14-apk-plus/apk/fifa14-plus-v0.11.apk`。署名が変わるため、インストール前に README を読んでください。
+**2026-12-26 新規：** [FIFA14 Plus：FIFA14 自身のウィンドウに背番号編集を追加（v0.12、2 つ目のアイコンなし・背番号ルールと手動選択）](fifa14-apk-plus/README.md)。APK: `fifa14-apk-plus/apk/fifa14-plus-v0.12.apk`。署名が変わるため、インストール前に README を読んでください。
 
 このリポジトリは独立した 2 つのパートで構成されています。
 

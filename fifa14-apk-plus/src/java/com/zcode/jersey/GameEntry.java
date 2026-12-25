@@ -4,18 +4,30 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.util.TypedValue;
+import android.graphics.Rect;
 import android.view.Gravity;
+import android.view.PixelCopy;
+import android.view.SurfaceView;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -29,64 +41,61 @@ import java.util.TreeMap;
  */
 public final class GameEntry {
     private static final String TAG = "zcode_jersey_entry";
+    private static final String TAG_PLUS = "zcode_jersey_plus_entry";
     private static final String PREFS = "jersey";
     private static final String KEY_TEAM = "team_id";
     private static long lastEnforce;
+    private static final Handler WATCH_HANDLER = new Handler(Looper.getMainLooper());
+    private static WeakReference<Activity> watchActivity;
+    private static WeakReference<View> watchTile;
+    private static boolean watchRunning;
+    private static boolean lastSettingsVisible;
+    private static final Runnable SETTINGS_WATCH = new Runnable() {
+        @Override public void run() { pollSettingsPage(); }
+    };
 
     private GameEntry() {}
 
     public static void install(final Activity activity) {
         try {
-            View old = activity.getWindow().getDecorView().findViewWithTag(TAG);
+            View old = activity.getWindow().getDecorView().findViewWithTag(TAG_PLUS);
             if (old == null) {
-                LinearLayout panel = new LinearLayout(activity);
-                panel.setOrientation(LinearLayout.VERTICAL);
-                panel.setTag(TAG);
-                panel.setGravity(Gravity.CENTER_HORIZONTAL);
-
-                TextView change = button(activity, "换号");
-                change.setContentDescription("打开 FIFA14 换号");
-                change.setOnClickListener(new View.OnClickListener() {
+                ImageView tile = new ImageView(activity);
+                tile.setTag(TAG_PLUS);
+                tile.setScaleType(ImageView.ScaleType.FIT_XY);
+                tile.setImageBitmap(loadPlusTile(activity));
+                tile.setContentDescription("FIFA14 PLUS：号码设置、3D 训练、现代足球");
+                tile.setClickable(true);
+                tile.setFocusable(true);
+                tile.setVisibility(View.GONE);
+                tile.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        activity.startActivity(new Intent(activity, JerseyActivity.class));
+                        Intent i = new Intent(activity, ModernActivity.class);
+                        i.putExtra(ModernActivity.EXTRA_OPEN, ModernActivity.OPEN_NUMBERS);
+                        activity.startActivity(i);
                     }
                 });
-                panel.addView(change);
-
-                TextView protect = button(activity, "号码保护");
-                protect.setContentDescription("号码永久保护");
-                protect.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        showPermanentProtect(activity);
-                    }
-                });
-                LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT);
-                plp.topMargin = dp(activity, 4);
-                panel.addView(protect, plp);
-
-                TextView modern = button(activity, "现代足球");
-                modern.setContentDescription("打开 FIFA14 现代足球中心");
-                modern.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        activity.startActivity(new Intent(activity, ModernActivity.class));
-                    }
-                });
-                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT);
-                mlp.topMargin = dp(activity, 4);
-                panel.addView(modern, mlp);
-
+                // Native Settings bottom-right tile rectangle on the 1920x1200 tablet.
+                // It sits over the now-offline 球队更新 tile, keeping the original grid otherwise intact.
+                int sw = activity.getResources().getDisplayMetrics().widthPixels;
+                int sh = activity.getResources().getDisplayMetrics().heightPixels;
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        Gravity.END | Gravity.CENTER_VERTICAL);
-                lp.rightMargin = dp(activity, 4);
-                activity.addContentView(panel, lp);
+                        Math.round(466f * sw / 1920f), Math.round(282f * sh / 1200f),
+                        Gravity.TOP | Gravity.END);
+                lp.topMargin = Math.round(893f * sh / 1200f);
+                lp.rightMargin = Math.round(24f * sw / 1920f);
+                activity.addContentView(tile, lp);
+                old = tile;
             } else {
                 old.bringToFront();
+            }
+            watchActivity = new WeakReference<Activity>(activity);
+            watchTile = new WeakReference<View>(old);
+            if (Build.VERSION.SDK_INT < 26) {
+                old.setVisibility(View.VISIBLE);
+            } else if (!watchRunning) {
+                watchRunning = true;
+                WATCH_HANDLER.postDelayed(SETTINGS_WATCH, 300);
             }
             // Re-apply stored protections after returning to the game, so a
             // number the game has just assigned is again kept vacant.
@@ -94,6 +103,90 @@ public final class GameEntry {
         } catch (Throwable ignored) {
             // Never let the optional entry button stop the actual game from starting.
         }
+    }
+
+    private static Bitmap loadPlusTile(Activity activity) throws Exception {
+        return BitmapFactory.decodeStream(activity.getAssets().open("modern/plus_tile.png"));
+    }
+
+    /** Poll the GL-rendered top tabs at a tiny scale; show the entry only on Settings. */
+    private static void pollSettingsPage() {
+        Activity a = watchActivity == null ? null : watchActivity.get();
+        View tile = watchTile == null ? null : watchTile.get();
+        if (a == null || tile == null || a.isFinishing() || a.isDestroyed()) {
+            watchRunning = false;
+            return;
+        }
+        if (!a.hasWindowFocus()) {
+            WATCH_HANDLER.postDelayed(SETTINGS_WATCH, 500);
+            return;
+        }
+        final Activity activity = a;
+        final View entry = tile;
+        final int sw = activity.getResources().getDisplayMetrics().widthPixels;
+        final int sh = activity.getResources().getDisplayMetrics().heightPixels;
+        final int bw = 384;
+        final int bh = Math.max(1, Math.round(384f * sh / sw));
+        final Bitmap shot = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+        try {
+            // FIFA14 draws its menus in a GL SurfaceView; a Window PixelCopy sees only
+            // the black decor background, so copy that Surface directly.
+            SurfaceView surface = findSurfaceView(activity.getWindow().getDecorView());
+            if (surface == null) throw new IllegalStateException("no SurfaceView under FIFA14 window");
+            PixelCopy.request(surface, new Rect(0, 0, sw, sh), shot,
+                    new PixelCopy.OnPixelCopyFinishedListener() {
+                        @Override public void onPixelCopyFinished(int result) {
+                            boolean visible = result == PixelCopy.SUCCESS && isSettingsTab(shot);
+                            if (visible != lastSettingsVisible) {
+                                Log.i("plus settings tile visible=" + visible);
+                                lastSettingsVisible = visible;
+                            }
+                            entry.setVisibility(visible ? View.VISIBLE : View.GONE);
+                            shot.recycle();
+                            if (watchRunning) WATCH_HANDLER.postDelayed(SETTINGS_WATCH, 500);
+                        }
+                    }, WATCH_HANDLER);
+        } catch (Throwable t) {
+            android.util.Log.e("FIFA14PLUS", "PixelCopy request failed", t);
+            shot.recycle();
+            WATCH_HANDLER.postDelayed(SETTINGS_WATCH, 800);
+        }
+    }
+
+    private static SurfaceView findSurfaceView(View v) {
+        if (v instanceof SurfaceView) return (SurfaceView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                SurfaceView found = findSurfaceView(g.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** The active native tab label is the darkest of the four top labels. */
+    private static boolean isSettingsTab(Bitmap shot) {
+        int w = shot.getWidth(), h = shot.getHeight();
+        int[] x0 = {0, 0, 0, 0};
+        double[][] spans = {{.1719, .2760}, {.3646, .4896}, {.5729, .6875}, {.7500, .8438}};
+        int best = 0, bestMin = 255;
+        for (int i = 0; i < spans.length; i++) {
+            int fromX = (int) Math.floor(spans[i][0] * w);
+            int toX = (int) Math.ceil(spans[i][1] * w);
+            int fromY = (int) Math.floor(.1500 * h);
+            int toY = (int) Math.ceil(.2333 * h);
+            int min = 255;
+            for (int y = fromY; y < toY; y++) {
+                for (int x = fromX; x < toX; x++) {
+                    int p = shot.getPixel(x, y);
+                    int luma = (int) (((p >> 16 & 255) * 299 + (p >> 8 & 255) * 587 + (p & 255) * 114) / 1000);
+                    if (luma < min) min = luma;
+                }
+            }
+            if (min < bestMin) { bestMin = min; best = i; }
+        }
+        return best == 3 && bestMin < 85;
     }
 
     private static TextView button(Activity a, String label) {
