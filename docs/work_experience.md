@@ -71,9 +71,17 @@ Engineering lessons distilled from building the FIFA 14 real-player scout pool a
 - **2.4 的易用性教训（用 Android CLI 实际点才发现的）**：数字输入框 29dp 高不好点（提到 44dp，点字段名也能聚焦）；返回会无声丢掉修改（弹确认 + 底部常驻 `已改动 N 项 · 尚未保存` / `已保存并校验…`）；改错无法回退（加「还原」）；搜索不能一键清空（加「清空」）；搜索/从编辑返回会丢滚动位置（保留）；名单没有可点提示（加 `编辑 ›`）；位置只显示英文代码且下拉文字截断（改中英标签并加宽）。
 - 用 `android layout` 读控件树当场抓到 2.4 第一版 `controlsB` 漏 `addView`（目标值/补值/还原整行消失），控件树对照比只看截图更早发现。
 - **2.5 非 root 改号（2026-12-25，限时 4 小时）**：`SaveBackend` 全走 `su`（`ls -t` / `cp` / `stat` / `chown` / `chmod` / `mv`），`MainActivity.go()` 还用 `!hasRoot` 直接拦；这两处是隐性 root 硬编码。改为 **普通文件 API 优先、root 回退**（`PUBLIC_DIR`、`newestIn`、`readDirectFile`、`writeDirect` 临时文件+`fsync`+`rename`+逐字节回读），并在主界面开面板前申请存储权限。用 Magisk `policies` 对 uid 10246 设 `policy=1` 真撤根（改完恢复 2）建证：Android 10 能免 root 改号，FIFA14 内看到 #99。先建 git 备份分支/tag 再动手（`backup/root-jersey-2.4-dfcdc2f`、`archive-pre-nonroot-20261225`），失败可回 2.4。**没有 root 时不能 `am force-stop` 别人**，改为提示回游戏「读取选项」重新读档。
-- 版本纪律：当前 `versionName 2.5 / versionCode 7`；仓库 APK 与平板安装包 SHA-256 一致（`8ead2ea4…1dc48c4`）才算交付（2.4 是 6 / `8e62327c…`）。带资产检查的构建脚本比口头约定可靠。
+- 版本纪律：当前 `versionName 2.6 / versionCode 8`；仓库 APK 与平板安装包 SHA-256 一致（`8cf7cbdf…1759a47`）才算交付（2.5 是 7 / `8ead2ea4…1dc48c4`；2.4 是 6 / `8e62327c…`）。带资产检查的构建脚本比口头约定可靠。
 
-### 2.6 交付与协作
+### 2.6 号码保护与死敌转会（2026-12-25）
+
+- **REA 可用要同时满足活动 profile、Ghidra 工具链**：本轮实际使用的 DSH profile 是 `desktop`（不是 `web`）。Ghidra 12.1.4 官方 zip 缺 macOS arm64 的 `os/mac_arm_64/decompile`，要从 decompile cpp 自编译并用 brew binutils 的 bfd.h；在活动 profile 的 `cordis.patch.yml` 的 `magpie-mcp-rea.config.env` 设 `GHIDRA_INSTALL_DIR`，重开插件后 `rea capabilities` 才显示 ghidra available。Ghidra 首次分析一次约 4.5 分钟，别按 DSH 工具默认 60 秒超时判断失败；本轮改了 JSON-RPC 会话脚本批量取证。
+- **2 号不是特例，它是 `_overall` 升序的重复号码修复**：`FUN_009b9c48` 调 `FUN_009be1dc` 按 `_overall` 排序（方向 1；`FUN_009be51c` 的比较分支确认小值在前），再从前到后查同号计数；count>1 时用 `(n+1)%100` 找第一个空号并 UPDATE，count==1 的人保留原号。故能力低者在排前面先被挪，较高的新援“赢了”2 号。三个调用点（`0x494164` / `0x4974b4` / `0x522258`）覆盖签约、球探/租借、合同相关流程。
+- **App 侧可配置解法**：2.6 的 `NumberRules` 用每行 `队号|保留空号|号码=球员ID`（例 `47|3,6|2=206058`）在存档层强制：先把占用保留号的人移到 2–99 的最小可用空号，再把锁定号还给 pid；走同一个 `SaveBackend.write` CRC + 回读。**它不是 .so hook**；转会/球探签约后要在主界面的「号码保护规则」再点一次「保存并应用」。真机两轮：第一轮 #6 Chiricheș→#4，#3/#6空，#2仍De Sciglio；再人工造 Balotelli #2 重复，应用后 De Sciglio 仍#2、Balotelli→#7。
+- **死敌限制的真实数据与补丁**：`FUN_0051e430` 双向查 `historicrivalries`（main 表 70，New DB 103；67 行×24 字节）；任一方向命中 → 返回 0xb 且评分 −100，只有双向都不命中才走正常评分。`tools/unblock_rival_transfers.py` 把每行 `clubid1, clubid2` 改为 900000+i 幽灵 ID（保留 67 行与统计指针），并有 `.bak_rival`/`--restore`。真机只验证补丁后的 DB 能进生涯和购买球员入口（2013-09-14 已过转会期，未完成签约）。另两个引用者只读比赛历史/写赛后统计，补丁会让 rivary 历史评论失效。
+- 详细地址、伪代码、截图与 md5：[docs/jersey_rules_20261225.md](jersey_rules_20261225.md)。
+
+### 2.7 交付与协作
 
 - **把结论落进仓库，而不是留在对话里。** 每次修复都新增 / 更新专题文档与索引；本文把分散的经验串成可复用的清单。
 - **文档指代不清就立刻修正**：旧全流程经验顶部挂「已被 2026-11-29 记录取代」的更新说明，`docs/README.md` 分「当前有效」与「历史文档」；文档与代码不一致时以代码和设备实测为准，并在当轮改文档。
@@ -144,6 +152,7 @@ OK: live index guards passed
 - [改能力 / 潜力编辑器 2.2：当前球队名单 + 搜索](attr_team_list_20261224.md)
 - [改能力 / 潜力编辑器 2.3：分项能力、按位置建议、宽屏网格、键盘收起](attr_editor_2_3_20261225.md)
 - [改能力 / 潜力编辑器 2.4：易用性 + Android CLI 实测](attr_editor_2_4_20261225.md)
+- [2.6 号码保护与死敌转会（REA/Ghidra + 真机）](jersey_rules_20261225.md)
 - [改号 App 说明](../jersey-app/README.md) · [Magisk 自动悬浮模块](../magisk-module/README.md)
 - 多语言说明： [中文](../README.md) · [English](../README.en.md) · [Español](../README.es.md) · [日本語](../README.ja.md) · [Português](../README.pt.md) · [Русский](../README.ru.md) · [العربية](../README.ar.md)
 

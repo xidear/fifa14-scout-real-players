@@ -4,6 +4,7 @@
 
 ## 当前有效（以这些为准）
 
+- [jersey_rules_20261225.md](jersey_rules_20261225.md) — 2.6：号码保护规则（保留空号 / 锁定 #2）、死敌转会解禁、REA+Ghidra 证据与真机验证。
 - [nonroot_jersey_20261225.md](nonroot_jersey_20261225.md) — 2.5：非 root 改号研究（Android CLI 实测、FIFA14 内看到 #99、git 存档与恢复）。
 - [attr_editor_2_4_20261225.md](attr_editor_2_4_20261225.md) — 改能力编辑器 2.4：易用性（触控、未保存确认、还原、状态、清空）与 Android CLI 实测。
 - [attr_editor_2_3_20261225.md](attr_editor_2_3_20261225.md) — 改能力编辑器 2.3：分项能力、按位置建议、宽屏网格、键盘收起。
@@ -26,5 +27,5 @@
 
 - `scout/main_fifa.db` — md5 `dfa2df76162b8fa0221b0bc727e758e8`，4,141,385 B
 - `scout/newdb_fifa.db` — md5 `11e2438f72f1c5966f26dc4033a29a6f`，4,742,345 B
-- `jersey-app/apk/jersey-app.apk` — 2.5 / versionCode 7，SHA-256 `8ead2ea4cd20fc724cd1248477b56c0d5a78a7206e0bdcd105550fbed1dc48c4`
+- `jersey-app/apk/jersey-app.apk` — 2.6 / versionCode 8，SHA-256 `8cf7cbdfa2c44dca9ae1e93433a999619ff928620a2288a47b0f7a69c1759a47`
 - GitHub 提交：`aba9f93`（数据修复）+ 本次文档更新

@@ -4,6 +4,15 @@
 
 在原版 FIFA14 生涯模式里给球员改球衣号。不修改游戏 APK、不改数据库，直接改生涯存档；号码被占用时与对方交换。
 
+## 2.6 变更（2026-12-25）
+
+- 主界面新增「号码保护规则（保留空号 / 锁定号码）」：每行 `队号|保留空号|号码=球员ID`，例如 `47|3,6|2=206058`（AC 米兰保留 3、6 空缺，并将 2 号固定给 De Sciglio）。
+  首次打开时按当前生涯队号和当前 #2 持有者预填；配置保存在 App 的 `jersey` SharedPreferences（key `number_rules`）。
+- 点「保存并应用」后，先把占用保留号的球员移到最小可用空号，再处理锁定号码（其他占用人让号，指定 pid 拿回原号）；写存档仍走 2.5 的普通文件优先、`.bak_jersey`、CRC 和逐字节回读。转会 / 球探签约后需要再点一次。
+- 真机验证：队 47 的 #6 Vlad Chiricheș → #4，#3/#6 留空，#2 仍为 De Sciglio。模拟把 Balotelli 也改成 #2 后再次应用：De Sciglio 仍为 #2，Balotelli → #7。
+- 附死敌转会解禁工具 `tools/unblock_rival_transfers.py`（改两个 `fifa.db` 的 `historicrivalries`，保留 `.bak_rival` 备份）；研究证据与边界见 [docs/jersey_rules_20261225.md](../docs/jersey_rules_20261225.md)。
+- 版本号 2.6（versionCode 8），签名不变；APK SHA-256 `8cf7cbdfa2c44dca9ae1e93433a999619ff928620a2288a47b0f7a69c1759a47`。
+
 ## 2.5 变更（2026-12-25）
 
 - **不再强制 root**：有存储权限就能改号、改能力。`SaveBackend` 改为先走普通文件 API（`/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.*`）：读、临时文件替换写、`.bak_jersey`、回读逐字节校验都可免 root；失败才回退原来的 root 路径。

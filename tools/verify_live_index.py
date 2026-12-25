@@ -168,10 +168,10 @@ def main():
     manifest = open(os.path.join(ROOT, "jersey-app", "src", "AndroidManifest.xml"), encoding="utf-8").read()
     vc = re.search(r'android:versionCode="(\d+)"', manifest)
     vn = re.search(r'android:versionName="([^"]+)"', manifest)
-    if not vc or int(vc.group(1)) < 7:
-        errors.append("versionCode must be >= 7 (2.5 no-root support build)")
-    if not vn or vn.group(1) != "2.5":
-        errors.append("versionName must be 2.5")
+    if not vc or int(vc.group(1)) < 8:
+        errors.append("versionCode must be >= 8 (2.6 protected-number build)")
+    if not vn or vn.group(1) != "2.6":
+        errors.append("versionName must be 2.6")
     attr = open(os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrEditorActivity.java"), encoding="utf-8").read()
     if "renderTeam" not in attr or "loadCareer" not in attr:
         errors.append("AttrEditorActivity no longer loads the current-team roster")
@@ -198,6 +198,22 @@ def main():
         errors.append("MainActivity still blocks starting the panel on missing root")
     if "非 root 模式" not in main_java or "非 root 模式" not in panel_java:
         errors.append("non-root status/help text missing")
+    for needle, what in (("showRulesDialog", "rules dialog"), ("NumberRules.apply", "rules applier"),
+                         ("number_rules", "rules button id")):
+        if needle not in main_java:
+            errors.append("MainActivity missing %s (%s)" % (what, needle))
+    rules_path = os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "NumberRules.java")
+    if not os.path.exists(rules_path):
+        errors.append("NumberRules.java missing")
+    else:
+        rules = open(rules_path, encoding="utf-8").read()
+        for needle, what in (("parse(", "rule parser"), ("freeNumber", "free-number finder"),
+                             ("SaveBackend.setJersey", "checkedsave writer"), ("locked", "locked-number config")):
+            if needle not in rules:
+                errors.append("NumberRules missing %s (%s)" % (what, needle))
+    rival_script = os.path.join(ROOT, "tools", "unblock_rival_transfers.py")
+    if not os.path.exists(rival_script):
+        errors.append("unblock_rival_transfers.py missing")
     guide_path = os.path.join(ROOT, "jersey-app", "src", "java", "com", "zcode", "jersey", "AttrGuide.java")
     if not os.path.exists(guide_path):
         errors.append("AttrGuide.java missing (position suggestions + stat groups)")

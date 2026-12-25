@@ -38,6 +38,13 @@
         android:text="打开改能力 / 潜力编辑器" />
 
     <Button
+        android:id="@+id/number_rules"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="号码保护规则（保留空号 / 锁定号码）" />
+
+    <Button
         android:id="@+id/remove"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
