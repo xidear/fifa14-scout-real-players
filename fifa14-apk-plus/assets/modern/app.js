@@ -2,9 +2,9 @@
 'use strict';
 const E=window.Engine, D=window.REPLICA_DATA;
 const SAVE_KEY='fifa14replica.career.v1';
-const TABS=[['overview','总览'],['squad','阵容'],['tactics','战术'],['transfers','转会'],['scouts','球探'],['medical','训练医疗'],['fixtures','赛程'],['table','积分榜'],['competitions','赛事'],['club','俱乐部'],['about','资料']];
+const TABS=[['overview','总览'],['squad','阵容'],['tactics','战术'],['transfers','转会'],['scouts','球探'],['medical','训练医疗'],['fixtures','赛程'],['table','积分榜'],['competitions','赛事'],['nationals','国家队'],['club','俱乐部'],['about','资料']];
 let world=null,state=null,currentTab='overview',transferTab='buy',squadQuery='',transferQuery='',transferPos='ALL',transferSort='ovr',fixtureRound=-1;
-let startLeagueId=31,startTeamId=47,modalCtx=null,modalAfterClose=null,toastTimer=0;
+let startLeagueId=31,startTeamId=47,modalCtx=null,modalAfterClose=null,toastTimer=0,nationalQuery='';
 
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -28,7 +28,7 @@ function init(){
     bindUI(); showStart(); $('boot').hidden=true; log('ready',D.meta.players,D.meta.teams);
   }catch(err){showFatal(err)}
 }
-function ensureState(){ if(!state)return; if(!state.scout)state.scout={rating:12,assignments:[]}; if(!state.askingPrices)state.askingPrices={}; if(!state.listed)state.listed={}; if(!state.rivalRules)state.rivalRules={}; if(E.ensureCareer&&!E.ensureCareer(world,state))throw new Error('无法升级生涯存档'); }
+function ensureState(){ if(!state)return; if(!state.scout)state.scout={rating:12,assignments:[]}; if(!state.askingPrices)state.askingPrices={}; if(!state.listed)state.listed={}; if(!state.rivalRules)state.rivalRules={}; if(window.Nations)window.Nations.ensure(state); if(E.ensureCareer&&!E.ensureCareer(world,state))throw new Error('无法升级生涯存档'); }
 function showFatal(err){var b=$('boot');if(b){b.hidden=false;b.innerHTML='<div class="brandmark">!</div><h1 style="margin:0">载入失败</h1><div class="bootline">'+esc(err&&err.message||err)+'<br>请返回桌面重新打开；若仍失败，清除应用数据。</div>'}try{log('FATAL',err&&err.stack||err)}catch(e){}}
 window.addEventListener('error',function(ev){log('JSERROR',ev.message,ev.filename,ev.lineno);if($('boot')&&!$('boot').hidden)showFatal(ev.error||new Error(ev.message))});
 
@@ -84,7 +84,7 @@ function refresh(keepScroll){
   if(!keepScroll) sc.scrollTop=0; else sc.scrollTop=top;
 }
 function renderScreen(){
-  switch(currentTab){case 'squad':return renderSquad();case 'tactics':return renderTactics();case 'transfers':return renderTransfers();case 'scouts':return renderScouts();case 'medical':return renderMedical();case 'fixtures':return renderFixtures();case 'table':return renderTable();case 'competitions':return renderCompetitions();case 'club':return renderClub();case 'about':return renderAbout();default:return renderOverview()}
+  switch(currentTab){case 'squad':return renderSquad();case 'tactics':return renderTactics();case 'transfers':return renderTransfers();case 'scouts':return renderScouts();case 'medical':return renderMedical();case 'fixtures':return renderFixtures();case 'table':return renderTable();case 'competitions':return renderCompetitions();case 'nationals':return renderNationals();case 'club':return renderClub();case 'about':return renderAbout();default:return renderOverview()}
 }
 function switchTab(tab){currentTab=tab;refresh(false);var s=$('screen');if(s&&s.focus)s.focus({preventScroll:true})}
 
@@ -391,6 +391,33 @@ function renderTable(){
   return '<div class="pagehead"><div><h1>积分榜 <span class="sub" style="font-weight:500;font-size:13px">'+lids.length+' 个联赛</span></h1><p>'+seasonLabel()+' · '+esc(leagueOf(lid).name)+'。'+(wp===0?'赛季尚未开打。':(isMine?'你的球队当前第 '+E.teamPosition(state,state.teamId)+' 位。':'该联赛已赛 '+wp+' 轮。'))+'</p></div><div class="headright"><span class="chip info">已赛 '+wp+' 轮</span><select id="leagueTableSelect" class="field" style="min-height:32px;max-width:330px" aria-label="选择联赛">'+opts+'</select></div></div>'+
     '<div class="card"><div class="standrow head"><span>#</span><span>俱乐部</span><span class="p">赛</span><span class="p">胜</span><span class="p">平</span><span class="p">负</span><span class="p">进</span><span class="p">失</span><span class="pts">分</span></div>'+rows+'<div class="legend">排序：积分 → 净胜球 → 进球数。其它联赛由同一引擎每周快速模拟，积分同步更新。</div></div>';
 }
+function natCupTable(cup,ri){
+  var rd=cup.rounds[ri];
+  var rows=rd.matches.map(function(m){var played=m.w!=null,aWin=played&&m.w===m.a,bWin=played&&m.w===m.b;return '<tr><td'+(aWin?' class="lime"':'')+'>'+esc(Nations.name(m.a))+'</td><td class="tnum"><b>'+(played?m.sa+' : '+m.sb:'—')+'</b>'+(m.pen?' <span class="tiny muted">点球</span>':'')+'</td><td'+(bWin?' class="lime"':'')+'>'+esc(Nations.name(m.b))+'</td></tr>'}).join('');
+  return '<details'+(ri===cup.rounds.length-1?' open':'')+'><summary class="small"><b>'+esc(Nations.roundLabel(cup,ri))+'</b> · '+rd.matches.length+' 场</summary><div class="tablewrap"><table><thead><tr><th>主队</th><th class="tnum">比分</th><th>客队</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+}
+function renderNationals(){
+  var ns=Nations.ensure(state),nat=ns.nat; var ranks=Nations.ranking(state),rk=0,i;
+  for(i=0;i<ranks.length;i++)if(ranks[i].nat===nat)rk=i;
+  var me=ranks[rk]||{name:Nations.name(nat),score:Nations.strength(state,nat),confLabel:'',count:0};
+  var opts=ranks.map(function(r,i){return '<option value="'+r.nat+'"'+(r.nat===nat?' selected':'')+'>#'+(i+1)+' '+esc(r.name)+' · '+r.confLabel+' · '+r.score.toFixed(1)+' · '+r.count+'人</option>'}).join('');
+  var sq=Nations.squad(state,nat),chosen={}; sq.forEach(function(id){chosen[id]=1});
+  var pool=Nations.pool(nat).map(function(id){var p=world.players[id];return {p:p,ovr:E.effectiveOvr(p,state),age:E.effectiveAge(p,state)}});
+  var q=(nationalQuery||'').trim().toLowerCase(); if(q)pool=pool.filter(function(x){return x.p.name.toLowerCase().indexOf(q)>=0});
+  pool.sort(function(a,b){return b.ovr-a.ovr||b.p.id-a.p.id}); var shown=pool.slice(0,q?80:60);
+  var rows=shown.map(function(x){var p=x.p,sel=!!chosen[p.id];return '<tr><th scope="row">'+esc(p.name)+'</th><td>'+esc(teamOf(p.teamId).name)+'</td><td><span class="pos '+p.pos+'">'+p.pos+'</span></td><td class="tnum">'+x.age+'</td><td class="tnum"><b>'+x.ovr+'</b></td><td class="tnum muted">'+p.potential+'</td><td><button class="btn small '+(sel?'primary':'')+'" type="button" data-act="nat-toggle" data-pid="'+p.id+'" aria-pressed="'+(sel?'true':'false')+'">'+(sel?'已入选':'＋ 入选')+'</button></td></tr>'}).join('');
+  var listNote=q?('搜索匹配 '+pool.length+' 人，显示前 '+shown.length+' 名'):('候选池共 '+Nations.pool(nat).length+' 人，按 OVR 显示前 '+shown.length+' 名；搜姓名可找任何人');
+  var poolHtml='<div class="card" style="margin-top:9px"><div class="rowgap"><h2 style="margin:0">候选球员</h2><span class="tiny muted push">'+listNote+'</span></div><div class="searchrow" style="margin:8px 0"><input id="natSearch" class="field" type="search" placeholder="搜索该国籍球员姓名…" aria-label="搜索国家队候选球员" value="'+esc(nationalQuery)+'"><button class="btn small" type="button" data-act="nat-auto">按总评自动选 23 人</button></div><div class="tablewrap" tabindex="0" role="region" aria-label="国家队候选球员"><table><thead><tr><th>球员</th><th>俱乐部</th><th>位置</th><th class="tnum">年龄</th><th class="tnum">OVR</th><th class="tnum">潜力</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="muted" style="padding:16px;text-align:center">没有符合搜索条件的该国籍球员。</td></tr>')+'</tbody></table></div></div>';
+  var keys=['euro','copa','asia','wc2026'];
+  var cfgCards=keys.map(function(key){var c=Nations.CUPS[key],ok=Nations.canEnter(state,key),active=ns.cup&&ns.cup.key===key;return '<div class="card" style="margin:0"><div class="rowgap"><h3 style="margin:0">'+esc(c.name)+'</h3><span class="chip info push">'+c.size+' 队</span>'+(active?'<span class="chip ok">进行中</span>':'')+'</div><p class="small muted">'+esc(c.format)+' · '+(c.confs?c.confs.map(function(x){return Nations.CONF_LABEL[x]}).join('/'):'全球各洲')+'</p>'+(ok.ok?'<button class="btn small" type="button" data-act="nat-cup-start" data-cup="'+key+'">'+(active?'重开这项杯赛':'开赛')+'</button>':'<button class="btn small" type="button" disabled title="'+esc(ok.msg)+'">需改选该大洲国家队</button>')+'</div>'});
+  var cupsHtml='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:9px;margin-top:9px">'+cfgCards.join('')+'</div>';
+  var cup=ns.cup,chHtml='';
+  if(cup){var ri=cup.rounds.length-1,left=cup.size>>ri,done=!!cup.champion,roundsHtml='';for(i=0;i<=ri;i++)roundsHtml+=natCupTable(cup,i);chHtml='<div class="card" style="margin-top:9px"><div class="rowgap"><div><div class="eyebrow lime">NATIONAL TOURNAMENT</div><h2 style="margin:2px 0">'+esc(cup.name)+' · '+esc(Nations.name(cup.nat))+'</h2><div class="small muted">'+(done?'冠军已产生':'当前 '+esc(Nations.roundLabel(cup,ri))+' · '+left+' 队')+'</div></div><div class="push">'+(done?'<span class="chip ok">冠军 '+esc(Nations.name(cup.champion))+'</span>':'<button class="btn primary" data-act="nat-cup-next">模拟本轮（'+cup.rounds[ri].matches.length+' 场）</button>')+'</div></div>'+(done?'<div class="card" style="margin:9px 0;border-color:#8ebc3d"><h3 style="margin:0">'+esc(Nations.name(cup.champion))+' 夺冠</h3><p class="small muted">模拟完成；全轮比分保留在下方。你可以改选其他国家队，或点另一项杯赛开始新赛事。</p></div>':'')+roundsHtml+'</div>';}
+  return '<div class="pagehead"><div><h1>国家队</h1><p>从 FIFA14 的 32,564 名真实球员按国籍挑人，组成 23 人国家队；欧洲杯、美洲杯、亚洲杯为 16 强单场淘汰，2026 世界杯为 64 队单场淘汰。你选的名单直接决定国家队实力。</p></div><div class="headright"><span class="chip info">'+esc(me.name)+' · '+esc(me.confLabel)+'</span><span class="chip">世界第 '+(rk+1)+' / '+ranks.length+'</span><span class="chip '+(sq.length>=11?'ok':'bad')+'">大名单 '+sq.length+' / 23</span></div></div>'+
+   '<div class="card"><div class="twocol"><div><h2>选择国家队</h2><div class="formfield"><label for="natSelect">国家队</label><select id="natSelect" class="field">'+opts+'</select></div><div class="rowgap" style="margin-top:8px"><span class="chip info">当前综合 '+me.score.toFixed(2)+'</span><span class="chip">候选 '+me.count+' 人</span><span class="chip">大洲 '+esc(me.confLabel)+'</span></div></div><div><h2>怎么组队</h2><p class="small muted">每一位球员都是数据里已有国籍的人。候选列表默认列出该国籍 OVR 最高的 60 人；点右侧「＋ 入选」加入，再点「已入选」移出。大名单最多 23 人、至少 11 人。国家队综合 = 大名单中能力最高 11 人的平均 OVR（含本赛季成长）。</p></div></div></div>'+
+   '<div class="card" style="margin-top:9px"><div class="rowgap"><h2 style="margin:0">国家队赛事</h2><span class="tiny muted push">当前国家队：'+esc(me.name)+'</span></div>'+cupsHtml+'</div>'+chHtml+poolHtml+
+   '<p class="tiny muted" style="margin-top:9px">国家队数据来自 EA 国家/大洲表：球员 nat 码 = countryid−1；大洲来自同一张表。杯赛为透明概率模拟（实力差 → 泊松进球；淘汰赛平局按实力点球）。不改动 FIFA14 原版国家队和数据库，独立于原版生涯。</p>';
+}
 function renderAbout(){
   var rules=E.RULEBOOK.map(function(r){var active=E.currentRulebook(state).from===r.from;return '<div style="padding:6px 0;border-bottom:1px dashed #1f3d2f"><div class="rulename '+(active?'lime':'')+'">'+esc(r.title)+(active?' · 当前':'')+'</div><div class="rulenote">'+esc(r.note)+'</div></div>'}).join('');
   var hist=(state.history||[]).slice(-8).reverse().map(function(h){return '<li>'+h.year+'/'+String((h.year+1)%100).padStart(2,'0')+' · 第 '+h.position+' 位 · 冠军 '+esc(teamOf(h.championId).name)+'</li>'}).join('')||'<li class="muted">还没有完成的赛季。</li>';
@@ -430,6 +457,10 @@ function onClick(ev){
   try{
     if(act==='rival-rules'){openRivalRules()}
     else if(act==='rival-rule-del'){var rk=el.getAttribute('data-key');if(state.rivalRules){delete state.rivalRules[rk];saveState();refresh(true);if($('modal').open)replaceModal(function(){openRivalRules()});toast('已删除死敌规则')}}
+    else if(act==='nat-toggle'){var nt=Nations.toggle(state,state.national.nat,pid);if(nt.ok){saveState();refresh(true);toast(nt.added?'已加入国家队大名单':'已移出大名单')}else toast(nt.msg,true)}
+    else if(act==='nat-auto'){Nations.autoSquad(state,state.national.nat);saveState();refresh(true);toast('已按总评自动选出最强 23 人')}
+    else if(act==='nat-cup-start'){var ck=el.getAttribute('data-cup');var cr=Nations.startTournament(state,ck,Date.now());if(cr.ok){saveState();refresh(true);toast(cr.msg)}else toast(cr.msg,true)}
+    else if(act==='nat-cup-next'){var nr=Nations.playNext(state,Date.now());if(nr.ok){saveState();refresh(true);toast(nr.finished?'杯赛冠军：'+Nations.name(nr.champion):'本轮模拟完成')}else toast(nr.msg,true)}
     else if(act==='tab'){switchTab(el.getAttribute('data-tab'))}
     else if(act==='resume'){currentTab='overview';refresh(false);switchTab('overview')}
     else if(act==='start-new'){startNewCareer()}
@@ -468,7 +499,7 @@ function onSubmit(ev){
 }
 
 function onInput(ev){
-  var t=ev.target; if(t.id==='squadSearch'){squadQuery=t.value;refreshKeepingFocus('squadSearch')} else if(t.id==='transferSearch'){transferQuery=t.value;refreshKeepingFocus('transferSearch')} else if(t.getAttribute&&t.getAttribute('data-tactic')){var k=t.getAttribute('data-tactic');state.tactics[k]=Number(t.value);var out=$('out_'+k);if(out)out.textContent=t.value}
+  var t=ev.target; if(t.id==='squadSearch'){squadQuery=t.value;refreshKeepingFocus('squadSearch')} else if(t.id==='transferSearch'){transferQuery=t.value;refreshKeepingFocus('transferSearch')} else if(t.id==='natSearch'){nationalQuery=t.value;refreshKeepingFocus('natSearch')} else if(t.getAttribute&&t.getAttribute('data-tactic')){var k=t.getAttribute('data-tactic');state.tactics[k]=Number(t.value);var out=$('out_'+k);if(out)out.textContent=t.value}
 }
 function onChange(ev){
   var t=ev.target;
@@ -478,6 +509,7 @@ function onChange(ev){
   else if(t.id==='transferPos'){transferPos=t.value;refresh(true)}
   else if(t.id==='transferSort'){transferSort=t.value;refresh(true)}
   else if(t.id==='fixtureRound'){fixtureRound=Number(t.value);refresh(true)}
+  else if(t.id==='natSelect'){state.national.nat=Number(t.value);Nations.ensure(state);nationalQuery='';saveState();refresh(true)}
   else if(t.id==='scoutLeague'){scoutLeagueId=Number(t.value)}
   else if(t.id==='leagueTableSelect'){tableLeagueId=Number(t.value);refresh(true)}
   else if(t.getAttribute&&t.getAttribute('data-tactic')){var k=t.getAttribute('data-tactic');state.tactics[k]=Number(t.value);saveState()}

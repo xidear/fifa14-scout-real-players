@@ -1,0 +1,30 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const root=path.join(__dirname,'..','assets','modern'); const ctx={console}; ctx.window={}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'replica_data.js'),'utf8'),ctx); vm.runInContext(fs.readFileSync(path.join(root,'engine.js'),'utf8'),ctx); ctx.window.Engine=ctx.Engine; vm.runInContext(fs.readFileSync(path.join(root,'nations.js'),'utf8'),ctx);
+const E=ctx.Engine,D=ctx.window.REPLICA_DATA,N=ctx.window.Nations; let checks=0; function ok(c,m){assert.ok(c,m);checks++;console.log('ok',checks,m)}
+let st=E.startCareer(ctx.Engine.buildWorld(D),47,{seed:7}); N.ensure(st);
+ok(N.ROWS.length>=100,'country table: '+N.ROWS.length+' nations with at least 11 players');
+ok(N.name(26)==='Italy'&&N.conf(26)==='UEFA','EA T66 nat mapping: 26→Italy/UEFA');
+ok(N.name(51)==='Argentina'&&N.conf(51)==='AMERICAS','EA T66 nat mapping: 51→Argentina/AMERICAS');
+ok(st.national.nat===26&&N.squad(st,26).length===23,'default national selection is Italy with a 23-man squad');
+const s0=N.strength(st,26); ok(s0>70,'Italy strength is computed from the top 11 selected players: '+s0);
+const squad=N.squad(st,26); const out=squad[22]; let t=N.toggle(st,26,out); ok(t.ok&&N.squad(st,26).length===22,'can remove a selected player down to 22');
+t=N.toggle(st,26,out); ok(t.ok&&N.squad(st,26).length===23,'can add the player back to 23');
+const extra=N.pool(26).find(id=>!N.squad(st,26).includes(id)); t=N.toggle(st,26,extra); ok(!t.ok&&/23/.test(t.msg),'rejects adding a 24th player with a clear message');
+const low=N.pool(26).slice(-23); st.national.squads[26]=low; const sLow=N.strength(st,26); ok(sLow<s0,'selected squad directly changes national strength: '+s0+'→'+sLow);
+N.autoSquad(st,26); ok(N.strength(st,26)===s0,'auto-squad restores the strongest 23 by current OVR');
+for(const [key,label,size,confs] of [['euro','欧洲杯',16,['UEFA']],['copa','美洲杯',16,['AMERICAS','CONCACAF']],['asia','亚洲杯',16,['AFC']],['wc2026','2026 世界杯',64,null]]){const c=N.CUPS[key];ok(c.name===label&&c.size===size,'cup config '+key+' '+label+' '+size+' teams');ok(N.eligible(st,key).length>=size,key+' has enough eligible countries ('+N.eligible(st,key).length+')')}
+ok(N.canEnter(st,'euro').ok&&N.canEnter(st,'wc2026').ok&&!N.canEnter(st,'asia').ok,'Italy can enter Euro and World Cup, not the Asian Cup');
+const japan=N.ROWS.find(r=>r.name==='Japan'); ok(japan&&N.canEnter(Object.assign(st,{national:Object.assign({},st.national,{nat:japan.nat})}),'asia').ok,'Japan can enter the Asian Cup after selecting Japan');
+st.national.nat=26; N.autoSquad(st,26);
+let r=N.startTournament(st,'euro',42); ok(r.ok&&st.national.cup.rounds[0].matches.length===8,'Euro 16-team bracket: 8 first-round matches');
+ok(st.national.cup.rounds[0].matches.every(m=>m.w==null),'bracket starts unplayed until user simulates');
+r=N.playNext(st,43); ok(r.ok&&!r.finished&&st.national.cup.rounds.length===2,'playing Euro round 1 yields 4 second-round matches');
+let guard=0; while(!st.national.cup.champion&&guard++<5) N.playNext(st,44+guard); ok(!!st.national.cup.champion,'Euro completes to a champion'); ok(N.roundLabel(st.national.cup,st.national.cup.rounds.length-1)==='决赛','last round labelled 决赛');
+ok(!N.playNext(st,99).ok,'finished cup refuses another round');
+r=N.startTournament(st,'wc2026',123); ok(r.ok&&st.national.cup.rounds[0].matches.length===32,'2026 World Cup is 64 teams → 32 first-round matches');
+guard=0; const seen=[]; while(!st.national.cup.champion&&guard++<8){ N.playNext(st,500+guard); seen.push(st.national.cup.rounds[st.national.cup.rounds.length-1].matches.length) } ok(!!st.national.cup.champion,'64-team World Cup completes to a champion'); ok(st.national.cup.rounds.length===6,'World Cup has six knockout rounds'); ok(guard===6,'required six simulated rounds, guard='+guard);
+ok(st.national.cup.champion&&st.national.cup.rounds.every(rd=>rd.matches.every(m=>m.w===m.a||m.w===m.b)),'every played tie has a valid winner');
+const json=JSON.parse(JSON.stringify(st)); ok(json.national.cup.champion===st.national.cup.champion&&json.national.cup.rounds.length===6,'tournament progress and champion persist through JSON state');
+let asiaState=JSON.parse(JSON.stringify(st)); asiaState.national.nat=N.ROWS.find(r=>r.name==='Japan').nat; N.ensure(asiaState); let ar=N.startTournament(asiaState,'asia',303); ok(ar.ok&&asiaState.national.cup.rounds[0].matches.length===8,'Asian Cup 16-team bracket can be started by Japan');
+console.log('PASS national teams',checks,'checks');

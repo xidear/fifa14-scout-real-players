@@ -1,0 +1,34 @@
+ok 1 country table: 117 nations with at least 11 players
+ok 2 EA T66 nat mapping: 26→Italy/UEFA
+ok 3 EA T66 nat mapping: 51→Argentina/AMERICAS
+ok 4 default national selection is Italy with a 23-man squad
+ok 5 Italy strength is computed from the top 11 selected players: 85.45
+ok 6 can remove a selected player down to 22
+ok 7 can add the player back to 23
+ok 8 rejects adding a 24th player with a clear message
+ok 9 selected squad directly changes national strength: 85.45→44.36
+ok 10 auto-squad restores the strongest 23 by current OVR
+ok 11 cup config euro 欧洲杯 16 teams
+ok 12 euro has enough eligible countries (45)
+ok 13 cup config copa 美洲杯 16 teams
+ok 14 copa has enough eligible countries (21)
+ok 15 cup config asia 亚洲杯 16 teams
+ok 16 asia has enough eligible countries (17)
+ok 17 cup config wc2026 2026 世界杯 64 teams
+ok 18 wc2026 has enough eligible countries (117)
+ok 19 Italy can enter Euro and World Cup, not the Asian Cup
+ok 20 Japan can enter the Asian Cup after selecting Japan
+ok 21 Euro 16-team bracket: 8 first-round matches
+ok 22 bracket starts unplayed until user simulates
+ok 23 playing Euro round 1 yields 4 second-round matches
+ok 24 Euro completes to a champion
+ok 25 last round labelled 决赛
+ok 26 finished cup refuses another round
+ok 27 2026 World Cup is 64 teams → 32 first-round matches
+ok 28 64-team World Cup completes to a champion
+ok 29 World Cup has six knockout rounds
+ok 30 required six simulated rounds, guard=6
+ok 31 every played tie has a valid winner
+ok 32 tournament progress and champion persist through JSON state
+ok 33 Asian Cup 16-team bracket can be started by Japan
+PASS national teams 33 checks

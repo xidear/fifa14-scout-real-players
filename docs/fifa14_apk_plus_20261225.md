@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.6.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.6.apk)；v0.5 及更早被 v0.6 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.7.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.7.apk)；v0.6 及更早被 v0.7 替代。
 
 ## 1. v0.2 改了什么
 
@@ -108,3 +108,13 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - `tests/rival_rules.test.js`：10 项全部 PASS（默认 18%、block symmetric、买/租、40% 自定义、AI offer 过滤、pending offer 拒绝、删除恢复默认）。原 53 项 engine tests 重新 PASS（evidence/engine_v05_rival_tests.log）。
 - 证据：v06_rival_rules_modal.png、v06_rival_mode_block_selected.png、v06_rival_block_saved.png、v06_block_value_breakdown.png、v06_block_reject_toast.png、v06_premium25_saved.png、v06_premium_breakdown.png；日志 rival_rules_test.log / build_v06.log。
 - 仍缺：国家队/洲际杯/2026 64队世界杯、AI 俱乐部之间频繁转会、现代状态与原版生涯合并等。
+
+
+## 11. v0.7：国家队模式 / 欧洲杯 / 美洲杯 / 亚洲杯 / 64 队世界杯（2026-12-26）
+
+- 交付 `fifa14-plus-v0.7.apk`：18,976,301 B，SHA-256 `454709471614080c10ec76ee53542daaaf8c552b5fa5f49f4d7225c9db725782`；安装后 base.apk sha256 相同。
+- 新增 `assets/modern/nations.js`：从 FIFA14 主库 T66 的 countryid/name/continent 表生成 `nat→国家/大洲`（nat=countryid−1），152 个国家码、117 国有≥11 球员；四个杯赛名额/大洲/联赛池；23 人默认名单、综合=top11 平均 OVR、toggle、16 队淘汰、64 队 6 轮淘汰、泊松进球 + 点球。国家视角为独立现代状态，不改原版。
+- `app.js` 新增 国家队 tab、候选/搜索自动名单、四杯卡片、轮次比分表、租用 `state.national`；`ensureState` 自动补默认 Italy 23 人。`index.html` 在 app.js 前加载 nations.js。
+- 测试：national_teams 33 checks PASS、nationals_ui smoke PASS、replica_engine 53 PASS、rival_rules 10 PASS。
+- 平板：Italy → 2026 世界杯 64 强32场 → 6 轮冠军 Italy；切换 Japan → 23 人(77.64)，Kagawa 移出 22/23 + tost 已移出大名单，再加入 23/23；亚洲杯16强→决赛 Korea Republic 3:0 Indonesia 冠军。返回 Fifa14Activity，原档 07dd。
+- 证据：`screenshots/v07_*.png`，`evidence/national_teams_test.log`、`nationals_ui_test.log`、`build_v07.log`。
