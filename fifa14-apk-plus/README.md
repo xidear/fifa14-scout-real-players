@@ -1,22 +1,22 @@
-# FIFA14 内置改号版 APK（FIFA14 Plus，v0.3）
+# FIFA14 内置改号版 APK（FIFA14 Plus，v0.4）
 
 改号功能做在 **FIFA14 游戏自己的窗口里**，没有第二个桌面图标、不是独立 App。`Fifa14Activity` 窗口右侧中部有一组两格控件：**「换号」** 打开号码名单；**「号码保护」** 弹出永久留空对话框。点「返回游戏」回到刚才的游戏画面。
 
-> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 在同一个游戏窗口里新增「号码永久保护」弹窗与自动再执行。请用 v0.3。
+> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」。请用 v0.4。
 
 ## 成品
 
 | 文件 | 值 |
 |---|---|
-| APK | [`apk/fifa14-plus-v0.3.apk`](apk/fifa14-plus-v0.3.apk) |
-| 大小 / SHA-256 | 16,366,497 B / `e176fbedc5de86b431be66c1a96a46b64e5d113e9ab47c9a3ebde714acb1dd0c` |
+| APK | [`apk/fifa14-plus-v0.4.apk`](apk/fifa14-plus-v0.4.apk) |
+| 大小 / SHA-256 | 16,370,593 B / `fefeb4e9509e5fd32557c865745100b349621bcad1c1516089283cf331505aa1` |
 | 原始基座 | [`base/fifa14_base.apk`](base/fifa14_base.apk)，16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636` |
 | 包名 / 版本 | `com.ea.game.fifa14_row` / 1.3.6（versionCode 136，未改；OBB 仍是 `main.136…obb`） |
 | 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity` 设 `exported=false`、无 intent-filter |
 | 改动 | manifest 加 READ + `JerseyActivity`；`Fifa14Activity.onResume` 两行 smali 调 `GameEntry.install(Activity)`；APK 多 `classes2.dex`（约 75 KB） |
 | 签名证书 | 沿用改号 App 的 `CN=FIFA14 Jersey`，SHA-256 `04:62:67:E8:34:C6:96:01:02:02:9D:A1:9B:F3:02:C3:77:C2:54:16:10:F2:B6:66:6F:04:06:BD:C0:62:8B:79` |
 
-## 本次已做并实测：号码永久保护
+## v0.3：号码永久保护（已实测）
 
 点 FIFA14 窗口里的 **「号码保护」** → 弹出「号码永久保护」：
 
@@ -26,6 +26,13 @@
 4.  实测：保护 #2 → **Mattia De Sciglio #2→#3**，再载入生涯，阵型设置里 De Sciglio 球衣显示 **3**，换号名单是 #1 Amelia、#3 De Sciglio（没有 #2）。再输入 `2,6` → #6 Marco Amelia → #8。
 5. **自动再执行 / 永久**：`Fifa14Activity.onResume` 的 `GameEntry.install()` 会读 `number_rules` 并在线程里调用 `NumberRules.apply`。实测：保护 #2 后，用「换号」把 Marco Amelia 的 #1 改成 #2；点「返回游戏」后没有按键，日志自动出现 `onResume enforce rules: … 保留 #2：Marco Amelia #2→#6`，存档 md5 随即改变，名单里 #2 又空了。
 6. 规则保存在 `/data/data/com.ea.game.fifa14_row/shared_prefs/jersey.xml` 的 `number_rules`；原存档 md5 与测试后清空规则/恢复的原档见下文。
+
+## v0.4：限时号码窗口 + 锁定号码（已实测）
+
+- **限时号码窗口**：从真实存档头的游戏日期（当前 2013-09-14）判定，夏窗 `7/1–9/15`、冬窗 `1/1–2/1`。换号编辑器状态行显示「号码窗口：夏窗开放（至 2013-09-15）」；窗口外点「改」会被拒绝并 toast「号码窗口：已关闭 … 只能等夏窗/冬窗再改号」。当前日期在夏窗内，改号通过；测试时临时把存档日期改为 2013-10-01、重算尾部 CRC 后刷新，状态变「已关闭」，点改只出 toast 不弹号码框（之后已恢复 07dd 原档）。
+- **锁定号码**：在「号码保护」弹窗底部新增「锁定号码…」。点它 → 列出本队球员（`#号码  姓名 (pid)`）→ 选人 → 确认 1–99 号 → 把 `号码=球员ID` 写进同一条 `number_rules` 并立即 `NumberRules.apply`。实测选 Mattia De Sciglio（#2，pid 206058）输入 2 保存，保存 `47||2=206058`，提示「规则已满足」。
+- **锁定的自动恢复**：规则存好后在「换号」把 Marco Amelia #1→#2，和 De Sciglio 交换（De Sciglio #1、Amelia #2）。点「返回游戏」后无操作，日志自动 `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`；名单回到 #2 De Sciglio、#3 Amelia。
+- 截图：`screenshots/v04_number_window_status.png`、`v04_protect_dialog_lock_button.png`、`v04_lock_player_picker.png`、`v04_lock_number_dialog.png`、`v04_lock_enforce_roster.png`、`v04_window_closed_status.png`、`v04_window_closed_toast.png`。
 
 ## 入口 / 使用
 
@@ -70,14 +77,14 @@ ANDROID_HOME=/path/to/android-sdk \
 FIFA14_PLUS_KEYSTORE=/path/to/release.keystore \
 FIFA14_PLUS_KS_PASS=file:/path/to/password.txt \
 FIFA14_PLUS_KEY_ALIAS=jersey \
-python3 build_apk.py --out apk/fifa14-plus-v0.3.apk
+python3 build_apk.py --out apk/fifa14-plus-v0.4.apk
 ```
 
-脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.3 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
+脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.4 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
 
 完整实测记录见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。
 
-## 验证摘要（v0.3）
+## 验证摘要（v0.4）
 
 - `apksigner verify`：v1/v2/v3 全过；1 个 signer，`CN=FIFA14 Jersey`。平板安装的 APK sha256 与成品相同（`e176fbed…`）。
 - 平板 Android 10（`89e96829`）：v0.2→v0.3 same-signature `install -r` 成功，`aapt2 dump badging` 只列出 `Fifa14Activity` 一个 launchable。
@@ -85,10 +92,12 @@ python3 build_apk.py --out apk/fifa14-plus-v0.3.apk
 - 自动再执行：再在「换号」把 Amelia 改成受保护的 #2，回游戏后 onResume 自动在后台应用规则 → `保留 #2：Marco Amelia #2→#6`，名单 #2 又空；输入 `2,6` 再次保存 → `保留 #6：Marco Amelia #6→#8`。
 - 测试完毕：点「恢复备份」回 `07dd4e84…`，清空测试 `number_rules`，回主菜单；两库仍 `597f52d0…`/`7a145b18…`。截图：`screenshots/v03_mainmenu_panel.png`、`v03_protect_dialog.png`、`v03_team_picker.png`、`v03_ingame_de_sciglio_3.png`、`v03_multi_protect_result.png`、`v03_auto_enforce_roster.png`。
 
+- v0.4：install -r 保留数据；编辑器状态显示夏窗开放（至 2013-09-15）；临时改存档日期为 2013-10-01 并 CRC 校验后刷新变「已关闭」，点改只 toast。锁定号码选人→输入 2 保存 `47||2=206058`；换号 Amelia→#2 后回游戏，onResume 自动「锁定 #2 → De Sciglio（原 #1）」并把 Amelia 移到 #3；恢复 07dd 后清空规则。安装的 APK sha256 = 成品。
+
 ## 尚未包含
 
 - 这次实际交付的是用户例子的第一批：游戏内「换号」+「号码永久保护」（选队、多个号、强制改号、自动再执行）。
-- 其余目标（限时窗口、锁号/自动换号完整 UI、五因子动态身价、报价议价、赛季末全量 OVR、手球/VAR/换人、阵型战术、伤病、球探、死敌、国家队、青训转会、训练、传球/射门歧义拆分等）尚未实现。
+- 其余目标（五因子动态身价、报价议价、赛季末全量 OVR、手球/VAR/换人、阵型战术、伤病、球探、死敌、国家队、青训转会、训练、传球/射门歧义拆分等）尚未实现。
 
 ## 测试时对平板做的设备侧改动
 

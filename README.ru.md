@@ -2,7 +2,7 @@
 
 **Языки:** [中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [日本語](README.ja.md) · [Português](README.pt.md) · **Русский** · [العربية](README.ar.md)
 
-**Новое 2026-12-25:** [FIFA14 Plus: редактирование номеров добавлено в собственное окно FIFA14 (v0.3, без второго значка; только номера)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.3.apk`. Подпись изменена; прочитайте README перед установкой.
+**Новое 2026-12-25:** [FIFA14 Plus: редактирование номеров добавлено в собственное окно FIFA14 (v0.4, без второго значка; только номера)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.4.apk`. Подпись изменена; прочитайте README перед установкой.
 
 Репозиторий состоит из двух независимых частей:
 

@@ -423,7 +423,8 @@ public class JerseyActivity extends Activity {
         if (statusView != null) {
             statusView.setText("队 " + teamBlock.team + " · " + rows.size() + " 人 · "
                     + (savePath == null ? "" : new java.io.File(savePath).getName())
-                    + (saveChecksumOk ? " · 校验✓" : " · 校验✗(写入时修复)"));
+                    + (saveChecksumOk ? " · 校验✓" : " · 校验✗(写入时修复)")
+                    + " · " + NumberWindow.status(saveData));
         }
         for (SaveBackend.Row r : rows) {
             listView.addView(rowView(String.format("#%-3d %s", r.jersey(), ix.name(r.pid)), r));
@@ -468,6 +469,10 @@ public class JerseyActivity extends Activity {
     }
 
     private void askNumber(SaveBackend.Row row) {
+        if (!NumberWindow.open(saveData)) {
+            toast(NumberWindow.status(saveData) + "；只能等夏窗/冬窗再改号");
+            return;
+        }
         PlayerIndex ix0 = PlayerIndex.get(this);
         String nm0 = ix0 == null ? ("pid " + row.pid) : ix0.name(row.pid);
         Log.i("number dialog: " + nm0 + " pid=" + row.pid + " current=#" + row.jersey()

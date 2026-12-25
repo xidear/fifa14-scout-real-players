@@ -292,10 +292,77 @@ public final class GameEntry {
                             }
                         }).start();
                     })
+                    .setNeutralButton("锁定号码…", (d, w) -> showLockNumbers(activity, chosen[0], ix))
                     .setNegativeButton("取消", null).show();
         } catch (Throwable t) {
             Log.i("permanent protect dialog failed: " + t);
             toast(activity, "号码保护打开失败：" + t);
         }
+    }
+
+    private static String lockNumber(Activity a, int team, int pid, int number) {
+        String text = prefs(a).getString(NumberRules.KEY, null);
+        Map<Integer, NumberRules.Rule> rules;
+        try { rules = NumberRules.parse(text == null ? "" : text); }
+        catch (Exception e) { rules = new java.util.LinkedHashMap<Integer, NumberRules.Rule>(); }
+        NumberRules.Rule r = rules.get(team);
+        if (r == null) { r = new NumberRules.Rule(); r.team = team; rules.put(team, r); }
+        r.vacant.remove(Integer.valueOf(number));
+        java.util.Iterator<Map.Entry<Integer, Integer>> it = r.locked.entrySet().iterator();
+        while (it.hasNext()) if (it.next().getValue() == pid) it.remove();
+        r.locked.put(number, pid);
+        String serialized = serialize(rules);
+        prefs(a).edit().putString(NumberRules.KEY, serialized).apply();
+        return NumberRules.apply(a, serialized);
+    }
+
+    private static void showLockNumbers(final Activity activity, final int team, final PlayerIndex ix) {
+        String path = SaveBackend.newestPath();
+        byte[] data = path == null ? null : SaveBackend.read(activity, path);
+        if (data == null) { toast(activity, "读不到存档，不能锁定号码"); return; }
+        SaveBackend.Block block = SaveBackend.teamBlock(SaveBackend.parse(data), team);
+        if (block == null) { toast(activity, "存档里没有该队名单"); return; }
+        final List<SaveBackend.Row> rows = new ArrayList<SaveBackend.Row>(block.list);
+        java.util.Collections.sort(rows, (a, b) -> Integer.compare(a.jersey(), b.jersey()));
+        String[] labels = new String[rows.size()];
+        for (int i = 0; i < rows.size(); i++) {
+            SaveBackend.Row row = rows.get(i);
+            labels[i] = "#" + row.jersey() + "  " + ix.name(row.pid) + "  (pid " + row.pid + ")";
+        }
+        new AlertDialog.Builder(activity).setTitle("锁定号码 · 选择球员")
+                .setItems(labels, (d, which) -> promptLockNumber(activity, team, rows.get(which), ix))
+                .setNegativeButton("取消", null).show();
+    }
+
+    private static void promptLockNumber(final Activity activity, final int team,
+                                          final SaveBackend.Row player, final PlayerIndex ix) {
+        final EditText ed = new EditText(activity);
+        ed.setText(String.valueOf(player.jersey()));
+        ed.setInputType(InputType.TYPE_CLASS_NUMBER);
+        ed.setSelectAllOnFocus(true);
+        ed.setTextSize(20);
+        ed.setPadding(dp(activity, 18), dp(activity, 8), dp(activity, 18), dp(activity, 8));
+        new AlertDialog.Builder(activity)
+                .setTitle("锁定 " + ix.name(player.pid) + " 的号码")
+                .setMessage("输入 1–99。占据该号的其他队员会移到空号；以后此号固定给该球员。")
+                .setView(ed)
+                .setPositiveButton("锁定", (d, w) -> {
+                    final int n;
+                    try { n = Integer.parseInt(ed.getText().toString().trim()); }
+                    catch (Exception e) { toast(activity, "号码无效"); return; }
+                    if (n < 1 || n > 99) { toast(activity, "号码 1–99"); return; }
+                    new Thread(new Runnable() { @Override public void run() {
+                        String msg;
+                        try { msg = lockNumber(activity, team, player.pid, n); }
+                        catch (Exception e) { msg = "不能锁定：" + e.getMessage(); }
+                        Log.i("lock number team=" + team + " pid=" + player.pid + " number=" + n + " result=" + msg.replace('\n', ' '));
+                        final String show = msg;
+                        activity.runOnUiThread(new Runnable() { @Override public void run() {
+                            new AlertDialog.Builder(activity).setTitle("锁定号码").setMessage(show)
+                                    .setPositiveButton("好", null).show();
+                        }});
+                    }}).start();
+                })
+                .setNegativeButton("取消", null).show();
     }
 }

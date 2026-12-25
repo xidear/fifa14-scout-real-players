@@ -2,7 +2,7 @@
 
 **Idiomas:** [中文](README.md) · [English](README.en.md) · **Español** · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
-**Novedad 2026-12-25:** [FIFA14 Plus: edición de dorsales añadida en la propia ventana de FIFA14 (v0.3, sin segundo icono; solo dorsales)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.3.apk`. La firma cambia; lee el README antes de instalar.
+**Novedad 2026-12-25:** [FIFA14 Plus: edición de dorsales añadida en la propia ventana de FIFA14 (v0.4, sin segundo icono; solo dorsales)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.4.apk`. La firma cambia; lee el README antes de instalar.
 
 Este repositorio contiene dos partes independientes:
 

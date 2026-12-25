@@ -124,7 +124,7 @@
 12-26 00:14:04.429 I [Thread-19] read: direct 3423800 bytes in 13ms
 12-26 00:14:04.541 I [Thread-19] write: start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 bytes=3423800 crc=0x5a73443
 12-26 00:14:04.621 I [Thread-19] write: direct verified OK in 147ms
-12-26 00:14:04.621 I [Thread-19] onResume enforce rules: 已应用并校验。回 FIFA14 选「读取选项」读档生效。 保留 #2：Marco Amelia #2→#6
+12-26 00:14:04.621 I [Thread-19] onResume enforce rules: 已应用并校验。回 FIFA14 选「读取选项」读档生效。 保留 #2：Marco Amelia #2→#6 
 12-26 00:14:25.311 I [main] JerseyActivity.onCreate
 12-26 00:14:25.325 I [Thread-21] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
 12-26 00:14:25.333 I [Thread-21] read: direct 3423800 bytes in 7ms
@@ -132,11 +132,11 @@
 12-26 00:14:25.471 I [Thread-21] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
 12-26 00:14:25.579 I [Thread-21] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
 12-26 00:15:31.670 I [Thread-22] read: direct 3423800 bytes in 11ms
-12-26 00:15:31.716 I [Thread-22] onResume enforce rules: 规则已满足，无需改写存档。
+12-26 00:15:31.716 I [Thread-22] onResume enforce rules: 规则已满足，无需改写存档。 
 12-26 00:15:55.045 I [Thread-24] read: direct 3423800 bytes in 10ms
 12-26 00:15:55.173 I [Thread-24] write: start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 bytes=3423800 crc=0x700ef1ed
 12-26 00:15:55.251 I [Thread-24] write: direct verified OK in 146ms
-12-26 00:15:55.252 I [Thread-24] permanent protect team=47 nums=2,6 result=已应用并校验。回 FIFA14 选「读取选项」读档生效。 保留 #6：Marco Amelia #6→#8
+12-26 00:15:55.252 I [Thread-24] permanent protect team=47 nums=2,6 result=已应用并校验。回 FIFA14 选「读取选项」读档生效。 保留 #6：Marco Amelia #6→#8 
 12-26 00:18:34.423 I [main] JerseyActivity.onCreate
 12-26 00:18:34.434 I [Thread-28] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
 12-26 00:18:34.442 I [Thread-28] read: direct 3423800 bytes in 7ms
@@ -151,3 +151,67 @@
 12-26 00:18:37.089 I [Thread-30] save names: records=13757 poolBase=0x170ca4 names=11541
 12-26 00:18:37.090 I [Thread-30] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
 12-26 00:18:37.203 I [Thread-30] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
+12-26 00:47:53.863 I [main] ================ session 20261226-004753 ================
+12-26 00:47:53.864 I [main] app start: android 29 (10) device Xiaomi Mi Pad 4
+12-26 00:47:53.864 I [main] log file: /storage/emulated/0/Android/data/com.ea.game.fifa14_row/files/jersey.log
+12-26 00:47:53.865 I [main] JerseyActivity.onCreate
+12-26 00:47:53.882 I [Thread-13] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:47:53.890 I [Thread-13] read: direct 3423800 bytes in 8ms
+12-26 00:47:53.942 I [Thread-13] index live: 32564 names from table 79 (32564 rows)
+12-26 00:47:53.998 I [Thread-13] index live: 1 names from table 112 (32565 rows)
+12-26 00:47:54.015 I [Thread-13] index live loaded: players=32565 teams=631 from /storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/fifa.db + /storage/emulated/0/Android/data/com.ea.game.fifa14_row/data/cmn/New DB/fifa.db
+12-26 00:47:54.191 I [Thread-13] save names: records=13757 poolBase=0x170ca4 names=11541
+12-26 00:47:54.192 I [Thread-13] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
+12-26 00:47:54.425 I [Thread-13] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
+12-26 00:48:53.297 I [main] read: direct 3423800 bytes in 7ms
+12-26 00:49:27.970 I [Thread-15] read: direct 3423800 bytes in 21ms
+12-26 00:49:28.025 I [Thread-15] lock number team=47 pid=206058 number=2 result=规则已满足，无需改写存档。 
+12-26 00:50:11.157 I [main] JerseyActivity.onCreate
+12-26 00:50:11.168 I [Thread-18] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:50:11.207 I [Thread-18] read: direct 3423800 bytes in 7ms
+12-26 00:50:11.394 I [Thread-18] save names: records=13757 poolBase=0x170ca4 names=11541
+12-26 00:50:11.395 I [Thread-18] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
+12-26 00:50:11.590 I [Thread-18] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
+12-26 00:50:13.379 I [main] number dialog: Marco Amelia pid=137160 current=#1 offset=0x8b04
+12-26 00:50:27.473 I [main] number confirm: Marco Amelia typed='2' want=2 current=1
+12-26 00:50:27.484 I [main] apply start: Marco Amelia pid=137160 #1 -> #2 swapWith=Mattia De Sciglio/206058 path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:50:27.589 I [Thread-19] write: start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 bytes=3423800 crc=0x90d35f33
+12-26 00:50:27.754 I [Thread-19] write: direct verified OK in 269ms
+12-26 00:50:27.754 I [Thread-19] apply done in 270ms ok=true
+12-26 00:50:27.754 I [Thread-19] apply Marco Amelia #1 -> #2 (swap with Mattia De Sciglio) ok=true
+12-26 00:50:27.856 I [Thread-20] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:50:27.864 I [Thread-20] read: direct 3423800 bytes in 8ms
+12-26 00:50:28.012 I [Thread-20] save names: records=13757 poolBase=0x170ca4 names=11541
+12-26 00:50:28.013 I [Thread-20] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
+12-26 00:50:28.140 I [Thread-20] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
+12-26 00:50:30.431 I [Thread-21] read: direct 3423800 bytes in 8ms
+12-26 00:50:30.544 I [Thread-21] write: start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 bytes=3423800 crc=0xe0bd885c
+12-26 00:50:30.632 I [Thread-21] write: direct verified OK in 156ms
+12-26 00:50:30.633 I [Thread-21] onResume enforce rules: 已应用并校验。回 FIFA14 选「读取选项」读档生效。 给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1） 
+12-26 00:50:58.900 I [main] JerseyActivity.onCreate
+12-26 00:50:58.915 I [Thread-23] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:50:58.923 I [Thread-23] read: direct 3423800 bytes in 7ms
+12-26 00:50:59.059 I [Thread-23] save names: records=13757 poolBase=0x170ca4 names=11541
+12-26 00:50:59.060 I [Thread-23] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
+12-26 00:50:59.166 I [Thread-23] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
+12-26 00:51:03.186 I [Thread-24] restore: start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:51:03.287 I [Thread-24] restore: direct ok=true
+12-26 00:51:03.288 I [Thread-24] restore backup path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 ok=true
+12-26 00:51:03.375 I [Thread-25] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:51:03.390 I [Thread-25] read: direct 3423800 bytes in 14ms
+12-26 00:51:03.535 I [Thread-25] save names: records=13757 poolBase=0x170ca4 names=11541
+12-26 00:51:03.535 I [Thread-25] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
+12-26 00:51:03.663 I [Thread-25] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
+12-26 00:52:11.435 I [Thread-26] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:52:11.449 I [Thread-26] read: direct 3423800 bytes in 13ms
+12-26 00:52:11.590 I [Thread-26] save names: records=13757 poolBase=0x170ca4 names=11541
+12-26 00:52:11.591 I [Thread-26] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
+12-26 00:52:11.698 I [Thread-26] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
+12-26 00:52:57.438 I [Thread-27] restore: start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:52:57.600 I [Thread-27] restore: direct ok=true
+12-26 00:52:57.601 I [Thread-27] restore backup path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 ok=true
+12-26 00:52:57.702 I [Thread-28] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
+12-26 00:52:57.713 I [Thread-28] read: direct 3423800 bytes in 10ms
+12-26 00:52:57.867 I [Thread-28] save names: records=13757 poolBase=0x170ca4 names=11541
+12-26 00:52:57.868 I [Thread-28] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
+12-26 00:52:57.982 I [Thread-28] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true

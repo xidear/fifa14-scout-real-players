@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.3.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.3.apk)；v0.2 及 v0.1 已被 v0.3 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.4.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.4.apk)；v0.3/v0.2/v0.1 已被 v0.4 替代。
 
 ## 1. v0.2 改了什么
 
@@ -75,3 +75,13 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 测试结束清理：编辑器「恢复备份」回 `07dd…` → force-stop → 用 root 删 `shared_prefs/jersey.xml` 的 `number_rules`（保留 team_id=47）→ 重开 Fifa14 主菜单；md5 07dd、main db 597f52d0…、New DB 7a145b18…，无残留规则。
 - 新证据截图：`screenshots/v03_mainmenu_panel.png`（两格入口）、`v03_protect_dialog.png`、`v03_protect_force_result.png`、`v03_team_picker.png`、`v03_team_selected.png`、`v03_ingame_de_sciglio_3.png`、`v03_roster_no2.png`、`v03_multi_protect_result.png`、`v03_auto_enforce_roster.png`。日志 `evidence/jersey_tablet.log`（00:14:04 enforce、00:15:55 `nums=2,6`）。
 - 本阶段只完成换号入口 + 号码永久保护；其余目标仍在 todo（动态身价/OVR/伤病/国家队等）。
+
+
+## 8. v0.4：限时号码窗口 + 锁定号码（2026-12-26）
+
+- 交付 `fifa14-apk-plus/apk/fifa14-plus-v0.4.apk`：16,370,593 B，SHA-256 `fefeb4e9509e5fd32557c865745100b349621bcad1c1516089283cf331505aa1`；安装到平板后的 base.apk sha256 相同。
+- **限时号码窗口**：原生存档头 28 起有游戏日期文本（这份档是 `14/9/2013`，同一处还有真实时间戳 `24/12/2026 21:53`；代码只取第一处无时间的日期）。`NumberWindow` 把窗口定义为夏窗 7/1–9/15、冬窗 1/1–2/1；编辑器状态行显示窗口状态，窗口外 `askNumber` 直接 toast 并不弹号码框。实机：状态行 `号码窗口：夏窗开放（至 2013-09-15）`；临时改这条日期（等长 ASCII `1/10/2013`，offset 28，改后重算 CRC；md5 `ef8bd2fe…`）并点刷新，状态变 `号码窗口：已关闭（2013夏窗 7/1–9/15、冬窗 1/1–2/1）`，点改后 toast 同样内容、没有号码框。测完恢复 07dd。
+- **锁定号码**：号码保护 dialog 的 neutral 按钮「锁定号码…」→ `AlertDialog.setItems` 列出本队 23 人 `#号 姓名 (pid)` → 选 Mattia De Sciglio（#2，pid 206058）→ 输入 2 → 写 `47||2=206058`（prefs number_rules）并调用 `NumberRules.apply`，返回「规则已满足，无需改写存档。」
+- **锁定自动恢复**：随后「换号」把 Amelia #1→#2，自动交换后 De Sciglio #1、Amelia #2。点「返回游戏」触发 onResume → log `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`，md5 b8470c4b…→4b6732ab…；名单 #2 De Sciglio、#3 Amelia。实测后「恢复备份」回 07dd、force-stop、清 number_rules，重开主菜单。
+- v0.4 截图：v04_number_window_status.png、v04_protect_dialog_lock_button.png、v04_lock_player_picker.png、v04_lock_number_dialog.png、v04_lock_enforce_roster.png、v04_window_closed_status.png、v04_window_closed_toast.png。
+- 目前号码系统已覆盖：永久留空、保留空号、锁定号码、锁定后突袭自动恢复、队友自动换号、按真实存档日期限时窗口。
