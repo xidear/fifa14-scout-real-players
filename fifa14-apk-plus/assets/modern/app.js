@@ -1,0 +1,468 @@
+(function(){
+'use strict';
+const E=window.Engine, D=window.REPLICA_DATA;
+const SAVE_KEY='fifa14replica.career.v1';
+const TABS=[['overview','总览'],['squad','阵容'],['tactics','战术'],['transfers','转会'],['scouts','球探'],['medical','训练医疗'],['fixtures','赛程'],['table','积分榜'],['competitions','赛事'],['club','俱乐部'],['about','资料']];
+let world=null,state=null,currentTab='overview',transferTab='buy',squadQuery='',transferQuery='',transferPos='ALL',transferSort='ovr',fixtureRound=-1;
+let startLeagueId=31,startTeamId=47,modalCtx=null,modalAfterClose=null,toastTimer=0;
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function log(){try{console.log.apply(console,['[REPLICA]'].concat(Array.prototype.slice.call(arguments)))}catch(e){}}
+function money(x){x=Number(x);return (x<0?'-':'')+'€'+Math.abs(x).toFixed(1)+'M'}
+function seasonYear(){return state.seasonStartYear}
+function seasonLabel(){var y=seasonYear();return y+'/'+String((y+1)%100).padStart(2,'0')}
+function teamOf(id){return world.teams[id]||{id:id,name:'未知球队',rating:60,leagueId:0,rivals:[],budgetM:0}}
+function leagueOf(id){return world.leagues[id]||{id:id,name:'未知联赛',teamIds:[]}}
+function pname(id){var p=world.players[id];return p?p.name:'pid '+id}
+function teamLabel(id){return esc(teamOf(id).name)}
+function currentTeamId(pid){return E.playerTeamOf(world,state,pid)}
+function stepLabel(){ if(state.seasonEnd) return '赛季结束'; var total=state.fixtures.length; return '第 '+Math.min(total,state.week+1)+' / '+total+' 轮'; }
+function toast(msg,bad){var t=$('toast');t.textContent=msg;t.className='show'+(bad?' bad':'');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.className=''},2800)}
+
+function init(){
+  try{
+    world=E.buildWorld(D);
+    var raw=null; try{raw=localStorage.getItem(SAVE_KEY)}catch(e){}
+    if(raw){ try{var s=JSON.parse(raw); if(s&&(s.version===1||s.version===2)&&world.teams[s.teamId]){state=s;ensureState();startLeagueId=state.leagueId;startTeamId=state.teamId; try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch(e){}}else if(s&&s.version&&s.version!==1&&s.version!==2){state=null}}catch(e){log('load/migrate failed',e);state=null} }
+    bindUI(); showStart(); $('boot').hidden=true; log('ready',D.meta.players,D.meta.teams);
+  }catch(err){showFatal(err)}
+}
+function ensureState(){ if(!state)return; if(!state.scout)state.scout={rating:12,assignments:[]}; if(!state.askingPrices)state.askingPrices={}; if(!state.listed)state.listed={}; if(E.ensureCareer&&!E.ensureCareer(world,state))throw new Error('无法升级生涯存档'); }
+function showFatal(err){var b=$('boot');if(b){b.hidden=false;b.innerHTML='<div class="brandmark">!</div><h1 style="margin:0">载入失败</h1><div class="bootline">'+esc(err&&err.message||err)+'<br>请返回桌面重新打开；若仍失败，清除应用数据。</div>'}try{log('FATAL',err&&err.stack||err)}catch(e){}}
+window.addEventListener('error',function(ev){log('JSERROR',ev.message,ev.filename,ev.lineno);if($('boot')&&!$('boot').hidden)showFatal(ev.error||new Error(ev.message))});
+
+function saveState(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));return true}catch(e){console.error('save failed',e);toast('存档写入失败：'+e.message,true);return false}}
+function leagueOptions(selected){var arr=D.leagues.filter(function(l){return l.teamIds.length>=8&&l.id!==78&&l.id!==2028}).slice().sort(function(a,b){return a.name.localeCompare(b.name,'zh-CN')});return arr.map(function(l){return '<option value="'+l.id+'"'+(l.id===selected?' selected':'')+'>'+esc(l.name)+' ('+l.teamIds.length+'队)</option>'}).join('')}
+function teamOptions(lid,selected){var l=world.leagues[lid];if(!l)return '';return l.teamIds.slice().sort(function(a,b){return teamOf(b).rating-teamOf(a).rating}).map(function(id){var t=teamOf(id);return '<option value="'+id+'"'+(id===selected?' selected':'')+'>'+esc(t.name)+' · 实力'+t.rating+'</option>'}).join('')}
+function showStart(){
+  $('app').hidden=true; $('start').hidden=false;
+  if(!world.leagues[startLeagueId]||!leagueOf(startLeagueId).teamIds.includes(startTeamId)){startLeagueId=31;startTeamId=47}
+  var savedBlock=state?('<div class="card" style="border-color:#5a7c3c;margin-bottom:12px"><div class="rowgap"><div><div class="eyebrow lime" style="font-size:10px;letter-spacing:1px;font-weight:800">上次的生涯存档</div><div style="font-size:20px;font-weight:850">'+teamLabel(state.teamId)+' · '+seasonLabel()+'</div><div class="muted small">'+stepLabel()+' · 阵容 '+state.squads[state.teamId].length+' 人 · 预算 '+money(state.budgetM)+'</div></div><button class="btn primary push" data-act="resume">继续生涯 →</button></div></div>'):'';
+  $('start').innerHTML='<div class="startwrap">'+
+   '<div class="starttop"><div class="logo">14</div><div class="logotype">FIFA14 现代足球<small>IN-GAME MODERN FOOTBALL · 原版窗口内</small></div><div class="push"><span class="chip info">完全离线</span> <span class="chip">嵌在原版窗口</span></div></div>'+
+   '<div class="startlead">用已有 FIFA14 数据库，重新做一遍经理模式。</div>'+
+   '<div class="startnote">保留经理、阵容、战术、球探、转会、赛季与成长；移除在线对战与充值。v0.2 加入 34 联赛并行、国内杯/欧洲冠军杯、升降级、合同/工资/租借/青训/董事会/停赛、25 项属性逐季成长与 3D 球场。本模式嵌在 FIFA14 的「现代足球」窗口内（ModernActivity），使用独立现代联赛状态；不改写原 FIFA14 生涯存档或数据库。</div>'+
+   '<div class="featuregrid">'+
+    '<div class="feature"><b>号码只开窗时改</b><span>夏窗/冬窗限时开放；支持保留空号 3、6 与锁定 2 号。</span></div>'+
+    '<div class="feature"><b>依据表现重算 25 项能力</b><span>赛季末用出场、评分、进球助攻、被换下与伤病，逐项更新全部 32,564 名球员；门将/边后卫等位置按权重分配增长。</span></div>'+
+    '<div class="feature"><b>身价不是常数</b><span>基础、赛季表现、购买球队关系、紧迫性、球员离队意愿五项相乘。</span></div>'+
+    '<div class="feature"><b>年份规则生效</b><span>2013/14 球打手，到 2018/19 VAR、2020/21 现代手球逐年改变。</span></div>'+
+    '<div class="feature"><b>现代无球足球</b><span>4-3-3 边锋等阵型；全队逼抢、套边与交叉跑位都会掉体能槽。</span></div>'+
+    '<div class="feature"><b>伤病是有后果的</b><span>队医、体能教练、训练强度、疲劳和年龄共同决定风险与缺阵周数。</span></div>'+
+    '<div class="feature"><b>34 联赛 + 杯赛 + 升降级</b><span>全球联赛每周并行；国内杯从首轮打到决赛，欧洲冠军杯按上季国内排名选出 32 队，英格兰四级、意西德法两级升降级。</span></div>'+
+    '<div class="feature"><b>3D 球场可看也可操控</b><span>每场结算可用透视 3D 球场回放进球与关键事件；另开 3D 训练赛，用方向盘或键盘带球、传球、射门与抢断，不影响生涯。</span></div>'+
+    '<div class="feature"><b>合同 · 工资 · 租借 · 青训 · 董事会 · 停赛</b><span>续约与到期离队、工资预算硬约束、一季租借、每年 6 名青训候选、杯赛/工资董事目标、红牌与累计黄牌停赛全部接入引擎。</span></div>'+
+   '</div>'+
+   '<div class="startpanel"><div><h2>选择你的俱乐部</h2>'+savedBlock+
+     '<label class="fieldlabel" for="startLeague">联赛</label><select id="startLeague" class="field">'+leagueOptions(startLeagueId)+'</select>'+
+     '<label class="fieldlabel" for="startTeam">俱乐部</label><select id="startTeam" class="field">'+teamOptions(startLeagueId,startTeamId)+'</select>'+
+     '<div class="startbtns"><button class="btn primary" data-act="start-new">开始新生涯</button></div>'+
+     '<div class="opened">当前来源：'+esc(D.meta.sourceMainMd5||'')+'（main） / '+(D.meta.players||0)+' 名球员 · '+(D.meta.teams||0)+' 队 · '+(D.meta.leagues||0)+' 联赛。'+(!state?'':'<br>“开始新生涯”会先确认并覆盖上面的旧存档。')+'</div>'+
+    '</div><div><h2>数据库快照</h2><div class="startstats"><div><b>'+D.meta.players.toLocaleString('en-US')+'</b><span>球员</span></div><div><b>'+D.meta.leagues+'</b><span>联赛</span></div><div><b>'+D.meta.teams+'</b><span>俱乐部</span></div></div>'+
+      '<div class="card"><h3 style="margin-bottom:4px">已有 FIFA14 数据库</h3><p class="small muted" style="margin:0">球员姓名、生日、位置、25 项细项与潜力、俱乐部、联赛、死敌关系均来自现有 <code>main</code> / <code>newdb</code> 两个 <code>fifa.db</code> 的只读导出。</p><div class="divider"></div><p class="tiny muted" style="margin:0">当前能力值是本项目的透明综合模型（非 EA 私有的 overall 公式）；它不改变原数据库。全部数据在本机，无网络请求。</p></div>'
+      +'<p class="tiny dim" style="margin-top:9px">v0.2 · Android WebView · 平板已连接测试 · 3D/联赛/合同大版本</p></div></div>'+
+   '</div></div>';
+}
+
+function topbarHTML(){
+  var t=teamOf(state.teamId),l=leagueOf(state.leagueId);
+  return '<div class="brandmark">14</div><div class="brandname">FIFA14 现代足球<small>IN-GAME MODERN FOOTBALL</small></div>'+
+    '<div class="clubchip"><div><b>'+esc(t.name)+'</b><span>'+esc(l.name)+' · 第 '+(state.seasonIndex+1)+' 个赛季</span></div></div>'+
+    '<div class="topmeta"><div class="kv"><span>赛季</span><b>'+seasonLabel()+'</b></div><div class="kv"><span>进程</span><b>'+stepLabel()+'</b></div><div class="kv budget"><span>转会预算</span><b>'+money(state.budgetM)+'</b></div></div>';
+}
+function navHTML(){
+  var pend=(state.offers||[]).filter(function(o){return o.status==='pending'}).length;
+  return TABS.map(function(x){var badge=x[0]==='transfers'&&pend?'<span class="badge">'+pend+'</span>':'';return '<button class="navbtn" type="button" data-act="tab" data-tab="'+x[0]+'"'+(currentTab===x[0]?' aria-current="page"':'')+'>'+x[1]+badge+'</button>'}).join('');
+}
+function refresh(keepScroll){
+  if(!state){showStart();return}
+  $('start').hidden=true; $('app').hidden=false; $('boot').hidden=true;
+  $('topbar').innerHTML=topbarHTML(); $('nav').innerHTML=navHTML();
+  var sc=$('screen'), top=sc.scrollTop;
+  sc.innerHTML=renderScreen();
+  if(!keepScroll) sc.scrollTop=0; else sc.scrollTop=top;
+}
+function renderScreen(){
+  switch(currentTab){case 'squad':return renderSquad();case 'tactics':return renderTactics();case 'transfers':return renderTransfers();case 'scouts':return renderScouts();case 'medical':return renderMedical();case 'fixtures':return renderFixtures();case 'table':return renderTable();case 'competitions':return renderCompetitions();case 'club':return renderClub();case 'about':return renderAbout();default:return renderOverview()}
+}
+function switchTab(tab){currentTab=tab;refresh(false);var s=$('screen');if(s&&s.focus)s.focus({preventScroll:true})}
+
+function nextUserFixture(){if(!state.fixtures||state.week>=state.fixtures.length)return null;var rd=state.fixtures[state.week];for(var i=0;i<rd.length;i++)if(rd[i][0]===state.teamId||rd[i][1]===state.teamId)return rd[i];return null}
+function pendingOffers(){return (state.offers||[]).filter(function(o){return o.status==='pending'})}
+function injuredSquad(){var arr=[];for(var id of state.squads[state.teamId]||[]){var w=state.injuries[id]||0;if(w>0)arr.push([id,w])}arr.sort(function(a,b){return b[1]-a[1]});return arr}
+function topUserScorer(){var best=null;for(var id of state.squads[state.teamId]||[]){var s=state.stats[id];if(s&&(s.goals+s.assists)>0&&(!best||s.goals*2+s.assists>best.score))best={id:id,s:s,score:s.goals*2+s.assists}}return best}
+function renderOverview(){
+  var t=teamOf(state.teamId),l=leagueOf(state.leagueId);var total=state.fixtures.length;var pos=(state.week===0&&!state.seasonEnd)?'—':E.teamPosition(state,state.teamId);var row=state.table[state.teamId]||{gf:0,ga:0,pts:0,w:0,d:0,l:0};var fx=nextUserFixture();var oppId=fx?(fx[0]===state.teamId?fx[1]:fx[0]):null;var home=fx&&fx[0]===state.teamId;var win=E.transferWindow(state),nwin=E.numberWindow(state),rb=E.currentRulebook(state);var inj=injuredSquad();var offers=pendingOffers();
+  var next='<div class="card nextmatch"><h2>'+(state.seasonEnd?'赛季结束':'下一场')+' <span class="sub">第 '+Math.min(total,state.week+1)+' / '+total+' 轮</span></h2>'+(fx?'<div><div class="matchmeta">'+esc(l.name)+'</div><div class="matchteams"><div class="side">'+(home?esc(t.name):esc(teamOf(oppId).name))+'<div class="tiny muted">'+(home?'主场':'客场')+'</div></div><div class="vs">VS</div><div class="side">'+(home?esc(teamOf(oppId).name):esc(t.name))+'<div class="tiny muted">实力 '+teamOf(oppId).rating+'</div></div></div></div>':'<div class="muted">赛季已全部结束。</div>')+'<div style="margin-top:11px">'+(state.seasonEnd?'<button class="btn primary block" data-act="season-review">查看赛季总结 →</button>':'<button class="btn primary block" data-act="advance">推进一周 · 模拟比赛 →</button><button class="btn block" style="margin-top:7px" data-act="match3d-play">🎮 进入 3D 训练赛（可操控）</button>')+'</div></div>';
+  var news=(state.news||[]).slice(-7).reverse().map(function(n){return '<li><span class="ntime">W'+(n.week||0)+'</span><div><div class="ntype">'+(n.type==='injury'?'医疗':n.type==='offer'?'报价':n.type==='transfer'?'转会':n.type==='scout'?'球探':n.type==='cup'?'杯赛':n.type==='loan'?'租借':n.type==='contract'?'合同':n.type==='youth'?'青训':n.type==='discipline'?'纪律':'俱乐部')+'</div><p>'+esc(n.text)+'</p></div></li>'}).join('')||'<li><p class="muted">还没有新闻。</p></li>';
+  var injuredRows=inj.slice(0,6).map(function(x){return '<div class="injrow"><span>'+esc(pname(x[0]))+'</span><b>缺 '+x[1]+' 周</b></div>'}).join('')||'<div class="muted small">全员健康。</div>';
+  var offerRows=offers.slice(0,3).map(function(o){return '<div class="injrow"><span>'+esc(teamOf(o.fromTeam).name)+' → '+esc(pname(o.playerId))+'</span><b>'+money(o.amount)+'</b></div>'}).join('')||'<div class="muted small">暂无报价。</div>';
+  return '<div class="pagehead"><div><h1>'+esc(t.name)+'</h1><p>'+esc(l.name)+' · '+seasonLabel()+' 赛季 · 主教练模式。没有在线对战，没有充值。</p></div><div class="headright"><span class="chip '+(win.open?'ok':'')+'">'+esc(win.label)+(win.open?' · 剩'+win.daysLeft+'天':'')+'</span><span class="chip '+(nwin.open?'info':'')+'">号码窗 '+(nwin.open?nwin.label+'开放':'关闭')+'</span></div></div>'+
+   '<div class="hero"><section class="card hero-main"><div class="eyebrow">'+seasonLabel()+' · '+esc(l.name)+'</div><div class="teamname">'+esc(t.name)+'</div><div class="subline">执教第 '+(state.seasonIndex+1)+' 个赛季 · 球队实力 '+t.rating+'</div><div class="herostats"><span>联赛排名<b>'+pos+'</b></span><span>积分<b>'+row.pts+'</b></span><span>战绩<b>'+row.w+'胜 '+row.d+'平 '+row.l+'负</b></span><span>进 / 失<b>'+row.gf+' / '+row.ga+'</b></span><span>伤病<b>'+(inj.length?sprintfNum(inj.length)+' 人':'0 人')+'</b></span></div></section>'+next+'</div>'+
+   '<div class="spacer8"></div><div class="threecol"><div class="card"><h2>赛季进度</h2><div class="rowgap" style="justify-content:space-between"><span class="small muted">'+state.week+' / '+total+' 轮已结束</span><span class="small">'+Math.round(state.week/total*100)+'%</span></div><div class="progress" style="margin:6px 0 9px"><i style="width:'+Math.round(state.week/total*100)+'%"></i></div><p class="small muted">当前规则：<b class="lime">'+esc(rb.title)+'</b><br>'+esc(rb.note)+'</p><p class="small muted" style="margin-bottom:0">号码窗口：'+(nwin.open?'<b class="lime">开放中</b>，还剩 '+nwin.weeks+' 周。':'<b>已关闭</b>；下一次窗口到来后才能在阵容页改号码。')+'</p></div>'+
+    '<div class="card"><h2>训练医疗</h2><div class="rowgap"><div class="kpi" style="flex:1"><div class="klabel">队医</div><div class="kval">'+state.medical+'<span class="muted" style="font-size:13px"> / 20</span></div><div class="ksub">伤病风险系数 '+medFactor().toFixed(2)+'×</div></div><div class="kpi" style="flex:1"><div class="klabel">体能教练</div><div class="kval">'+state.fitnessCoach+'<span class="muted" style="font-size:13px"> / 20</span></div><div class="ksub">训练强度 '+['轻量','标准','高强度'][state.trainingIntensity]+'</div></div></div><p class="small muted" style="margin:8px 0 0">去「训练医疗」可以升级设施、调整负荷并查看伤病名单。</p></div>'+
+    '<div class="card"><h2>伤病室</h2>'+injuredRows+'<div class="divider"></div><h2>待处理报价</h2>'+offerRows+'</div></div>'+
+   '<div class="spacer8"></div><div class="twocol"><div class="card"><h2>新闻中心 <span class="sub">俱乐部与合同的实时消息</span></h2><ul class="newslist">'+news+'</ul></div><div class="card"><h2>球队本季得分手</h2>'+(topUserScorer()?'<div class="statline"><b>'+esc(pname(topUserScorer().id))+'</b><span class="muted">'+topUserScorer().s.goals+' 球 · '+topUserScorer().s.assists+' 助攻</span></div>':'<p class="muted small">本赛季还没有进球或助攻。</p>')+'<div class="divider"></div><p class="small muted">比赛引擎会记录每位球员的出场、评分、进球、助攻、被换下分钟。赛季结束后，这些数据与伤病周数会进入能力值更新公式。</p><div class="rowgap" style="margin-top:9px"><button class="btn small" data-act="tab" data-tab="squad">查看阵容 →</button><button class="btn small" data-act="tab" data-tab="transfers">转会市场 →</button></div></div></div>';
+}
+function medFactor(){return Math.max(.62,Math.min(1.36,1+(12-state.medical)*.035))}
+function sprintfNum(n){return n.toLocaleString('en-US')}
+
+function advanceGame(){
+  if(!state||state.seasonEnd)return;
+  var res=E.advanceWeek(world,state,Math.random);
+  E.tickScout(world,state,Math.random);
+  if(E.transferWindow(state).open) E.generateOffers(world,state,Math.random);
+  saveState(); refresh(true);
+  var cupResults=res.cupUserResults||[];
+  var afterAll=function(){if(state.seasonEnd)showSeasonReview()};
+  var showCup=function(i){ if(i>=cupResults.length){afterAll();return;} var c=cupResults[i]; openMatchReport(c,function(){showCup(i+1)},'杯赛 · '+(c.cup?c.cup.name+' · '+c.cup.round:'比赛报告')); };
+  if(res.userResult) openMatchReport(res.userResult,function(){showCup(0)});
+  else if(cupResults.length) showCup(0);
+  else afterAll();
+}
+
+
+function openModal(opts){
+  modalCtx=opts; modalAfterClose=opts.afterClose||null;
+  $('modalTitle').textContent=opts.title||'';
+  var cancel=opts.cancelLabel===null?'':'<button type="button" class="btn" data-close-modal>'+esc(opts.cancelLabel||'取消')+'</button>';
+  $('modalBody').innerHTML='<form id="modalForm">'+(opts.body||'')+'<div class="formaction">'+cancel+'<button type="submit" class="btn primary">'+esc(opts.submitLabel||'关闭')+'</button></div></form>';
+  if(!$('modal').open) $('modal').showModal();
+  var fa=$('modalBody').querySelector('[autofocus]'); if(fa)fa.focus();
+}
+function bindUI(){
+  document.addEventListener('click',onClick);
+  document.addEventListener('submit',onSubmit);
+  document.addEventListener('input',onInput);
+  document.addEventListener('change',onChange);
+  $('modalClose').addEventListener('click',function(){$('modal').close()});
+  $('modal').addEventListener('click',function(e){if(e.target===$('modal'))$('modal').close()});
+  $('modal').addEventListener('close',function(){var f=modalAfterClose;modalAfterClose=null;modalCtx=null;if(f)f()});
+}
+
+function confirmBox(title,text,label,fn){
+  openModal({title:title,body:'<p class="small">'+text+'</p>',submitLabel:label,onSubmit:function(){fn();return true}});
+}
+function startNewCareer(){
+  var go=function(){
+    state=E.startCareer(world,startTeamId,{seed:(E.hash(startTeamId+'|'+Date.now())>>>0)}); ensureState(); currentTab='overview'; saveState(); refresh(false); toast('已接手 '+teamOf(state.teamId).name+'。2013/14 赛季开始。');
+  };
+  if(state) confirmBox('覆盖当前生涯？','将清空 '+teamLabel(state.teamId)+' 的 '+seasonLabel()+' 生涯，并用所选俱乐部新建一个 2013/14 赛季。', '覆盖并开始',go); else go();
+}
+function pct(n){return Math.round(n)+'%'}
+
+function openMatchReport(res,afterClose,title){
+  window.__report3D=res; var us=state.teamId; var home=res.hId===us?res.hId:res.aId; var uGoals=res.hId===us?res.hg:res.ag; var og=res.hId===us?res.ag:res.hg; var opp=res.hId===us?res.aId:res.hId; var score=res.hId===us?res.hg+' : '+res.ag:res.ag+' : '+res.hg;
+  var events=res.events.map(function(ev){var col=ev.type==='goal'?'var(--lime)':ev.type==='card'?'var(--gold)':ev.type==='handball'?'var(--blue)':'var(--muted)';return '<li style="border-bottom:1px solid #1d3b2e;padding:5px 0;font-size:12px"><b style="display:inline-block;width:36px;color:var(--dim)">'+ev.min+"'"+'</b> <span style="color:'+col+'">'+esc(ev.text)+'</span></li>'}).join('');
+  var userPids=new Set((res.hId===state.teamId?res.lineup.home:res.lineup.away).map(function(x){return x.pid}));
+  var rows=res.playerRows.filter(function(x){return userPids.has(x.pid)}).sort(function(a,b){return b.rating-a.rating}).slice(0,6).map(function(x){return '<li style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1d3b2e;font-size:12px"><span>'+esc(x.name)+(x.goals?' <b class="lime">'+x.goals+'球</b>':'')+(x.assists?' · '+x.assists+'助':'')+'</span><b>'+(x.rating||0).toFixed(1)+'</b></li>'}).join('');
+  var stats=res.stats; var x=res.xg; var earlySubs=res.events.filter(function(e){return e.type==='sub'&&e.min<60}).length;
+  var body='<div style="display:flex;align-items:center;justify-content:center;gap:18px;text-align:center;padding:8px 0 12px"><div style="flex:1"><div class="tiny muted">主场</div><div style="font-size:20px;font-weight:800">'+esc(teamOf(res.hId).name)+'</div></div><div style="font-size:37px;line-height:1;font-weight:900;letter-spacing:-2px">'+res.hg+' <span class="dim">:</span> '+res.ag+'</div><div style="flex:1"><div class="tiny muted">客场</div><div style="font-size:20px;font-weight:800">'+esc(teamOf(res.aId).name)+'</div></div></div>'+
+   '<div class="card" style="margin-bottom:9px;background:#0c2119"><div class="tiny muted" style="margin-bottom:5px">比赛数据 · '+esc(res.rulebook.title)+'</div><div style="display:grid;grid-template-columns:1fr 100px 1fr;gap:5px 10px;font-size:12px;text-align:center"><b>'+stats.home.poss+'%</b><span class="dim">控球</span><b>'+stats.away.poss+'%</b><b>'+Number(x.h).toFixed(2)+'</b><span class="dim">预期进球 xG</span><b>'+Number(x.a).toFixed(2)+'</b><b>'+stats.home.shots+'</b><span class="dim">射门</span><b>'+stats.away.shots+'</b><b>'+stats.home.press+'</b><span class="dim">全队逼抢动作</span><b>'+stats.away.press+'</b><b>'+stats.home.overlaps+'</b><span class="dim">套边跑位</span><b>'+stats.away.overlaps+'</b><b>'+stats.home.crossRuns+'</b><span class="dim">交叉无球跑动</span><b>'+stats.away.crossRuns+'</b></div><div class="tiny muted" style="margin-top:6px">全队 10 名非持球球员一起压迫、套边与交叉跑动；跑动计入体能消耗。本场 60 分钟前换人 '+earlySubs+' 次。</div></div>'+
+   '<div class="twocol"><div><h3 style="margin:0 0 4px;font-size:13px">关键事件</h3><ol class="listplain">'+(events||'<li class="muted">没有重要事件</li>')+'</ol></div><div><h3 style="margin:0 0 4px;font-size:13px">本队评分</h3><ul class="listplain">'+rows+'</ul><div class="divider"></div><div class="tiny muted">规则提醒：'+esc(res.rulebook.note)+'</div></div></div>'+
+   '<div class="rowgap" style="margin-top:9px"><button type="button" class="btn" data-act="match3d-replay">▶ 3D 回放</button><span class="tiny muted">用 3D 球场重看本场进球与关键事件；电脑端方向键/触屏可操控。</span></div>';
+  openModal({title:title||('第 '+Math.max(1,state.week)+' 轮 · 比赛报告'),body:body,submitLabel:'继续',cancelLabel:null,onSubmit:function(){return true},afterClose:afterClose});
+}
+
+function threeDTeam(setup,name,id){
+  return {id:id,name:name,players:setup.slots.map(function(r){return {pid:r.p.id,name:r.p.name,role:r.s.role,x:r.s.x,y:r.s.y,number:E.getJersey(state,r.p),pos:r.p.pos,ovr:r.ovr}})};
+}
+function openMatch3DReplay(){
+  if(!window.Match3D){toast('3D 模块未载入',true);return}
+  var res=window.__report3D; if(!res){toast('没有可回放的比赛',true);return}
+  window.Match3D.open({kind:'replay',result:res,home:threeDTeam(res.homeSet,teamOf(res.hId).name,res.hId),away:threeDTeam(res.awaySet,teamOf(res.aId).name,res.aId),rule:res.rulebook?res.rulebook.title:''});
+}
+function openMatch3DTraining(){
+  if(!window.Match3D){toast('3D 模块未载入',true);return}
+  var lids=Object.keys(state.leagueMembers||{}).map(Number); var pool=[];
+  for(var i=0;i<lids.length;i++) for(var j=0;j<(state.leagueMembers[lids[i]]||[]).length;j++){var id=state.leagueMembers[lids[i]][j];if(id!==state.teamId)pool.push(id)}
+  var fx=nextUserFixture(); var opp=fx?(fx[0]===state.teamId?fx[1]:fx[0]):(pool[0]||state.teamId);
+  var ae=E.teamSetup(world,state,opp,'4-3-3');
+  window.Match3D.open({kind:'training',home:threeDTeam(E.teamSetup(world,state,state.teamId,state.formation),teamOf(state.teamId).name,state.teamId),away:threeDTeam(ae,teamOf(opp).name,opp)});
+}
+function openRenewDialog(pid){
+  var p=world.players[pid], c=(state.contracts&&state.contracts[pid])||{years:2,wageM:E.playerWageFor(p,state)};
+  var need=E.playerWageFor(p,state), head=E.wageHeadroomM(state);
+  var body='<p class="small muted">'+esc(p.name)+' 当前合同剩 <b>'+c.years+'</b> 年，年薪 <b>'+money(c.wageM)+'</b>。本队工资空间 <b class="'+(head>=0?'lime':'red')+'">'+money(head)+'</b>，球员最低要求 <b>'+money(need)+'</b>。</p>'+
+   '<div class="twocol"><div class="formfield"><label for="renewYears">新合同年限（1–5 年）</label><input id="renewYears" name="years" class="field" type="number" min="1" max="5" step="1" value="'+Math.min(5,Math.max(2,Number(c.years||2)+1))+'" autofocus></div>'+
+   '<div class="formfield"><label for="renewWage">年薪（€M）</label><input id="renewWage" name="wage" class="field" type="number" min="0.1" step="0.1" value="'+Number(c.wageM||need).toFixed(1)+'"></div></div>'+
+   '<p class="tiny muted">续约后年薪合计不得超过工资预算；合同到期未续约的球员会在新赛季以自由身离队。</p>';
+  openModal({title:'合同续约 · '+p.name,body:body,submitLabel:'提交续约',onSubmit:function(f){var r=E.renewContract(world,state,pid,f.elements.years.value,f.elements.wage.value);toast(r.msg,!r.ok);if(!r.ok)return false;saveState();refresh(true);return true}});
+}
+
+function showSeasonReview(){
+  if(!state.seasonEnd)return; var r=state.seasonEnd; var champ=teamOf(r.championId); var gains=r.changes.slice(0,9); var drops=r.changes.slice(-3).reverse();
+  var tbl='<div class="tablewrap" tabindex="0" role="region" aria-label="赛季最终排名"><table><caption>'+r.seasonLabel+' · '+esc(champ.name)+' 冠军</caption><thead><tr><th>#</th><th>球队</th><th class="tnum">积分</th><th class="tnum">净胜</th></tr></thead><tbody>'+r.table.slice(0,8).map(function(x){return '<tr'+(x.teamId===state.teamId?' style="background:#193b2a"':'')+'><td>'+x.pos+'</td><td>'+esc(teamOf(x.teamId).name)+'</td><td class="tnum">'+x.pts+'</td><td class="tnum">'+(x.gd>0?'+':'')+x.gd+'</td></tr>'}).join('')+'</tbody></table></div>';
+  var changeRow=function(x){var d=x.delta;return '<tr><td>'+esc(x.name)+'</td><td class="tnum">'+x.from+' → '+x.to+'</td><td class="tnum '+(d>=0?'lime':'red')+'">'+(d>0?'+':'')+d+'</td></tr>'};
+  var body='<p class="small muted">'+r.seasonLabel+' 赛季结束 · 你的球队排第 <b class="lime">'+r.position+'</b> / '+r.teamCount+'。全部 '+r.count.toLocaleString('en-US')+' 名球员的未来能力值已重新计算。</p>'+tbl+
+   '<div class="spacer8"></div><div class="twocol"><div class="card"><h3>本队能力值变化 · 上升</h3><table style="width:100%"><tbody>'+gains.map(changeRow).join('')+'</tbody></table></div><div class="card"><h3>本队 · 下降</h3><table style="width:100%"><tbody>'+drops.map(changeRow).join('')+'</tbody></table></div></div>'+
+   '<div class="spacer8"></div><div class="card"><h3>全联盟变化前五</h3><div class="small muted">'+r.topGainers.slice(0,5).map(function(x){return esc(x.name)+' '+(x.delta>0?'+':'')+x.delta}).join(' · ')+'</div><div class="divider"></div><p class="tiny muted">算法：年龄/潜力曲线 + 本季平均评分 + 分钟与首发率 + 进球助攻 + 60分钟前被换下次数的负项 − 伤病周数。缺少本季样本的球员使用年龄和潜力阶梯与微小波动。青训/外部联赛没有比赛样本，不能假装已经分析他们本季每一分钟。</p></div>';
+  openModal({title:r.seasonLabel+' 赛季总结',body:body,submitLabel:'进入 '+((r.seasonYear+1)+'/'+String((r.seasonYear+2)%100).padStart(2,'0'))+' 赛季',cancelLabel:'稍后再看',onSubmit:function(){var old=state.seasonStartYear;if(!E.startNextSeason(world,state,Math.random))return false; saveState(); currentTab='overview'; return true},afterClose:function(){refresh(false);toast(state.seasonStartYear!==r.seasonYear?'征战 '+seasonLabel()+' 赛季':'')}});
+}
+
+
+var squadPos='ALL';
+function posGroup(pos){if(pos==='GK')return 'GK';if(pos==='RB'||pos==='CB'||pos==='LB')return 'DEF';if(pos==='ST'||pos==='LW'||pos==='RW')return 'FWD';return 'MID'}
+function renderSquad(){
+  var ids=(state.squads[state.teamId]||[]).slice(); var q=(squadQuery||'').trim().toLowerCase();
+  ids=ids.filter(function(id){var p=world.players[id];if(!p)return false;if(q&&p.name.toLowerCase().indexOf(q)<0)return false;if(squadPos!=='ALL'&&posGroup(p.pos)!==squadPos)return false;return true});
+  ids.sort(function(a,b){return E.effectiveOvr(world.players[b],state)-E.effectiveOvr(world.players[a],state)});
+  var nw=E.numberWindow(state); var rules=(state.numberRules||{})[state.teamId]||{reserved:[],locks:{}}; var inj=injuredSquad();
+  var rows=ids.map(function(id){var p=world.players[id],s=state.stats[id]||E.statsFor(state,id),o=E.effectiveOvr(p,state),a=E.effectiveAge(p,state);var wt=state.injuries[id]||0,sus=state.suspensions[id]||0;var fat=Math.round(state.fatigue[id]||0);var st=sus>0?'<span class="chip bad">停 '+sus+' 场</span>':wt>0?'<span class="chip bad">伤 '+wt+' 周</span>':'<span class="chip ok">可出场</span>';return '<tr><td class="tnum"><span class="pillnum">'+E.getJersey(state,p)+'</span></td><th scope="row"><button class="playerlink" data-act="player-detail" data-pid="'+id+'">'+esc(p.name)+'</button><div class="tiny muted">'+(p.nat?'国籍码 '+p.nat:'')+'</div></th><td><span class="pos '+p.pos+'">'+p.pos+'</span></td><td class="tnum">'+a+'</td><td class="tnum"><b>'+o+'</b></td><td class="tnum muted">'+p.potential+'</td><td><div class="bars"><span><i style="width:'+(100-fat)+'%"></i></span><span class="tiny">'+(100-fat)+'</span></div></td><td class="tnum">'+s.apps+'<span class="tiny muted">/'+s.starts+'首</span></td><td class="tnum">'+s.goals+' <span class="dim">·</span> '+s.assists+'</td><td>'+st+'</td><td><button class="btn small" data-act="player-detail" data-pid="'+id+'">详情</button></td></tr>'}).join('');
+  if(!rows) rows='<tr><td colspan="11" class="muted" style="padding:20px;text-align:center">没有符合条件的球员。</td></tr>';
+  var lockText=Object.keys(rules.locks||{}).map(function(k){return '#'+k+'='+pname(Number(rules.locks[k]))}).join(' · ')||'无';
+  return '<div class="pagehead"><div><h1>阵容</h1><p>'+state.squads[state.teamId].length+' 名球员 · 平均年龄 '+Math.round(state.squads[state.teamId].reduce(function(s,id){return s+E.effectiveAge(world.players[id],state)},0)/Math.max(1,state.squads[state.teamId].length))+' 岁 · '+inj.length+' 人受伤 · '+((state.squads[state.teamId]||[]).filter(function(id){return (state.suspensions[id]||0)>0}).length)+' 人停赛。点击球员查看细项、体能、比赛数据和身价。</p></div><div class="headright">'+(nw.open?'<span class="chip ok">号码窗口开放 · '+nw.label+'还剩 '+nw.weeks+' 周</span>':'<span class="chip">号码窗口已关闭</span>')+'<button class="btn small" data-act="number-rules">号码规则</button></div></div>'+
+   '<div class="card" style="margin-bottom:10px;padding:10px 13px"><div class="rowgap"><div><b class="small">号码规则</b> <span class="tiny muted">保留空号：'+(((rules.reserved||[]).join(', '))||'无')+' · 锁定：'+esc(lockText)+'</span></div><span class="push tiny muted">'+(nw.open?'现在可以在球员详情中改号（交换/空号）。':'改号只在夏窗/冬窗号码窗口开放时允许。')+'</span></div></div>'+
+   '<div class="searchrow" style="margin-bottom:8px"><input id="squadSearch" class="field" type="search" placeholder="搜索本队球员…" aria-label="搜索本队球员" value="'+esc(squadQuery)+'"><select id="squadPos" class="field" aria-label="按位置筛选"><option value="ALL"'+(squadPos==='ALL'?' selected':'')+'>全部位置</option><option value="GK"'+(squadPos==='GK'?' selected':'')+'>门将</option><option value="DEF"'+(squadPos==='DEF'?' selected':'')+'>后卫</option><option value="MID"'+(squadPos==='MID'?' selected':'')+'>中场</option><option value="FWD"'+(squadPos==='FWD'?' selected':'')+'>前锋 / 边锋</option></select><span class="tiny muted">共 '+ids.length+' 人</span></div>'+
+   '<div class="tablewrap" tabindex="0" role="region" aria-label="本队阵容"><table><caption>本队阵容 · OVR 为本项目综合模型；潜力来自 FIFA14 数据；体能 = 100 − 本周疲劳。</caption><thead><tr><th class="tnum">#</th><th>球员</th><th>位置</th><th class="tnum">年龄</th><th class="tnum">OVR</th><th class="tnum">潜力</th><th>体能槽</th><th class="tnum">出场</th><th class="tnum">进球·助攻</th><th>状态</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+function attrsHTML(p){var arr=Object.keys(p.attrs), a=E.effectiveAttrs(p,state);return '<div class="attrgrid">'+arr.map(function(k){var v=Math.round(a[k]),d=v-p.attrs[k];return '<div class="attrline"><span>'+esc(E.ATTR_ZH[k]||k)+'</span><b>'+v+(d?' <i class="adelta '+(d>0?'lime':'red')+'">'+(d>0?'+':'')+d+'</i>':'')+'</b></div>'}).join('')+'</div>'}
+function openPlayerDetail(pid){
+  var p=world.players[pid]; if(!p)return; var own=currentTeamId(pid)===state.teamId; var s=E.statsFor(state,pid); var age=E.effectiveAge(p,state), ovr=E.effectiveOvr(p,state);
+  var avg=s.ratingN?(s.ratingSum/s.ratingN).toFixed(2):'—'; var natText=p.nat?' · 国籍码 '+p.nat:''; var bd=E.valueBreakdown(world,state,p,state.teamId); var wf=E.willingnessFactor(world,state,p);
+  var contract=state.contracts&&state.contracts[pid]; var ct=contract?('合同剩 '+contract.years+' 年 · 年薪 '+money(contract.wageM)+(contract.loan?' · 租借':'') ): '无合同信息'; var actions=own?'<div class="rowgap" style="margin-top:10px"><button type="button" class="btn" data-act="number-dialog" data-pid="'+pid+'">改号码</button><button type="button" class="btn" data-act="ask-dialog" data-pid="'+pid+'">设置要价</button><button type="button" class="btn" data-act="toggle-list" data-pid="'+pid+'">'+(state.listed[pid]?'取消挂牌':'挂牌出售')+'</button><button type="button" class="btn" data-act="renew-dialog" data-pid="'+pid+'">续约</button><button type="button" class="btn" data-act="loan-out" data-pid="'+pid+'">外租一季</button></div>':'';
+  var st='<div class="threecol" style="margin-top:9px"><div class="kpi"><div class="klabel">本季出场</div><div class="kval">'+s.apps+'</div><div class="ksub">首发 '+s.starts+' · '+s.minutes+' 分钟</div></div><div class="kpi"><div class="klabel">进球 / 助攻</div><div class="kval">'+s.goals+' / '+s.assists+'</div><div class="ksub">平均评分 '+avg+'</div></div><div class="kpi"><div class="klabel">60分钟前被换下</div><div class="kval">'+s.subOffBefore60+'</div><div class="ksub">伤病 '+s.injuryWeeks+' 周 · '+s.injuryCount+' 次</div></div></div>';
+  var body='<div class="rowgap"><div><div class="tiny muted">'+esc(teamOf(currentTeamId(pid)).name)+' · '+esc(p.pos)+' · '+age+' 岁'+natText+'</div><div style="font-size:26px;font-weight:900;line-height:1.15">'+esc(p.name)+'</div><div class="rowgap" style="margin-top:5px"><span class="chip">#'+E.getJersey(state,p)+'</span><span class="chip ok">OVR '+ovr+'</span><span class="chip">潜力 '+p.potential+'</span><span class="chip info">身价 '+money(bd.total)+'</span>'+(state.injuries[pid]?'<span class="chip bad">伤 '+state.injuries[pid]+' 周</span>':'')+(state.suspensions[pid]?'<span class="chip bad">停 '+state.suspensions[pid]+' 场</span>':'')+'<span class="chip">'+esc(ct)+'</span></div></div></div>'+
+    actions+'<div class="spacer8"></div><div class="card"><h3>25 项细项 + 潜力（FIFA14 原字段）</h3>'+attrsHTML(p)+'</div>'+st+
+    '<div class="card" style="margin-top:9px"><h3>身价拆解 · 对 '+esc(teamOf(state.teamId).name)+' 的估值</h3><div class="valuebox"><div class="vrow"><span>基础身价（能力/年龄/潜力）</span><b>'+money(bd.base)+'</b></div><div class="vrow"><span>赛季表现 × '+bd.perf.factor+'</span><b class="tiny muted">'+esc(bd.perf.note)+'</b></div><div class="vrow"><span>球队关系 × '+bd.relationship.factor+'</span><b class="tiny muted">'+esc(bd.relationship.why)+'</b></div><div class="vrow"><span>购买紧迫性 × '+bd.urgency.factor+'</span><b class="tiny muted">'+esc(bd.urgency.why)+'</b></div><div class="vrow"><span>球员意愿 × '+bd.willingness.factor+'</span><b class="tiny muted">'+esc(bd.willingness.why)+'</b></div><div class="vrow totalrow"><span>合计估值</span><b>'+money(bd.total)+'</b></div></div><p class="valuenote">球员要价：'+(state.askingPrices[pid]?money(state.askingPrices[pid]):'自动估值 '+money(bd.total))+'。买家报价时会读取你设的要价。'+(own?'':'')+'</p></div>';
+  openModal({title:'球员详情',body:body,submitLabel:'关闭',cancelLabel:null});
+}
+function openNumberDialog(pid){
+  var p=world.players[pid]; var nw=E.numberWindow(state); var rules=(state.numberRules||{})[state.teamId]||{reserved:[],locks:{}}; var old=E.getJersey(state,p);
+  var locks=Object.keys(rules.locks||{}).map(function(k){return '#'+k+'='+pname(Number(rules.locks[k]))}).join('，')||'无';
+  var body='<p class="small muted">'+esc(p.name)+' 当前 #'+old+'。号码窗口：<b class="'+(nw.open?'lime':'red')+'">'+(nw.open?nw.label+'开放中，还剩 '+nw.weeks+' 周':'已关闭')+'</b>。<br>保留空号：'+((rules.reserved||[]).join(', ')||'无')+'；锁定号码：'+esc(locks)+'。</p><div class="formfield"><label for="newNumber">新号码（1–99）</label><input id="newNumber" name="newNumber" class="field" type="number" min="1" max="99" inputmode="numeric" value="'+old+'" autofocus></div><p class="tiny muted">如果新号码正被队友使用，会交换两个号码。保留空号与锁定号码按规则阻止。关闭再加锁需要点「号码规则」。</p>';
+  openModal({title:'手动分配号码 · 限时窗口',body:body,submitLabel:'确认改号',onSubmit:function(f){var val=f.elements.newNumber.value;var r=E.changeNumber(world,state,state.teamId,pid,val);if(!r.ok){toast(r.msg,true);return false}saveState();refresh(true);toast(r.msg);return true}});
+}
+function openAskDialog(pid){
+  var p=world.players[pid]; var cur=E.askingPriceFor(world,state,p);
+  var body='<p class="small muted">为 <b>'+esc(p.name)+'</b> 自定义卖出要价。这不是只能同意/拒绝买家出价：你给一个价，买家会按自己的上限回应。默认自动估值 '+money(cur)+'。</p><div class="formfield"><label for="askPrice">你的要价（€M）</label><input id="askPrice" name="askPrice" class="field" type="number" min="0.1" step="0.1" value="'+cur.toFixed(1)+'" autofocus></div><p class="tiny muted">顶价过高可能被撤回。当前待处理报价中的「提出要价」也会用这里的数字作为默认值。</p>';
+  openModal({title:'卖出主动权 · 设置要价',body:body,submitLabel:'保存要价',onSubmit:function(f){var v=Number(f.elements.askPrice.value);if(!(v>0)){toast('请输入有效金额',true);return false}state.askingPrices[pid]=Math.round(v*10)/10;saveState();refresh(true);toast(p.name+' 要价 '+money(state.askingPrices[pid]));return true}});
+}
+function openNumberRules(){
+  var rules=(state.numberRules||{})[state.teamId]||{reserved:[],locks:{}};var lockstr=Object.keys(rules.locks||{}).map(function(k){return k+'='+rules.locks[k]}).join(',');
+  var body='<p class="small muted">为 <b>'+esc(teamOf(state.teamId).name)+'</b> 配置号码规则。只影响本队；新号码窗口到才可改号。</p><div class="formfield"><label for="nrReserved">保留空号（逗号分隔）</label><input id="nrReserved" name="reserved" class="field" type="text" value="'+esc((rules.reserved||[]).join(','))+'"><div class="tiny muted">如 3,6：永远空着，不能分配给任何球员。</div></div><div class="formfield"><label for="nrLocks">锁定号码（号码=球员ID，逗号分隔）</label><input id="nrLocks" name="locks" class="field" type="text" value="'+esc(lockstr)+'"><div class="tiny muted">如 2=206058：该号码锁定给这名球员；别人不能抢。留空表示无锁定。</div></div><p class="tiny muted">球员 ID 可在球员详情中看到；206058 = Mattia De Sciglio。锁定和保留冲突时，请先改其一。</p>';
+  openModal({title:'号码规则 · 本队专属',body:body,submitLabel:'保存规则',onSubmit:function(f){var reserved=String(f.elements.reserved.value||'').split(',').map(function(x){return x.trim()}).filter(Boolean).map(Number);var locks={};var raw=String(f.elements.locks.value||'').trim();if(raw){var parts=raw.split(',');for(var i=0;i<parts.length;i++){var m=/^\s*(\d+)\s*=\s*(\d+)\s*$/.exec(parts[i]);if(!m){toast('锁定格式应为 号码=球员ID',true);return false}var n=Number(m[1]),pid=Number(m[2]);if(n<1||n>99||!world.players[pid]){toast('锁定号码或球员ID无效',true);return false}locks[String(n)]=pid}}for(var j=0;j<reserved.length;j++){if(!(reserved[j]>=1&&reserved[j]<=99)||locks[String(reserved[j])]){toast('保留空号无效或与锁定冲突',true);return false}}state.numberRules[state.teamId]={reserved:reserved,locks:locks};saveState();refresh(true);toast('号码规则已更新');return true}});
+}
+
+
+function renderTactics(){
+  var setup=E.teamSetup(world,state,state.teamId,state.formation); var fdef=E.FORMATION_DEFS.find(function(f){return f.id===state.formation})||E.FORMATION_DEFS[0]; var fitAvg=Math.round(setup.fit*100); var fat=Math.round(setup.fatigue||0);
+  var slots=setup.slots.map(function(r){var fitp=Math.round(r.fit*100);var low=fitp<85;return '<button class="slot" type="button" style="left:'+r.s.x+'%;top:'+r.s.y+'%" data-act="player-detail" data-pid="'+r.p.id+'" aria-label="'+esc(r.p.name)+'，'+r.s.role+'，适配'+fitp+'%"><span class="shirt">'+E.getJersey(state,r.p)+'</span><span class="slotrole">'+r.s.role+'</span><span class="slotname">'+esc(r.p.name.split(' ').slice(-1)[0])+'</span><span class="fit" style="'+(low?'color:#ffc46b':'')+'">'+r.ovr+' · '+fitp+'%</span></button>'}).join('');
+  var forms=E.FORMATION_DEFS.map(function(f){return '<button class="formbtn" type="button" data-act="formation" data-formation="'+f.id+'" aria-pressed="'+(f.id===state.formation?'true':'false')+'"><b>'+esc(f.name)+'</b><span>'+esc(f.tag)+'</span></button>'}).join('');
+  var sliders=[['press','全队逼抢强度',state.tactics.press,'越高越抢，10 名非持球球员的体能一起掉；也更容易赢回球权。'],['line','防线高度',state.tactics.line,'越高压上越靠前，身后空间与消耗增大。'],['width','进攻宽度',state.tactics.width,'进攻时把边路拉宽，套边/交叉跑位更有威胁。'],['tempo','比赛节奏',state.tactics.tempo,'更多向前与无球移动，带来更多机会和体能消耗。']].map(function(z){return '<label for="tac_'+z[0]+'"><div class="slidertop"><span>'+z[1]+'</span><output id="out_'+z[0]+'">'+z[2]+'</output></div><input id="tac_'+z[0]+'" data-tactic="'+z[0]+'" type="range" min="0" max="100" step="1" value="'+z[2]+'"><span class="teamtips">'+z[3]+'</span></label>'}).join('');
+  var xi=setup.slots.map(function(r){return '<li><span class="pr">'+r.s.role+'</span><span class="pn">'+esc(r.p.name)+'</span><span class="po">'+r.ovr+'</span></li>'}).join('');
+  var bench=setup.bench.slice(0,7).map(function(id){var p=world.players[id];return '<li><span class="pr">'+p.pos+'</span><span class="pn">'+esc(p.name)+'</span><span class="po">'+E.effectiveOvr(p,state)+'</span></li>'}).join('');
+  return '<div class="pagehead"><div><h1>阵型与战术</h1><p>现代无球足球：边锋宽度、全队逼抢、套边、交叉跑位与体能槽都在同一个引擎里。当前阵型适配 '+fitAvg+'%，全队平均疲劳 '+fat+' / 100。</p></div><div class="headright"><span class="chip '+(setup.wingers?'ok':'warn')+'">边锋 '+setup.wingers+' 人</span><span class="chip">规则 · '+esc(E.currentRulebook(state).title)+'</span></div></div>'+
+   '<div class="twocol"><div class="card pitchcard"><div class="rowgap" style="justify-content:space-between"><h2>球场 · '+esc(fdef.name)+'</h2><span class="tiny muted">点击球员看详情</span></div><div class="pitch"><div class="midline"></div><div class="circle"></div><div class="box top"></div><div class="box bottom"></div>'+slots+'</div><p class="teamtips" style="margin:7px 0 0">白色球衣号码是当前球衣号；金色是阵型角色。适配度低于 85% 的球员被放在非自然位置。边锋数字显示当前首发里有几名 LW / RW。</p></div>'+
+   '<div class="stack"><div class="card"><h2>阵型选择</h2><div class="formationgrid">'+forms+'</div></div>'+
+    '<div class="card"><h2>球队战术</h2><div class="presets"><button class="btn small" data-act="preset" data-preset="high">高位逼抢</button><button class="btn small" data-act="preset" data-preset="balanced">均衡</button><button class="btn small" data-act="preset" data-preset="low">低位防反</button><span class="tiny muted push">改动立即保存</span></div><div class="sliders">'+sliders+'</div></div></div></div>'+
+   '<div class="spacer8"></div><div class="twocol"><div class="card"><h2>自动首发 · 角色适配</h2><ul class="playing11">'+xi+'</ul><p class="tiny muted" style="margin:8px 0 0">自动选人按位置适配、能力和疲劳；伤病球员自动排除。你可以在阵型/战术里改变球队对无球端的指令。</p></div><div class="card"><h2>替补席</h2><ul class="playing11">'+(bench||'<li class="muted">无可用替补</li>')+'</ul><p class="tiny muted" style="margin:8px 0 0">每场自动换人上限：'+E.currentRulebook(state).maxSubs+' 人（随规则年份变化）。</p></div></div>';
+}
+
+
+
+function renderTransfers(){
+  var win=E.transferWindow(state); var pending=pendingOffers().length;
+  var tabs='<div class="subtabs" role="tablist" aria-label="转会子页"><button type="button" role="tab" class="subtab" id="ttabBuy" aria-selected="'+(transferTab==='buy'?'true':'false')+'" data-act="transfer-tab" data-ttab="buy">引援市场</button><button type="button" role="tab" class="subtab" id="ttabSell" aria-selected="'+(transferTab==='sell'?'true':'false')+'" data-act="transfer-tab" data-ttab="sell">出售 · 报价'+(pending?' ('+pending+')':'')+'</button></div>';
+  var panel='<div role="tabpanel" aria-labelledby="'+(transferTab==='buy'?'ttabBuy':'ttabSell')+'">'+(transferTab==='buy'?renderBuy():renderSell())+'</div>';
+  return '<div class="pagehead"><div><h1>转会</h1><p>身价 = 基础身价 × 赛季表现 × 买方关系 × 买方紧迫性 × 球员离队意愿。所有数字都来自当前赛季数据，不是固定常数。</p></div><div class="headright"><span class="chip '+(win.open?'ok':'')+'">'+esc(win.label)+(win.open?' · 还剩 '+win.daysLeft+' 天':'')+'</span><span class="chip info">预算 '+money(state.budgetM)+'</span></div></div>'+tabs+panel;
+}
+function transferCandidates(){
+  var q=(transferQuery||'').trim().toLowerCase(); var arr=D.players.filter(function(p){var tid=currentTeamId(p.id);if(!tid||tid===state.teamId)return false;var tt=world.teams[tid];if(!tt||tt.leagueId===78||tt.leagueId===2028)return false;if(q&&p.name.toLowerCase().indexOf(q)<0)return false;if(transferPos!=='ALL'&&posGroup(p.pos)!==transferPos)return false;return true});
+  if(transferSort==='potential')arr.sort(function(a,b){return b.potential-a.potential||b.ovr-a.ovr}); else if(transferSort==='value')arr.sort(function(a,b){return E.playerValueBaseM(b,state)-E.playerValueBaseM(a,state)}); else if(transferSort==='age')arr.sort(function(a,b){return E.effectiveAge(a,state)-E.effectiveAge(b,state)}); else arr.sort(function(a,b){return b.ovr-a.ovr||b.potential-a.potential});
+  return arr;
+}
+function renderBuy(){
+  var win=E.transferWindow(state); var arr=transferCandidates(); var total=arr.length; var vis=arr.slice(0,70);
+  var rows=vis.map(function(p){var bd=E.valueBreakdown(world,state,p,state.teamId);var age=E.effectiveAge(p,state);var t=teamOf(currentTeamId(p.id));return '<tr><th scope="row"><button class="playerlink" data-act="transfer-detail" data-pid="'+p.id+'">'+esc(p.name)+'</button></th><td>'+esc(t.name)+'</td><td><span class="pos '+p.pos+'">'+p.pos+'</span></td><td class="tnum">'+age+'</td><td class="tnum"><b>'+E.effectiveOvr(p,state)+'</b></td><td class="tnum muted">'+p.potential+'</td><td class="tnum">'+money(bd.total)+'</td><td><button class="btn small" data-act="transfer-detail" data-pid="'+p.id+'">报价</button></td></tr>'}).join('');
+  if(!rows)rows='<tr><td colspan="8" class="muted" style="padding:20px;text-align:center">没有符合搜索条件的球员。</td></tr>';
+  return '<div class="card" style="margin-bottom:9px;padding:10px 13px"><div class="rowgap"><span class="small">转会窗：<b class="'+(win.open?'lime':'red')+'">'+esc(win.label)+(win.open?'（还剩 '+win.daysLeft+' 天）':'')+'</b></span><span class="tiny muted push">共 '+total.toLocaleString('en-US')+' 名可搜索球员 · 显示前 '+Math.min(70,total)+' 名</span></div></div>'+
+   '<div class="searchrow" style="margin-bottom:8px"><input id="transferSearch" class="field" type="search" placeholder="搜索球员姓名…" aria-label="搜索转会球员" value="'+esc(transferQuery)+'"><select id="transferPos" class="field" aria-label="按位置筛选"><option value="ALL"'+(transferPos==='ALL'?' selected':'')+'>全部位置</option><option value="GK"'+(transferPos==='GK'?' selected':'')+'>门将</option><option value="DEF"'+(transferPos==='DEF'?' selected':'')+'>后卫</option><option value="MID"'+(transferPos==='MID'?' selected':'')+'>中场</option><option value="FWD"'+(transferPos==='FWD'?' selected':'')+'>前锋 / 边锋</option></select><select id="transferSort" class="field" aria-label="排序方式"><option value="ovr"'+(transferSort==='ovr'?' selected':'')+'>按 OVR 排序</option><option value="potential"'+(transferSort==='potential'?' selected':'')+'>按潜力排序</option><option value="value"'+(transferSort==='value'?' selected':'')+'>按基础身价排序</option><option value="age"'+(transferSort==='age'?' selected':'')+'>按年轻排序</option></select></div>'+
+   '<div class="tablewrap" tabindex="0" role="region" aria-label="转会市场球员列表"><table><caption>身价为当前买方视角的动态估值。点击姓名或「报价」会看到五项拆解。</caption><thead><tr><th>球员</th><th>俱乐部</th><th>位置</th><th class="tnum">年龄</th><th class="tnum">OVR</th><th class="tnum">潜力</th><th class="tnum">动态身价</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function offerHTML(o){
+  var p=world.players[o.playerId]; var ask=state.askingPrices[o.playerId]||o.breakdown.total;
+  return '<article class="offer"><div class="rowgap" style="justify-content:space-between;align-items:flex-start"><div><h3>'+esc(teamOf(o.fromTeam).name)+' 求购 '+esc(p.name)+'</h3><div class="buyer">'+esc(p.pos)+' · '+(E.effectiveAge(p,state))+' 岁 · OVR '+E.effectiveOvr(p,state)+' · 第 '+(o.week+1)+' 周报价</div></div><div class="amt">'+money(o.amount)+'</div></div>'+
+   '<div class="small muted" style="margin-top:5px">买家的动态估值 '+money(o.breakdown.total)+'（表现 ×'+o.breakdown.perf.factor+' · 关系 ×'+o.breakdown.relationship.factor+' · 紧迫 ×'+o.breakdown.urgency.factor+' · 意愿 ×'+o.breakdown.willingness.factor+'）。你可以拒绝，也可以直接提你的卖出要价。</div>'+
+   '<form class="offerForm" data-offer-id="'+esc(o.id)+'"><label class="tiny muted" for="ask_'+esc(o.id)+'">你的要价（€M）</label><input id="ask_'+esc(o.id)+'" name="ask" type="number" min="0.1" step="0.1" value="'+Number(ask).toFixed(1)+'" autocomplete="off"><button class="btn primary small" type="submit">提出要价</button><button class="btn small" type="button" data-act="reject-offer" data-offer-id="'+esc(o.id)+'">拒绝</button></form></article>';
+}
+function renderSell(){
+  var pend=pendingOffers(); var offers=pend.map(offerHTML).join('')||'<div class="card" style="margin-bottom:9px"><p class="muted small" style="margin:0">目前没有待处理报价。把球员设置为「挂牌出售」并在转会窗推进周次，买家更可能主动来报价。</p></div>';
+  var ids=(state.squads[state.teamId]||[]).slice().sort(function(a,b){return E.askingPriceFor(world,state,world.players[b])-E.askingPriceFor(world,state,world.players[a])});
+  var rows=ids.map(function(id){var p=world.players[id];var cur=state.askingPrices[id];var auto=E.valueBreakdown(world,state,p,state.teamId).total;return '<tr><th scope="row"><button class="playerlink" data-act="player-detail" data-pid="'+id+'">'+esc(p.name)+'</button>'+(state.listed[id]?' <span class="chip warn">挂牌</span>':'')+'</th><td><span class="pos '+p.pos+'">'+p.pos+'</span></td><td class="tnum">'+E.effectiveOvr(p,state)+'</td><td class="tnum">'+money(auto)+'</td><td class="tnum">'+(cur?money(cur):'<span class="muted">自动</span>')+'</td><td><button class="btn small" data-act="ask-dialog" data-pid="'+id+'">改要价</button> <button class="btn small" data-act="toggle-list" data-pid="'+id+'">'+(state.listed[id]?'取消挂牌':'挂牌')+'</button></td></tr>'}).join('');
+  var done=(state.offers||[]).filter(function(o){return o.status!=='pending'}).slice(-3).reverse().map(function(o){return '<li>'+esc(teamOf(o.fromTeam).name)+' → '+esc(pname(o.playerId))+' · '+money(o.amount)+' · '+(o.status==='accepted'?'已成交':'已拒绝/已撤回')+'</li>'}).join('');
+  return '<div class="rowgap" style="margin-bottom:9px"><h2 style="margin:0;font-size:16px">待处理报价 <span class="muted small">'+pend.length+'</span></h2><span class="tiny muted push">「同意/拒绝/等涨价」→ 你主动设要价，买家按上限回应</span></div>'+offers+
+   '<div class="rowgap" style="margin:10px 0 6px"><h2 style="margin:0;font-size:16px">我的球员 · 自定义要价</h2><span class="tiny muted push">转会窗关闭时仍可设价，但不能成交</span></div>'+
+   '<div class="tablewrap" tabindex="0" role="region" aria-label="我的球员要价"><table><caption>主动设置要价和挂牌；买家报价出现后可在上方输入你的要价。</caption><thead><tr><th>球员</th><th>位置</th><th class="tnum">OVR</th><th class="tnum">自动估值</th><th class="tnum">你的要价</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   (done?'<div class="card" style="margin-top:9px"><h3>最近已处理</h3><ul class="listplain">'+done+'</ul></div>':'');
+}
+function openTransferDetail(pid){
+  var p=world.players[pid]; var seller=currentTeamId(pid); if(seller===state.teamId){openPlayerDetail(pid);return} var bd=E.valueBreakdown(world,state,p,state.teamId);
+  var loanFee=Math.round(Math.max(.2,E.playerValueBaseM(p,state)*.09)*10)/10, loanWage=Math.round(E.playerWageFor(p,state)*.5*10)/10, head=E.wageHeadroomM(state);
+  var body='<div class="rowgap"><div><div class="tiny muted">'+esc(teamOf(seller).name)+' · '+esc(p.pos)+' · '+E.effectiveAge(p,state)+' 岁</div><div style="font-size:27px;font-weight:900;line-height:1.1">'+esc(p.name)+'</div><div class="rowgap" style="margin-top:5px"><span class="chip ok">OVR '+E.effectiveOvr(p,state)+'</span><span class="chip">潜力 '+p.potential+'</span><span class="chip">正式要价 '+money(bd.total)+'</span></div></div></div>'+
+   '<div class="valuebox" style="margin-top:11px"><div class="vrow"><span>基础身价（能力/年龄/潜力）</span><b>'+money(bd.base)+'</b></div><div class="vrow"><span>赛季表现 × '+bd.perf.factor+'</span><b class="tiny muted">'+esc(bd.perf.note)+'</b></div><div class="vrow"><span>购买球队关系 × '+bd.relationship.factor+'</span><b class="tiny muted">'+esc(bd.relationship.why)+'</b></div><div class="vrow"><span>购买紧迫性 × '+bd.urgency.factor+'</span><b class="tiny muted">'+esc(bd.urgency.why)+'</b></div><div class="vrow"><span>球员本人意愿 × '+bd.willingness.factor+'</span><b class="tiny muted">'+esc(bd.willingness.why)+'</b></div><div class="vrow totalrow"><span>卖方心理总价</span><b>'+money(bd.total)+'</b></div></div>'+
+   '<div class="formfield"><label for="bidAmount">你的报价（€M），预算 '+money(state.budgetM)+'</label><input id="bidAmount" name="bid" class="field" type="number" min="0.1" step="0.1" value="'+bd.total.toFixed(1)+'"></div><p class="tiny muted">报价低于心理价约 1% 会被还价，可以再改数字提交；成交会立即扣除预算并把球员加入本队。签约后年薪约 '+money(E.playerWageFor(p,state))+'，工资空间 '+money(head)+'。</p>'+
+   '<div class="card" style="background:#0c2119;margin-top:10px"><div class="rowgap"><div><b class="small">或者先租借一季</b><div class="tiny muted">租借费 '+money(loanFee)+'，分摊年薪 '+money(loanWage)+'，赛季末自动返回 '+esc(teamOf(seller).name)+'。</div></div><button type="button" class="btn push" data-act="loan-in" data-pid="'+pid+'">租借一季</button></div></div>';
+  openModal({title:'转会目标 · '+p.name,body:body,submitLabel:'提交报价',onSubmit:function(f){var bid=Number(f.elements.bid.value);var r=E.attemptBuy(world,state,pid,bid,Math.random);toast(r.msg,!r.ok);if(!r.ok)return false;saveState();refresh(true);return true}});
+}
+
+
+var scoutLeagueId=31;
+function renderScouts(){
+  if(!state.scout)state.scout={rating:12,assignments:[]}; var sc=state.scout; var active=(sc.assignments||[]).filter(function(a){return !a.done}); var done=(sc.assignments||[]).filter(function(a){return a.done}).slice(-3).reverse();
+  var activeHtml=active.map(function(a){return '<div class="scoutcard"><h3>'+esc(leagueOf(a.leagueId).name)+'</h3><div class="chip info">考察中 · 还剩 '+a.weeksLeft+' 周</div><div class="rpt">'+esc(leagueOf(a.leagueId).teamIds.length)+' 支球队 · 目标 15–25 岁年轻球员</div></div>'}).join('')||'<div class="muted small">当前没有外出考察。派出球探后，3 周后会带着该联赛的青年才俊报告回来。</div>';
+  var reportHtml=done.map(function(a){var rows=(a.report||[]).map(function(pid){var p=world.players[pid];return '<li style="display:flex;align-items:center;gap:7px"><span class="pos '+p.pos+'">'+p.pos+'</span><button class="playerlink" data-act="transfer-detail" data-pid="'+pid+'">'+esc(p.name)+'</button><span class="muted">'+esc(teamOf(currentTeamId(pid)).name)+' · '+E.effectiveAge(p,state)+'岁</span><span class="push tnum"><b class="lime">'+E.effectiveOvr(p,state)+'</b> / '+p.potential+'</span></li>'}).join('');return '<div class="scoutcard" style="margin-top:8px"><h3>'+esc(leagueOf(a.leagueId).name)+' · 球探报告</h3><ul class="listplain">'+(rows||'<li class="muted">没有符合年龄条件的报告。</li>')+'</ul><p class="tiny muted">年轻球员按潜力差与球探判断筛选；点击姓名查看完整身价与报价。</p></div>'}).join('')||'<div class="card"><p class="muted small" style="margin:0">还没有球探报告。先从左侧选择联赛并派出球探。</p></div>';
+  return '<div class="pagehead"><div><h1>球探</h1><p>保留 FIFA14 的球探网络：派往一个联赛，等待 3 周带回针对 15–25 岁球员的离线数据库报告，再进入同一套身价/报价流程。</p></div><div class="headright"><span class="chip info">球探评级 '+sc.rating+' / 20</span><span class="chip">寻找年轻球员</span></div></div>'+
+   '<div class="twocol"><div class="card"><h2>派出新考察</h2><div class="formfield"><label for="scoutLeague">目标联赛</label><select id="scoutLeague" class="field">'+leagueOptions(scoutLeagueId)+'</select></div><p class="small muted">任务固定 3 周；一次只能在同一个联赛有一支活跃任务。每个任务费用 €1.5M。</p><button class="btn primary" data-act="send-scout">派出球探（€1.5M）</button><div class="divider"></div><h3>进行中的考察</h3>'+activeHtml+'</div>'+
+    '<div class="card"><h2>最近报告</h2>'+reportHtml+'</div></div>'+
+   '<p class="tiny muted" style="margin-top:9px">这里没有联网搜索：全部依据本机 FIFA14 数据库的位置、年龄、能力和潜力。球探评级是 UI 的信任层，不修改数据。</p>';
+}
+function upgradeCostMedical(){return Math.round((state.medical*0.5+1)*10)/10}
+function upgradeCostFitness(){return Math.round((state.fitnessCoach*0.45+1)*10)/10}
+function renderMedical(){
+  var inj=injuredSquad(); var avgFat=Math.round((state.squads[state.teamId]||[]).reduce(function(s,id){return s+(state.fatigue[id]||0)},0)/Math.max(1,state.squads[state.teamId].length));
+  var mc=upgradeCostMedical(),fc=upgradeCostFitness();
+  var levels=[['轻量','伤病风险 ×0.72','更少负荷，成长慢一些（本版只把伤病风险计入）。'],['标准','1.00×','默认训练负荷。'],['高强度','1.50×','更快积累疲劳，伤病风险明显上升。']];
+  var levelBtns=levels.map(function(z,i){return '<button class="formbtn" type="button" data-act="training-level" data-level="'+i+'" aria-pressed="'+(state.trainingIntensity===i?'true':'false')+'"><b>'+z[0]+'</b><span>'+z[1]+'</span></button>'}).join('');
+  var injRows=inj.map(function(x){return '<div class="injrow"><span>'+esc(pname(x[0]))+'</span><b>'+x[1]+' 周</b></div>'}).join('')||'<div class="muted small">全员健康。</div>';
+  var hist=(state.squads[state.teamId]||[]).map(function(id){var s=state.stats[id];return s&&s.injuryCount?{id:id,n:s.injuryCount,w:s.injuryWeeks}:null}).filter(Boolean).sort(function(a,b){return b.w-a.w}).slice(0,8);
+  var histHtml=hist.map(function(x){return '<div class="injrow"><span>'+esc(pname(x.id))+'</span><span>'+x.n+' 次 · '+x.w+' 周</span></div>'}).join('')||'<div class="muted small">还没有本季伤病记录。</div>';
+  return '<div class="pagehead"><div><h1>训练医疗</h1><p>一支球队的队医配置、体能教练和训练负荷会直接影响伤病频率。FIFA14 原版伤病偏少；这里每周按年龄、疲劳、体能、训练强度、队医/体能教练和运气滚动风险。</p></div><div class="headright"><span class="chip '+(inj.length?'bad':'ok')+'">当前伤病 '+inj.length+' 人</span><span class="chip info">全队平均疲劳 '+avgFat+' / 100</span></div></div>'+
+   '<div class="threecol"><div class="card"><div class="rowgap"><div class="kpi" style="flex:1"><div class="klabel">队医</div><div class="kval">'+state.medical+'<span class="muted" style="font-size:13px"> / 20</span></div><div class="ksub">风险系数 '+medFactor().toFixed(2)+'×</div></div></div><p class="small muted" style="margin:8px 0">队医每升 1 级，伤病风险下降约 3.5%；低配队医会放大风险。</p><button class="btn block" data-act="upgrade-medical"'+(state.medical>=20||state.budgetM<mc?' disabled':'')+'>升级队医 · '+money(mc)+'</button></div>'+
+    '<div class="card"><div class="kpi"><div class="klabel">体能教练</div><div class="kval">'+state.fitnessCoach+'<span class="muted" style="font-size:13px"> / 20</span></div><div class="ksub">风险系数 '+Math.max(.8,Math.min(1.24,1+(12-state.fitnessCoach)*.02)).toFixed(2)+'×</div></div><p class="small muted" style="margin:8px 0">体能教练影响训练恢复和疲劳控制；低配教练带来的风险会与训练强度相乘。</p><button class="btn block" data-act="upgrade-fitness"'+(state.fitnessCoach>=20||state.budgetM<fc?' disabled':'')+'>升级体能教练 · '+money(fc)+'</button></div>'+
+    '<div class="card"><h2>本周训练强度</h2><div class="formationgrid">'+levelBtns+'</div><p class="small muted" style="margin:8px 0 0">高强度：风险 ×1.50，轻量 ×0.72。你的选择每周与队医、体能教练、球员年龄、体能与疲劳相乘。</p></div></div>'+
+   '<div class="spacer8"></div><div class="twocol"><div class="card"><h2>当前伤病名单</h2>'+injRows+'</div><div class="card"><h2>赛季累计 · 伤病榜</h2>'+histHtml+'</div></div>'+
+   '<div class="card" style="margin-top:9px"><h3>伤病模型（每周每名球员）</h3><p class="small muted">基础风险 0.42% × 年龄系数（34+ 为 1.9×，32+ 为 1.6×，≤20 为 0.82×） × 训练强度（0.72 / 1 / 1.5） × 队医系数 × 体能教练系数 × 疲劳系数（1 + 疲劳×0.008） × 体能属性系数。命中后按概率得到 1–2 周、3–5 周、6–10 周或 11–24 周缺阵。</p><p class="tiny muted">基准上，一支 20 队联赛一个赛季大约会出现 6–10 次/队的伤病；不好的队医/高强度/高疲劳会进一步推高。数值不是医学预测，只是可解释的游戏模型。</p></div>';
+}
+function cupBlock(cup){
+  if(!cup)return '';
+  var latest=cup.rounds[cup.rounds.length-1]; var week=cup.weeks[cup.rounds.length-1];
+  var ties=latest.ties.map(function(t){
+    var played=t.hg>=0&&t.ag>=0; var mine=t.h===state.teamId||t.a===state.teamId;
+    var pen=t.penH!=null?' <span class="tiny muted">点球 '+t.penH+'-'+t.penA+'</span>':'';
+    return '<div class="bracketline'+(mine?' me':'')+'"><span class="bh">'+esc(teamOf(t.h).name)+'</span><b class="tnum">'+(played?t.hg:'—')+' – '+(played?t.ag:'—')+'</b><span class="ba">'+esc(teamOf(t.a).name)+'</span>'+pen+'</div>';
+  }).join('');
+  var path=cup.rounds.map(function(r,i){var t=r.ties.find(function(x){return x.h===state.teamId||x.a===state.teamId}); if(!t)return ''; var played=t.hg>=0&&t.ag>=0; var usHome=t.h===state.teamId; return '<li><span class="muted">'+r.name+'</span> · '+(played?((usHome?t.hg:t.ag)+'–'+(usHome?t.ag:t.hg)+' '+esc(teamOf(usHome?t.a:t.h).name)):'待赛')+'</li>'}).join('');
+  var status=cup.done?'冠军：<b class="lime">'+esc(teamOf(cup.champion).name)+'</b>':(cup.userOut?'<span class="red">我队已出局</span>':'<span class="lime">我队仍在竞争中</span>');
+  return '<div class="card compcard"><div class="rowgap"><div><h2 style="margin:0">'+esc(cup.name)+' <span class="sub">32 队 · 单场淘汰</span></h2><p class="tiny muted" style="margin:4px 0 0">32 支球队；单场淘汰、平局点球。赛程在联赛第 '+cup.weeks.join('、')+' 轮后插入。</p></div><span class="chip push '+(cup.done?'ok':'info')+'">'+status+'</span></div>'+
+   '<div class="spacer8"></div><div class="twocol"><div><h3>'+latest.name+' <span class="tiny muted">第 '+week+' 轮赛后</span></h3><div class="bracketgrid">'+ties+'</div></div><div><h3>我的晋级路</h3>'+(path?'<ul class="listplain small">'+path+'</ul>':'<p class="muted small">我队本项赛事没有留下晋级记录。</p>')+'</div></div></div>';
+}
+function renderCompetitions(){
+  var lids=Object.keys(state.leagueMembers||{}).map(Number).sort(function(a,b){return leagueOf(a).name.localeCompare(leagueOf(b).name,'zh-CN')});
+  var leaders=lids.map(function(lid){var ids=E.sortedLeagueTeamIds(state,lid); var top=ids[0]; var row=(E.leagueTableFor(state,lid)||{})[top]; var done=E.leagueWeekPlayed(state,lid); var nm=row&&row.p?teamOf(top).name:'—'; var pts=row&&row.p?row.pts:0; return '<button type="button" class="leadline'+(top===state.teamId?' me':'')+'" data-act="table-league" data-league="'+lid+'"><span class="leadlg">'+esc(leagueOf(lid).name)+'</span><b>'+esc(nm)+'</b><span class="tnum">'+pts+' 分</span><span class="tiny muted">'+done+' 轮</span></button>'}).join('');
+  return '<div class="pagehead"><div><h1>赛事</h1><p>'+lids.length+' 个联赛并行进行；国内杯与欧洲冠军杯穿插在联赛周中。点「积分榜」可切换任意联赛查看完整排名。</p></div><div class="headright"><span class="chip info">国内杯 + 欧洲冠军杯</span><span class="chip">升降级：英格兰四级、意/西/德/法两级</span></div></div>'+
+   cupBlock(state.cups&&state.cups.domestic)+'<div class="spacer8"></div>'+cupBlock(state.cups&&state.cups.europe)+
+   '<div class="spacer8"></div><div class="card"><h2>世界联赛领跑者 <span class="sub">全部 '+lids.length+' 个联赛每周同步推进</span></h2><div class="leaders">'+leaders+'</div><p class="tiny muted" style="margin-bottom:0">其他联赛不会生成逐球员事件；我队所在联赛有完整赛程、球员统计和出勤。赛季末 5 组联赛按排名升降级。</p></div>';
+}
+function renderClub(){
+  var b=state.board||{confidence:60,targetPos:6,message:''}; var conf=Math.round(b.confidence||0); var bill=E.wageBillM(state),wb=state.wageBudgetM||0;
+  var ids=(state.squads[state.teamId]||[]).slice().sort(function(a,b){var ca=state.contracts[a]||{},cb=state.contracts[b]||{};return (ca.years||9)-(cb.years||9)||(cb.wageM||0)-(ca.wageM||0)});
+  var contractRows=ids.map(function(id){var p=world.players[id],c=state.contracts[id]||{years:0,wageM:0};var soon=c.years<=1;return '<tr><th scope="row"><button class="playerlink" data-act="player-detail" data-pid="'+id+'">'+esc(p.name)+'</button><span class="pos '+p.pos+'" style="margin-left:5px">'+p.pos+'</span></th><td class="tnum">'+c.years+' 年'+(c.loan?' <span class="tiny blue">租借</span>':'')+'</td><td class="tnum">'+money(c.wageM)+'</td><td>'+(soon?'<span class="chip bad">即将到期</span>':'<span class="chip">稳定</span>')+'</td><td><button class="btn small" data-act="renew-dialog" data-pid="'+id+'">续约</button></td></tr>'}).join('');
+  var susp=Object.keys(state.suspensions||{}).map(Number).filter(function(id){return (state.suspensions[id]||0)>0&&(state.squads[state.teamId]||[]).includes(id)}).map(function(id){return '<div class="injrow"><span>'+esc(pname(id))+'</span><b>停 '+state.suspensions[id]+' 场</b></div>'}).join('')||'<div class="muted small">没有停赛球员。</div>';
+  var loans=(state.loans||[]).map(function(l){var inc=l.toTeam===state.teamId;return '<div class="injrow"><span>'+(inc?'租入 ← ':'外租 → ')+esc(pname(l.playerId))+' <span class="muted tiny">'+esc(teamOf(inc?l.fromTeam:l.toTeam).name)+'</span></span><b>'+money(l.feeM||0)+'</b></div>'}).join('')||'<div class="muted small">现在没有租借球员。</div>';
+  var yc=(state.youth&&state.youth.candidates)||[]; var youth=yc.map(function(id){var p=world.players[id]; var fee=Math.max(.2,(p.potential-E.effectiveOvr(p,state))*0.12+0.4); return '<div class="youthrow"><div><button class="playerlink" data-act="player-detail" data-pid="'+id+'">'+esc(p.name)+'</button> <span class="tiny muted">'+p.pos+' · '+E.effectiveAge(p,state)+'岁</span><div class="tiny muted">OVR '+E.effectiveOvr(p,state)+' / 潜力 '+p.potential+'</div></div><button class="btn small" data-act="youth-promote" data-pid="'+id+'">提拔 · €'+fee.toFixed(1)+'M</button></div>'}).join('')||'<p class="muted small">本季青训候选已全部提拔或结束。</p>';
+  return '<div class="pagehead"><div><h1>俱乐部</h1><p>董事会、工资、合同、租借、青训与停赛都在这里管理。俱乐部事务只影响本 app 的生涯存档。</p></div><div class="headright"><span class="chip '+(conf>=60?'ok':'bad')+'">董事会信心 '+conf+' / 100</span><span class="chip">目标：联赛前 '+(b.targetPos||6)+'</span></div></div>'+
+   '<div class="threecol"><div class="card"><h2>董事会</h2><p class="small">'+esc(b.message||'')+'</p><div class="progress"><i style="width:'+clampApp(conf)+'%"></i></div><p class="tiny muted" style="margin:6px 0 0">胜/负/平会改变信心；赛季末按名次与杯赛结算。低于 20 时董事会公开表达不满。</p></div>'+
+   '<div class="card"><h2>工资预算 <span class="sub">年薪</span></h2><div class="rowgap"><div class="kpi" style="flex:1"><div class="klabel">当前工资支出</div><div class="kval">'+money(bill)+'</div><div class="ksub">预算 '+money(wb)+(bill>wb?' · 超支 ':' · 空间 ')+money(Math.abs(wb-bill))+'</div></div></div><div class="progress" style="margin-top:6px"><i style="width:'+Math.min(100,Math.round(bill/Math.max(1,wb)*100))+'%"></i></div><p class="tiny muted" style="margin:6px 0 0">合同年薪只统计一线队工资；超支会压低董事会信心。租借店铺按 50% 年薪记账。</p></div>'+
+   '<div class="card"><h2>停赛名单 <span class="sub">本周禁赛</span></h2>'+susp+'<p class="tiny muted" style="margin-bottom:0">红牌停 1 场；赛季累计第 5 张黄牌后再停 1 场。停赛球员不能进入首发与快速模拟名单。</p></div></div>'+
+   '<div class="spacer8"></div><div class="twocol"><div class="card"><h2>合同 <span class="sub">'+ids.length+' 名一线队球员 · 到期未续约将自由身离队</span></h2><div class="tablewrap" style="max-height:58vh"><table><thead><tr><th>球员</th><th class="tnum">剩余</th><th class="tnum">年薪</th><th>状态</th><th></th></tr></thead><tbody>'+contractRows+'</tbody></table></div></div>'+
+   '<div class="stack"><div class="card"><h2>青训营 <span class="sub">免费球员池 · 每季更新</span></h2>'+youth+'<p class="tiny muted">提拔会支付签约金、占用转会预算，并签 3 年新秀合同。</p></div><div class="card"><h2>租借</h2>'+loans+'<p class="tiny muted">租期一季，下季滚动时自动返回。转会目标详情中可租入，球员详情中可外租。</p></div></div></div>';
+}
+function clampApp(x){return Math.max(0,Math.min(100,x))}
+function renderFixtures(){
+  var total=state.fixtures.length; var rd=fixtureRound>=0&&fixtureRound<total?fixtureRound:Math.min(state.week,total-1); var fxs=state.fixtures[rd]||[];
+  var options=''; for(var i=0;i<total;i++)options+='<option value="'+i+'"'+(i===rd?' selected':'')+'>第 '+(i+1)+' 轮</option>';
+  var rows=fxs.map(function(x){var played=x[2]>=0&&x[3]>=0;var me=(x[0]===state.teamId||x[1]===state.teamId);return '<li'+(me?' class="current"':'')+'><span class="fnum">'+(rd+1)+'轮</span><span class="fh">'+esc(teamOf(x[0]).name)+'</span><span class="fscore">'+(played?x[2]+' – '+x[3]:'—')+'</span><span class="fa">'+esc(teamOf(x[1]).name)+'</span></li>'}).join('');
+  var mine=''; state.fixtures.forEach(function(list,i){list.forEach(function(x){if(x[0]===state.teamId||x[1]===state.teamId){var home=x[0]===state.teamId,opp=home?x[1]:x[0],played=x[2]>=0&&x[3]>=0;var us=home?x[2]:x[3],them=home?x[3]:x[2];mine+='<li'+(i===state.week?' class="current"':'')+'><span class="fnum">第'+(i+1)+'轮</span><span class="'+(home?'fh':'fa')+'">'+esc(teamOf(state.teamId).name)+'</span><span class="fscore">'+(played?us+' – '+them:'—')+'</span><span class="'+(home?'fa':'fh')+'">'+esc(teamOf(opp).name)+'</span></li>'}})});
+  return '<div class="pagehead"><div><h1>赛程</h1><p>'+seasonLabel()+' 赛季 · '+leagueOf(state.leagueId).name+'。所有比赛都在本机模拟；其它场次是快速引擎，我队场次是带事件、跑动、换人与评分的详细引擎。</p></div><div class="headright"><span class="chip">已赛 '+state.week+' / '+total+' 轮</span><button class="btn small" data-act="advance">推进一周</button></div></div>'+
+   '<div class="twocol"><div class="card"><div class="rowgap" style="justify-content:space-between"><h2>本轮结果</h2><select id="fixtureRound" class="field" style="min-height:31px;width:auto" aria-label="选择轮次">'+options+'</select></div><ul class="fixturelist">'+(rows||'<li class="muted">无比赛</li>')+'</ul></div>'+
+   '<div class="card"><h2>我的赛程</h2><div class="tablewrap" style="max-height:60vh;background:transparent;border:0"><ul class="fixturelist">'+(mine||'<li class="muted">无</li>')+'</ul></div></div></div>';
+}
+var tableLeagueId=null;
+function renderTable(){
+  var lids=Object.keys(state.leagueMembers||{}).map(Number).sort(function(a,b){return leagueOf(a).name.localeCompare(leagueOf(b).name,'zh-CN')});
+  var lid=(tableLeagueId&&state.leagueMembers[tableLeagueId])?tableLeagueId:state.leagueId;
+  var tab=E.leagueTableFor(state,lid), ranked=E.sortedLeagueTeamIds(state,lid);
+  var opts=lids.map(function(x){return '<option value="'+x+'"'+(x===lid?' selected':'')+'>'+esc(leagueOf(x).name)+'</option>'}).join('');
+  var rows=ranked.map(function(id,i){var r=tab[id];var me=id===state.teamId;return '<div class="standrow'+(me?' me':'')+'"><span><span class="posbadge">'+(i+1)+'</span></span><span class="teamname">'+esc(teamOf(id).name)+(me?' <span class="chip">你</span>':'')+'</span><span class="p">'+r.p+'</span><span class="p">'+r.w+'</span><span class="p">'+r.d+'</span><span class="p">'+r.l+'</span><span class="p">'+r.gf+'</span><span class="p">'+r.ga+'</span><span class="pts">'+r.pts+'</span></div>'}).join('');
+  var wp=E.leagueWeekPlayed(state,lid); var isMine=lid===state.leagueId;
+  return '<div class="pagehead"><div><h1>积分榜 <span class="sub" style="font-weight:500;font-size:13px">'+lids.length+' 个联赛</span></h1><p>'+seasonLabel()+' · '+esc(leagueOf(lid).name)+'。'+(wp===0?'赛季尚未开打。':(isMine?'你的球队当前第 '+E.teamPosition(state,state.teamId)+' 位。':'该联赛已赛 '+wp+' 轮。'))+'</p></div><div class="headright"><span class="chip info">已赛 '+wp+' 轮</span><select id="leagueTableSelect" class="field" style="min-height:32px;max-width:330px" aria-label="选择联赛">'+opts+'</select></div></div>'+
+    '<div class="card"><div class="standrow head"><span>#</span><span>俱乐部</span><span class="p">赛</span><span class="p">胜</span><span class="p">平</span><span class="p">负</span><span class="p">进</span><span class="p">失</span><span class="pts">分</span></div>'+rows+'<div class="legend">排序：积分 → 净胜球 → 进球数。其它联赛由同一引擎每周快速模拟，积分同步更新。</div></div>';
+}
+function renderAbout(){
+  var rules=E.RULEBOOK.map(function(r){var active=E.currentRulebook(state).from===r.from;return '<div style="padding:6px 0;border-bottom:1px dashed #1f3d2f"><div class="rulename '+(active?'lime':'')+'">'+esc(r.title)+(active?' · 当前':'')+'</div><div class="rulenote">'+esc(r.note)+'</div></div>'}).join('');
+  var hist=(state.history||[]).slice(-8).reverse().map(function(h){return '<li>'+h.year+'/'+String((h.year+1)%100).padStart(2,'0')+' · 第 '+h.position+' 位 · 冠军 '+esc(teamOf(h.championId).name)+'</li>'}).join('')||'<li class="muted">还没有完成的赛季。</li>';
+  return '<div class="pagehead"><div><h1>资料 · 数据与规则</h1><p>这是完全离线的独立复刻，不是原 FIFA14 的 mod，也不写入原包的数据目录。</p></div></div>'+
+   '<div class="aboutgrid"><div class="card"><h2>数据来源</h2><p class="small">球员姓名、生日、位置、25 项细项、潜力、国籍码、俱乐部、联赛、死敌关系均从现有 FIFA14 两个数据库只读导出：<code>scout/main_fifa.db</code> 与 <code>scout/newdb_fifa.db</code>。转换时按原 <code>AttrBackend</code> / <code>PlayerIndex</code> 已验证的位偏移解析。</p><div class="valuebox"><div class="vrow"><span>球员</span><b>'+D.meta.players.toLocaleString('en-US')+'</b></div><div class="vrow"><span>俱乐部 / 联赛</span><b>'+D.meta.teams+' / '+D.meta.leagues+'</b></div><div class="vrow"><span>有俱乐部归属</span><b>'+D.meta.linked.toLocaleString('en-US')+'</b></div><div class="vrow"><span>父库 md5（main）</span><b class="hash">'+esc(D.meta.sourceMainMd5||'')+'</b></div><div class="vrow"><span>父库 md5（newdb）</span><b class="hash">'+esc(D.meta.sourceNewMd5||'')+'</b></div></div><p class="tiny muted">当前 OVR 是本项目透明的位置加权合成，不代表 EA 私有 overall 公式。原始 DB 与原始 FIFA14 存档未被本项目写入。</p></div>'+
+    '<div class="card"><h2>隔离与身份</h2><div class="valuebox"><div class="vrow"><span>本 app 包名</span><b>com.xidear.fifa14replica</b></div><div class="vrow"><span>原 FIFA14 包名</span><b>com.ea.game.fifa14_row</b></div><div class="vrow"><span>本 app 存档</span><b>WebView localStorage</b></div><div class="vrow"><span>父目录</span><b>/data/data/com.xidear.fifa14replica</b></div></div><p class="small muted">没有 INTERNET 权限；没有在线对战、充值、广告。原 FIFA14 的 db、save、shared_prefs 全部不共享；原版反编译证据保存在项目 fifa14/ 目录，仅供本地与 docs 说明。</p><p class="tiny muted">版本 0.2 · 2026-12-25 · Android WebView 86。</p></div></div>'+
+   '<div class="spacer8"></div><div class="twocol"><div class="card"><h2>按年份生效的规则</h2>'+rules+'</div><div class="card"><h2>历史赛季</h2><ul class="listplain">'+hist+'</ul><div class="divider"></div><h2>本版已知限制</h2><ul class="listplain"><li>3D 回放显示的是本场结算后的关键事件与推进位置，不逐帧复算战术；可操控的 3D 训练赛不计入联赛。</li><li>34 个联赛并行、国内杯/欧洲冠军杯与升降级已接入；杯赛使用简化的单场淘汰制，欧洲冠军杯按上季国内排名取 32 队。</li><li>合同、工资、租借、青训、董事会与停赛已实现；红牌固定停 1 场，累计 5 张黄牌停 1 场，细节比原版简化。</li><li>每季结束逐项更新 25 项属性并存为增量；原始能力保留在基础数据中，OVR 由本项目的透明位置权重模型合成。</li><li>2017 年后的手球/VAR/换人规则由引擎自动切换；真机跨季验证记录见 docs/TEST_LOG.md。</li></ul></div></div>'+
+   '<div class="spacer8"></div><div class="card"><div class="rowgap"><button class="btn" data-act="save-now">立即存档</button><button class="btn danger" data-act="reset-career">重置生涯</button><span class="tiny muted push">公开的只有技术资料与文档；源码和 APK 不开源。</span></div></div>';
+}
+
+
+function refreshKeepingFocus(id){var el=$(id);var pos=el&&el.selectionStart!=null?el.selectionStart:null;refresh(true);var n=$(id);if(n){n.focus();if(pos!=null){try{n.setSelectionRange(pos,pos)}catch(e){}}}}
+function replaceModal(fn){modalAfterClose=fn;$('modal').close()}
+
+function onClick(ev){
+  var closer=ev.target.closest&&ev.target.closest('[data-close-modal]'); if(closer){$('modal').close();return}
+  var el=ev.target.closest&&ev.target.closest('[data-act]'); if(!el)return;
+  var act=el.getAttribute('data-act'); var pid=el.getAttribute('data-pid')?Number(el.getAttribute('data-pid')):null;
+  try{
+    if(act==='tab'){switchTab(el.getAttribute('data-tab'))}
+    else if(act==='resume'){currentTab='overview';refresh(false);switchTab('overview')}
+    else if(act==='start-new'){startNewCareer()}
+    else if(act==='advance'){advanceGame()}
+    else if(act==='season-review'){showSeasonReview()}
+    else if(act==='match3d-play'){openMatch3DTraining()}
+    else if(act==='match3d-replay'){openMatch3DReplay()}
+    else if(act==='renew-dialog'){openRenewDialog(pid)}
+    else if(act==='loan-out'){var lr=E.loanOut(world,state,pid,Math.random); if(lr.ok){saveState(); refresh(true); if($('modal').open)replaceModal(function(){openPlayerDetail(pid)}); toast(lr.msg)}else toast(lr.msg,true)}
+    else if(act==='loan-in'){var li=E.loanIn(world,state,pid,Math.random); if(li.ok){saveState(); $('modal').close(); refresh(true); toast(li.msg)}else toast(li.msg,true)}
+    else if(act==='youth-promote'){var yr=E.promoteYouth(world,state,pid); if(yr.ok){saveState(); refresh(true); toast(yr.msg)}else toast(yr.msg,true)}
+    else if(act==='table-league'){tableLeagueId=Number(el.getAttribute('data-league')); switchTab('table')}
+    else if(act==='player-detail'){openPlayerDetail(pid)}
+    else if(act==='transfer-detail'){openTransferDetail(pid)}
+    else if(act==='number-rules'){openNumberRules()}
+    else if(act==='number-dialog'){if($('modal').open)replaceModal(function(){openNumberDialog(pid)});else openNumberDialog(pid)}
+    else if(act==='ask-dialog'){if($('modal').open)replaceModal(function(){openAskDialog(pid)});else openAskDialog(pid)}
+    else if(act==='toggle-list'){state.listed[pid]=!state.listed[pid];saveState();refresh(true);toast((state.listed[pid]?'已挂牌：':'已取消挂牌：')+pname(pid));if($('modal').open)replaceModal(function(){openPlayerDetail(pid)})}
+    else if(act==='formation'){state.formation=el.getAttribute('data-formation');saveState();refresh(true);toast('已切换阵型：'+state.formation)}
+    else if(act==='preset'){var pr=el.getAttribute('data-preset');var sets={high:{press:86,line:76,width:70,tempo:76},balanced:{press:62,line:55,width:58,tempo:58},low:{press:33,line:32,width:45,tempo:43}};var v=sets[pr];if(v){state.tactics.press=v.press;state.tactics.line=v.line;state.tactics.width=v.width;state.tactics.tempo=v.tempo;saveState();refresh(true);toast('已套用战术预设')}}
+    else if(act==='transfer-tab'){transferTab=el.getAttribute('data-ttab');refresh(false)}
+    else if(act==='reject-offer'){var oid=el.getAttribute('data-offer-id');var oo=(state.offers||[]).find(function(x){return x.id===oid});if(oo&&oo.status==='pending'){oo.status='rejected';saveState();refresh(true);toast('已拒绝 '+teamOf(oo.fromTeam).name+' 的报价')}}
+    else if(act==='send-scout'){var sel=$('scoutLeague');if(!sel)return;var lid=Number(sel.value);if(state.budgetM<1.5){toast('转会预算不足 €1.5M',true);return}if(E.assignScout(world,state,lid)){state.budgetM=Math.round((state.budgetM-1.5)*10)/10;saveState();refresh(true);toast('球探已派往 '+leagueOf(lid).name)}else toast('该联赛已有进行中的考察',true)}
+    else if(act==='training-level'){state.trainingIntensity=Number(el.getAttribute('data-level'));saveState();refresh(true);toast('训练强度：'+['轻量','标准','高强度'][state.trainingIntensity])}
+    else if(act==='upgrade-medical'){var c=upgradeCostMedical();if(state.medical>=20)return;if(state.budgetM<c){toast('预算不足，需要 '+money(c),true);return}state.medical++;state.budgetM=Math.round((state.budgetM-c)*10)/10;saveState();refresh(true);toast('队医已升级到 '+state.medical+' 级')}
+    else if(act==='upgrade-fitness'){var cf=upgradeCostFitness();if(state.fitnessCoach>=20)return;if(state.budgetM<cf){toast('预算不足，需要 '+money(cf),true);return}state.fitnessCoach++;state.budgetM=Math.round((state.budgetM-cf)*10)/10;saveState();refresh(true);toast('体能教练已升级到 '+state.fitnessCoach+' 级')}
+    else if(act==='save-now'){saveState();toast('已写入本 app 的本地存档')}
+    else if(act==='reset-career'){confirmBox('重置整个生涯？','会删除本 app 的本地生涯存档（不影响任何 FIFA14 文件）。之后可以选择新俱乐部开始。', '确认重置', function(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}state=null;currentTab='overview';showStart()})}
+  }catch(err){console.error('onClick failed',act,err);toast('操作失败：'+(err.message||err),true)}
+}
+
+function onSubmit(ev){
+  var form=ev.target;
+  if(form.id==='modalForm'){ev.preventDefault();try{if(modalCtx&&modalCtx.onSubmit){var ret=modalCtx.onSubmit(form);if(ret!==false)$('modal').close()}else $('modal').close()}catch(err){console.error('modal submit',err);toast('操作失败：'+(err.message||err),true)}return}
+  if(form.classList&&form.classList.contains('offerForm')){ev.preventDefault();var oid=form.getAttribute('data-offer-id');var inp=form.elements.ask;var ask=Number(inp.value);try{var r=E.respondToOffer(world,state,oid,ask,Math.random);saveState();refresh(true);toast(r.msg,!r.ok)}catch(err){console.error('offer submit',err);toast('要价提交失败：'+err.message,true)}return}
+}
+
+function onInput(ev){
+  var t=ev.target; if(t.id==='squadSearch'){squadQuery=t.value;refreshKeepingFocus('squadSearch')} else if(t.id==='transferSearch'){transferQuery=t.value;refreshKeepingFocus('transferSearch')} else if(t.getAttribute&&t.getAttribute('data-tactic')){var k=t.getAttribute('data-tactic');state.tactics[k]=Number(t.value);var out=$('out_'+k);if(out)out.textContent=t.value}
+}
+function onChange(ev){
+  var t=ev.target;
+  if(t.id==='startLeague'){startLeagueId=Number(t.value);var lg=leagueOf(startLeagueId);var a=lg.teamIds.slice().sort(function(x,y){return teamOf(y).rating-teamOf(x).rating});startTeamId=a[0]||0;showStart();var s=$('startLeague');if(s)s.focus();}
+  else if(t.id==='startTeam'){startTeamId=Number(t.value)}
+  else if(t.id==='squadPos'){squadPos=t.value;refresh(true)}
+  else if(t.id==='transferPos'){transferPos=t.value;refresh(true)}
+  else if(t.id==='transferSort'){transferSort=t.value;refresh(true)}
+  else if(t.id==='fixtureRound'){fixtureRound=Number(t.value);refresh(true)}
+  else if(t.id==='scoutLeague'){scoutLeagueId=Number(t.value)}
+  else if(t.id==='leagueTableSelect'){tableLeagueId=Number(t.value);refresh(true)}
+  else if(t.getAttribute&&t.getAttribute('data-tactic')){var k=t.getAttribute('data-tactic');state.tactics[k]=Number(t.value);saveState()}
+}
+
+window.__replicaBack=function(){try{if(window.Match3D&&window.Match3D.isOpen&&window.Match3D.isOpen()){window.Match3D.close();return true}if($('modal').open){$('modal').close();return true}if(state&&$('start').hidden){if(currentTab!=='overview'){switchTab('overview');return true}return false}}catch(e){}return false};
+init();
+})();

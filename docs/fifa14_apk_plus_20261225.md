@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.4.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.4.apk)；v0.3/v0.2/v0.1 已被 v0.4 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.5.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.5.apk)；v0.4 及更早被 v0.5 替代。
 
 ## 1. v0.2 改了什么
 
@@ -85,3 +85,15 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - **锁定自动恢复**：随后「换号」把 Amelia #1→#2，自动交换后 De Sciglio #1、Amelia #2。点「返回游戏」触发 onResume → log `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`，md5 b8470c4b…→4b6732ab…；名单 #2 De Sciglio、#3 Amelia。实测后「恢复备份」回 07dd、force-stop、清 number_rules，重开主菜单。
 - v0.4 截图：v04_number_window_status.png、v04_protect_dialog_lock_button.png、v04_lock_player_picker.png、v04_lock_number_dialog.png、v04_lock_enforce_roster.png、v04_window_closed_status.png、v04_window_closed_toast.png。
 - 目前号码系统已覆盖：永久留空、保留空号、锁定号码、锁定后突袭自动恢复、队友自动换号、按真实存档日期限时窗口。
+
+
+## 9. v0.5：FIFA14 窗口内「现代足球」中心（2026-12-26）
+
+- 交付 `fifa14-apk-plus/apk/fifa14-plus-v0.5.apk`：18,968,039 B，SHA-256 `167a5f3e3b4f7d2327bb47fa955277b5a78213c41fdb85475b578276675c281f`；安装后 base.apk sha256 相同；`aapt2 dump badging` launchable-activity 仍只有 Fifa14Activity。
+- `GameEntry` 右侧面板加第三格「现代足球」（bounds [1765,638][1913,701]）→ 新 `ModernActivity`（exported=false，同 task）→ WebView `file:///android_asset/modern/index.html`；顶部绿栏 title + 返回游戏，系统返回也 finish。
+- 复制已验收的 Replica v0.2 引擎及数据到 `fifa14-apk-plus/assets/modern/`（engine.js/app.js/style.css/index.html/match3d.js/vendor + replica_data.js 17.8MB）。build_apk.py 解码后复制 assets、manifest 加 ModernActivity、打包。总 APK 18.97MB。
+- 平板实测：主菜单三格；点现代足球，logcat `FifaModern: [REPLICA] ready 32564 631`；开始新生涯 Italy Serie A/Milan → 总览 2013/14 第1/38轮，预算 €41.6M，队医15/20、体能13/20、伤病0人、号码窗口开放。顶部 tabs：阵容/战术/转会/球探/训练医疗/赛程/积分榜/赛事/俱乐部/资料。
+- 平板点转会：15,997名可搜索球员、夏窗剩30天；点 Messi 的报价 → 基础身价(能力/年龄/潜力) €53.1M；赛季表现×1；购买球队关系×1；购买紧迫性×1；球员本人意愿×1；卖方心理总价 €53.1M；可填写报价/提交/租借一季。实测截图 83/84b。
+- 点「返回游戏」后 mResumedActivity=Fifa14Activity；07dd 存档 md5 未变；三格入口存在。重跑 Replica engine.test.js → PASS 53 checks；ui.smoke.test.js → UI SMOKE PASS。
+- 边界：这是一个同 APK 窗口内的**独立 modern 状态**（WebView localStorage），还不与原 FIFA14 生涯存档/预算合并；国家队/洲际杯/2026 64队世界杯等仍未确认/补齐。
+- 截图：v05_modern_start.png、v05_modern_dashboard.png、v05_modern_transfer_page.png、v05_modern_value_breakdown.png、v05_back_to_fifa_menu.png。

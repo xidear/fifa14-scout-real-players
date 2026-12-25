@@ -17,6 +17,8 @@ SRC = ROOT / "src" / "java"
 PERMISSION = '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>'
 ACTIVITY = '''        <activity android:label="FIFA14 改号" android:name="com.zcode.jersey.JerseyActivity" android:screenOrientation="sensorLandscape" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar">
         </activity>
+        <activity android:label="FIFA14 现代足球" android:name="com.zcode.jersey.ModernActivity" android:screenOrientation="sensorLandscape" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" android:theme="@android:style/Theme.Material.NoActionBar">
+        </activity>
 '''
 
 
@@ -57,7 +59,7 @@ def patch_smali(dec: Path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--base', default=str(ROOT / 'base' / 'fifa14_base.apk'))
-    ap.add_argument('--out', default=str(ROOT / 'apk' / 'fifa14-plus-v0.4.apk'))
+    ap.add_argument('--out', default=str(ROOT / 'apk' / 'fifa14-plus-v0.5.apk'))
     ap.add_argument('--apktool-jar', default=os.environ.get('APKTOOL_JAR'))
     ap.add_argument('--android-home', default=os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT'))
     ap.add_argument('--build-tools', default=os.environ.get('BUILD_TOOLS'))
@@ -83,6 +85,14 @@ def main():
         run(['java', '-jar', a.apktool_jar, 'd', '-f', '-o', str(dec), str(base)])
         patch_manifest(dec / 'AndroidManifest.xml')
         patch_smali(dec)
+        src_assets = ROOT / 'assets'
+        if src_assets.is_dir():
+            for f in src_assets.rglob('*'):
+                if f.is_file():
+                    dst = dec / 'assets' / f.relative_to(src_assets)
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(f, dst)
+            print('ASSETS modern', sum(1 for _ in (dec / 'assets' / 'modern').rglob('*') if _.is_file()))
         cls = td / 'classes'
         dex = td / 'dex'
         cls.mkdir(); dex.mkdir()

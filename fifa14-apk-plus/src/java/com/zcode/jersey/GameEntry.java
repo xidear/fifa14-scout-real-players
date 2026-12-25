@@ -66,6 +66,19 @@ public final class GameEntry {
                 plp.topMargin = dp(activity, 4);
                 panel.addView(protect, plp);
 
+                TextView modern = button(activity, "现代足球");
+                modern.setContentDescription("打开 FIFA14 现代足球中心");
+                modern.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        activity.startActivity(new Intent(activity, ModernActivity.class));
+                    }
+                });
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                mlp.topMargin = dp(activity, 4);
+                panel.addView(modern, mlp);
+
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.WRAP_CONTENT,
                         FrameLayout.LayoutParams.WRAP_CONTENT,

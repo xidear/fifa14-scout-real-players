@@ -1,19 +1,19 @@
-# FIFA14 内置改号版 APK（FIFA14 Plus，v0.4）
+# FIFA14 Plus：原版窗口内号码系统 + 现代足球中心（v0.5）
 
 改号功能做在 **FIFA14 游戏自己的窗口里**，没有第二个桌面图标、不是独立 App。`Fifa14Activity` 窗口右侧中部有一组两格控件：**「换号」** 打开号码名单；**「号码保护」** 弹出永久留空对话框。点「返回游戏」回到刚才的游戏画面。
 
-> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」。请用 v0.4。
+> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎。请用 v0.5。
 
 ## 成品
 
 | 文件 | 值 |
 |---|---|
-| APK | [`apk/fifa14-plus-v0.4.apk`](apk/fifa14-plus-v0.4.apk) |
-| 大小 / SHA-256 | 16,370,593 B / `fefeb4e9509e5fd32557c865745100b349621bcad1c1516089283cf331505aa1` |
+| APK | [`apk/fifa14-plus-v0.5.apk`](apk/fifa14-plus-v0.5.apk) |
+| 大小 / SHA-256 | 18,968,039 B / `167a5f3e3b4f7d2327bb47fa955277b5a78213c41fdb85475b578276675c281f` |
 | 原始基座 | [`base/fifa14_base.apk`](base/fifa14_base.apk)，16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636` |
 | 包名 / 版本 | `com.ea.game.fifa14_row` / 1.3.6（versionCode 136，未改；OBB 仍是 `main.136…obb`） |
-| 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity` 设 `exported=false`、无 intent-filter |
-| 改动 | manifest 加 READ + `JerseyActivity`；`Fifa14Activity.onResume` 两行 smali 调 `GameEntry.install(Activity)`；APK 多 `classes2.dex`（约 75 KB） |
+| 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity`、`ModernActivity` 均 `exported=false`、无 intent-filter |
+| 改动 | manifest 加 READ + `JerseyActivity` + `ModernActivity`；`Fifa14Activity.onResume` 两行 smali 调 `GameEntry.install(Activity)`；APK 多 `classes2.dex` 与 `assets/modern/`（约 18 MB，含 Replica 引擎/数据） |
 | 签名证书 | 沿用改号 App 的 `CN=FIFA14 Jersey`，SHA-256 `04:62:67:E8:34:C6:96:01:02:02:9D:A1:9B:F3:02:C3:77:C2:54:16:10:F2:B6:66:6F:04:06:BD:C0:62:8B:79` |
 
 ## v0.3：号码永久保护（已实测）
@@ -33,6 +33,16 @@
 - **锁定号码**：在「号码保护」弹窗底部新增「锁定号码…」。点它 → 列出本队球员（`#号码  姓名 (pid)`）→ 选人 → 确认 1–99 号 → 把 `号码=球员ID` 写进同一条 `number_rules` 并立即 `NumberRules.apply`。实测选 Mattia De Sciglio（#2，pid 206058）输入 2 保存，保存 `47||2=206058`，提示「规则已满足」。
 - **锁定的自动恢复**：规则存好后在「换号」把 Marco Amelia #1→#2，和 De Sciglio 交换（De Sciglio #1、Amelia #2）。点「返回游戏」后无操作，日志自动 `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`；名单回到 #2 De Sciglio、#3 Amelia。
 - 截图：`screenshots/v04_number_window_status.png`、`v04_protect_dialog_lock_button.png`、`v04_lock_player_picker.png`、`v04_lock_number_dialog.png`、`v04_lock_enforce_roster.png`、`v04_window_closed_status.png`、`v04_window_closed_toast.png`。
+
+## v0.5：现代足球中心（已实测）
+
+- 右侧第三格 **「现代足球」**（bounds `[1765,638][1913,701]`，1920×1200）→ `com.zcode.jersey.ModernActivity`（非 launcher、exported=false）。顶部绿色 bar 有 **「返回游戏」**，系统返回键也回 Fifa14Activity；同 task、同进程。
+- 该窗口用本地 WebView 载入 `assets/modern/index.html`（来自已验证的 FIFA14 Replica v0.2 引擎；32,564 名球员、631 队、36 联赛，完全离线）。实测 logcat：`FifaModern: [REPLICA] ready 32564 631`。
+- 平板实测：开始新生涯 → Italy Serie A / Milan → 进入「总览」：2013/14、第 1/38 轮、转会预算 €41.6M、队医/体能教练、赛程、伤病室、号码窗口 开放中。顶部页签有 阵容、战术、转会、球探、训练医疗、赛程、积分榜、赛事、俱乐部、资料。
+- 实测「转会」页：共 15,997 名可搜索球员、夏季转会窗剩 30 天。点 Lionel Messi 的「报价」→ 弹窗显示 **基础身价（能力/年龄/潜力）€53.1M；赛季表现 ×1；购买球队关系 ×1；购买紧迫性 ×1；球员本人意愿 ×1；卖方心理总价 €53.1M**；可输入报价（预算 €41.6M）、提交报价，或先租借一季。页面文字明确 身价 = 基础身价 × 赛季表现 × 买方关系 × 买方紧迫性 × 球员离队意愿。
+- 返回后 `mResumedActivity=Fifa14.Fifa14Activity`，原存档 md5 仍是 `07dd…`，换号/号码保护/现代足球三格都在。现代模式是同一 APK 里的独立经理状态（WebView localStorage），**还没有把它的状态与原 FIFA14 生涯存档/预算合并**。
+- 已重跑随包引擎的测试：`node tests/engine.test.js` → `PASS 53 checks`；`node tests/ui.smoke.test.js` → `UI SMOKE PASS`。
+- 截图：`screenshots/v05_modern_start.png`、`v05_modern_dashboard.png`、`v05_modern_transfer_page.png`、`v05_modern_value_breakdown.png`、`v05_back_to_fifa_menu.png`。
 
 ## 入口 / 使用
 
@@ -68,7 +78,7 @@ invoke-static {p0}, Lcom/zcode/jersey/GameEntry;->install(Landroid/app/Activity;
 
 ## 重新构建
 
-`src/java` 里 9 个 Java 文件：旧 `jersey-app` 的 7 个依赖类（不改）+ `JerseyActivity.java`（编辑器）+ `GameEntry.java`（游戏内两个入口、永久保护弹窗、onResume 自动执行）。`build_apk.py` 从 `base/fifa14_base.apk` 完整重建：apktool 解码 → 修改 manifest → 给 `Fifa14Activity.onResume` 插入 smali hook → javac+d8 → apktool 打包 → 加入 `classes2.dex` → zipalign → apksigner。
+`src/java` 的 Java 源文件含旧依赖类、JerseyActivity、GameEntry、NumberWindow、ModernActivity。`build_apk.py` 从 `base/fifa14_base.apk` 完整重建：apktool 解码 → 修改 manifest → 给 `Fifa14Activity.onResume` 插入 smali hook → 复制 `assets/modern/` → javac+d8 → apktool 打包 → 加入 `classes2.dex` → zipalign → apksigner。
 
 ```bash
 cd fifa14-apk-plus
@@ -77,14 +87,14 @@ ANDROID_HOME=/path/to/android-sdk \
 FIFA14_PLUS_KEYSTORE=/path/to/release.keystore \
 FIFA14_PLUS_KS_PASS=file:/path/to/password.txt \
 FIFA14_PLUS_KEY_ALIAS=jersey \
-python3 build_apk.py --out apk/fifa14-plus-v0.4.apk
+python3 build_apk.py --out apk/fifa14-plus-v0.5.apk
 ```
 
-脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.4 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
+脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.5 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
 
 完整实测记录见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。
 
-## 验证摘要（v0.4）
+## 验证摘要（v0.5）
 
 - `apksigner verify`：v1/v2/v3 全过；1 个 signer，`CN=FIFA14 Jersey`。平板安装的 APK sha256 与成品相同（`e176fbed…`）。
 - 平板 Android 10（`89e96829`）：v0.2→v0.3 same-signature `install -r` 成功，`aapt2 dump badging` 只列出 `Fifa14Activity` 一个 launchable。
@@ -93,11 +103,12 @@ python3 build_apk.py --out apk/fifa14-plus-v0.4.apk
 - 测试完毕：点「恢复备份」回 `07dd4e84…`，清空测试 `number_rules`，回主菜单；两库仍 `597f52d0…`/`7a145b18…`。截图：`screenshots/v03_mainmenu_panel.png`、`v03_protect_dialog.png`、`v03_team_picker.png`、`v03_ingame_de_sciglio_3.png`、`v03_multi_protect_result.png`、`v03_auto_enforce_roster.png`。
 
 - v0.4：install -r 保留数据；编辑器状态显示夏窗开放（至 2013-09-15）；临时改存档日期为 2013-10-01 并 CRC 校验后刷新变「已关闭」，点改只 toast。锁定号码选人→输入 2 保存 `47||2=206058`；换号 Amelia→#2 后回游戏，onResume 自动「锁定 #2 → De Sciglio（原 #1）」并把 Amelia 移到 #3；恢复 07dd 后清空规则。安装的 APK sha256 = 成品。
+- v0.5：`install -r` 后主菜单出现第三格「现代足球」；点开 log `[REPLICA] ready 32564 631`；Milan 开生涯到 1/38 轮，转会页 Messi 五因子 €53.1M 弹窗；返回 Fifa14Activity 后存档 07dd 未变；launchable 仍只有 Fifa14Activity。
 
-## 尚未包含
+## 尚未包含 / 下一步
 
-- 这次实际交付的是用户例子的第一批：游戏内「换号」+「号码永久保护」（选队、多个号、强制改号、自动再执行）。
-- 其余目标（五因子动态身价、报价议价、赛季末全量 OVR、手球/VAR/换人、阵型战术、伤病、球探、死敌、国家队、青训转会、训练、传球/射门歧义拆分等）尚未实现。
+- v0.5 的「现代足球中心」是一个**独立现代经理状态**，尚未和原 FIFA14 的原生存档/预算/比赛跨年合并。原版生涯仍照常进行。
+- 尚需核实/补齐的目标：国家队与欧洲杯/美洲杯/亚洲杯/世界杯（2026 64 队）等现代引擎可能没有的模块，以及与原生生涯的合并。**不要把它当作全目标已验收。**
 
 ## 测试时对平板做的设备侧改动
 
