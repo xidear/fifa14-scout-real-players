@@ -1,15 +1,15 @@
-# FIFA14 Plus：原版窗口内号码系统 + 现代足球中心（v0.8）
+# FIFA14 Plus：原版窗口内号码系统 + 现代足球中心（v0.9）
 
 改号功能做在 **FIFA14 游戏自己的窗口里**，没有第二个桌面图标、不是独立 App。`Fifa14Activity` 窗口右侧中部有一组两格控件：**「换号」** 打开号码名单；**「号码保护」** 弹出永久留空对话框。点「返回游戏」回到刚才的游戏画面。
 
-> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎；v0.6 又把它里的死敌转会改成可配置的「永不交易 / 自定义溢价 xx%」；v0.7 再增加国家队模式、欧洲杯/美洲杯/亚洲杯与 64 队世界杯；v0.8 加入其他俱乐部之间的频繁转会与全俱乐部青训。请用 v0.8。
+> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎；v0.6 又把它里的死敌转会改成可配置的「永不交易 / 自定义溢价 xx%」；v0.7 再增加国家队模式、欧洲杯/美洲杯/亚洲杯与 64 队世界杯；v0.8 加入其他俱乐部之间的频繁转会与全俱乐部青训；v0.9 加入每周训练专项、按训练质量/年龄/伤病调整成长曲线，并把 3D 训练赛上滑射门与左右/下滑传球拆开。请用 v0.9。
 
 ## 成品
 
 | 文件 | 值 |
 |---|---|
-| APK | [`apk/fifa14-plus-v0.8.apk`](apk/fifa14-plus-v0.8.apk) |
-| 大小 / SHA-256 | 18,976,301 B / `63b7a46c9980a68d85991f806bad81187f8a79fcac0a21757b98d93aab9cb694` |
+| APK | [`apk/fifa14-plus-v0.9.apk`](apk/fifa14-plus-v0.9.apk) |
+| 大小 / SHA-256 | 18,976,301 B / `2884a2c89f215f930585ad6567382eca4585b2e90bbdb1d99b566bab5e7e5272` |
 | 原始基座 | [`base/fifa14_base.apk`](base/fifa14_base.apk)，16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636` |
 | 包名 / 版本 | `com.ea.game.fifa14_row` / 1.3.6（versionCode 136，未改；OBB 仍是 `main.136…obb`） |
 | 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity`、`ModernActivity` 均 `exported=false`、无 intent-filter |
@@ -34,6 +34,16 @@
 - **锁定的自动恢复**：规则存好后在「换号」把 Marco Amelia #1→#2，和 De Sciglio 交换（De Sciglio #1、Amelia #2）。点「返回游戏」后无操作，日志自动 `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`；名单回到 #2 De Sciglio、#3 Amelia。
 - 截图：`screenshots/v04_number_window_status.png`、`v04_protect_dialog_lock_button.png`、`v04_lock_player_picker.png`、`v04_lock_number_dialog.png`、`v04_lock_enforce_roster.png`、`v04_window_closed_status.png`、`v04_window_closed_toast.png`。
 
+## v0.9：每周训练专项 + 训练质量/年龄/伤病成长 + 3D 手势拆分（已实测）
+
+- 训练医疗页新增 **每周训练专项**：均衡、跑位、配合、套边、无球跑位、阵型保持、主动逼抢、主动收缩。选中后 `state.trainingDrill` 保存；每次 `advanceWeek` 给当前专项累计 1 周（`state.trainingWeeks`，切换专项不会丢掉已累计周数）。
+- 季末 `finishSeason` 把专项周数转成定向属性成长（跑位→跑位/加速/反应；配合→短传/控球/沉着；套边→传中/冲刺/体能；无球→跑位/战术意识/加速；阵型→战术意识/盯人/沉着；逼抢→侵略性/体能/抢断；收缩→战术意识/盯人/跑位）。成长量 = 专项周数 × 0.045 × 训练质量 × 年龄系数 × 伤病出勤系数；训练质量 = 强度(0.82/1.00/1.16) × 体能教练系数；并记录到 `seasonEnd.training` 后清零。
+- 年龄曲线加大：≤18 的 +2.85 / 19–20 的 +2.4 / 21–22 的 +1.9 / 23–24 的 +1.1 / 25–26 的 +0.45 / 27–28 的 +0.05 / 29–30 的 −0.5 / 31–32 的 −1.3 / 33–34 的 −2.1 / 35–36 的 −3.0 / ≥37 的 −3.8 OVR/季，另外再叠加表现；测试 seed 下五个年龄段平均 +3.19 / +2.06 / +0.27 / −0.82 / −2.58，年轻组−老年组差 5.77 分。伤病周数现在对所有球员都扣减成长（即使 0 出场）。
+- 3D 训练赛新增 **专用手势区**（位于摇杆和射门/传球按钮之间，不抢占原有拖动旋转视角）：上滑=射门；左右或下滑=传球；24px 以下短促滑动不触发，避免误触。方向由主轴决定（竖向向上与横向/向下各走不同分支），不再是原来同一滑动既可能传球又可能射门。按钮与键盘仍保留。
+- 测试：`tests/training_gestures.test.js` → `PASS training + swipe classifier 38 checks`；`tests/training_ui.test.js` → `UI training programmes + swipe pad smoke PASS`（真实页面选配合→推进一周→本季累计 1 周；打开 3D→指针事件→上滑射门/左右滑传球）。原 53/10/33/20 引擎与 3 个旧 UI smoke 全部 PASS。
+- 平板实测（89e96829，v0.9，final APK sha256 `2884a2c8…`）：旧 v0.8 档迁移成功；训练医疗显示全部八个选项，点「配合」出现选中绿色边框和“本周训练专项：配合”提示，推进一周后显示「本季已累计 1 周」「配合 · 1 周」。打开 3D 训练赛：点「重新开球」后向上滑 → 「射门！Stephan El Shaarawy」且顶部射门计数 0–0→1–0；再重新开球向右滑 → 「传球给 Mario Balotelli」，射门计数仍 0–0。点 3D「关闭」→ 返回游戏 → Fifa14Activity，原存档 md5 07dd 未变。
+- 截图：`screenshots/v09_training_medical.png`、`v09_training_choices.png`、`v09_training_linkup_selected.png`、`v09_training_week1_proof.png`、`v09_3d_swipepad.png`、`v09_upswipe_shot.png`、`v09_sideswipe_pass.png`。
+
 ## v0.8：AI 球队之间频繁转会 + 全俱乐部青训（已实测）
 
 - 现代引擎在每个转会窗周次 `advanceWeek` 后自动运行 `runAiTransferWindow`：全部 583 家非玩家俱乐部各自有赛季转会预算（`state.aiBudgets`，按球队预算初始化，季前重置），买方出价从自身预算扣减，不花玩家 €41.6M。每季测试 seed 产生 **239 笔 AI-to-AI 转会**，触达全部 34 联赛；最小阵容 19 人、买方最多 29 人；卖人/买人、`state.playerTeam`、`state.squads`、`state.transfers` 同步；死敌规则也约束 AI-AI。
@@ -49,7 +59,7 @@
 - **选人建队**：候选池显示该国籍 OVR 最高的 60 人，可搜姓名找任何人。点「＋ 入选」加入、点「已入选」移出；上限 23、下限 11；「按总评自动选 23 人」一键恢复。国家队综合 = 名单中能力最高 11 人的平均 OVR（使用当季 effectiveOvr），换人即时改变战力。
 - **杯赛**：欧洲杯（UEFA，16 队）、美洲杯（美洲/中北美，16 队）、亚洲杯（AFC，16 队）、**2026 世界杯（全球 64 队）**。当前国家队不属于某杯赛大洲时按钮会提示改选；若排名在前 N 之外但合资格，会自动把该国家队纳入该杯赛名单。开赛后按名单与 `Engine.poisson` 实力差模拟进球，淘汰赛平局按实力点球；「模拟本轮」逐轮推进，直到 `冠军`；全轮比分保留，可在国家间切换后另开杯赛。
 - 新测试：`tests/national_teams.test.js` → `PASS national teams 33 checks`（T66 映射、23 人选择会改变实力、10 人限制、四杯入资格、16 强欧洲/亚洲杯冠军、64 队 6 轮世界杯冠军、JSON 存档）；`tests/nationals_ui.test.js` → `UI national-team smoke PASS`（12 个 tab 都能渲染；一键移出/加回 23↔22；点击 6 轮完成 64 队世界杯；切换 Japan）。原 53 项引擎 + 10 项死敌测试继续 PASS。
-- 平板实测（89e96829，v0.7，`--out apk/fifa14-plus-v0.8.apk`）：默认 Italy / 世界第 4 / 117 / 大名单 23-23；开 2026 世界杯 → 64 强赛 32 场 → 逐轮 → 冠军 Italy；改选 Japan（世界 38，77.64）→ 亚洲杯启用；点 Shinji Kagawa「已入选」→ 大名单 22/23 + `已移出大名单`，再点「＋ 入选」回到 23/23；开亚洲杯 16 强，逐轮到决赛，Korea Republic 0:3 胜 Indonesia 夺冠。点「返回游戏」后回归 Fifa14Activity，原存档 md5 `07dd4e84…` 未变。
+- 平板实测（89e96829，v0.7，`--out apk/fifa14-plus-v0.7.apk`）：默认 Italy / 世界第 4 / 117 / 大名单 23-23；开 2026 世界杯 → 64 强赛 32 场 → 逐轮 → 冠军 Italy；改选 Japan（世界 38，77.64）→ 亚洲杯启用；点 Shinji Kagawa「已入选」→ 大名单 22/23 + `已移出大名单`，再点「＋ 入选」回到 23/23；开亚洲杯 16 强，逐轮到决赛，Korea Republic 0:3 胜 Indonesia 夺冠。点「返回游戏」后回归 Fifa14Activity，原存档 md5 `07dd4e84…` 未变。
 - 截图：`screenshots/v07_national_tab.png`、`v07_national_cups.png`、`v07_wc64_started.png`、`v07_wc64_round1.png`、`v07_wc64_champion.png`、`v07_nation_spinner_japan.png`、`v07_japan_selected.png`、`v07_japan_squad22.png`、`v07_asian_cup_started.png`、`v07_asian_cup_champion.png`。
 
 ## v0.6：可配置死敌转会规则（已实测）
@@ -113,14 +123,14 @@ ANDROID_HOME=/path/to/android-sdk \
 FIFA14_PLUS_KEYSTORE=/path/to/release.keystore \
 FIFA14_PLUS_KS_PASS=file:/path/to/password.txt \
 FIFA14_PLUS_KEY_ALIAS=jersey \
-python3 build_apk.py --out apk/fifa14-plus-v0.8.apk
+python3 build_apk.py --out apk/fifa14-plus-v0.9.apk
 ```
 
-脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.8 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
+脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.9 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
 
 完整实测记录见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。
 
-## 验证摘要（v0.8）
+## 验证摘要（v0.9）
 
 - `apksigner verify`：v1/v2/v3 全过；1 个 signer，`CN=FIFA14 Jersey`。平板安装的 APK sha256 与成品相同（`e176fbed…`）。
 - 平板 Android 10（`89e96829`）：v0.2→v0.3 same-signature `install -r` 成功，`aapt2 dump badging` 只列出 `Fifa14Activity` 一个 launchable。
@@ -131,6 +141,7 @@ python3 build_apk.py --out apk/fifa14-plus-v0.8.apk
 - v0.4：install -r 保留数据；编辑器状态显示夏窗开放（至 2013-09-15）；临时改存档日期为 2013-10-01 并 CRC 校验后刷新变「已关闭」，点改只 toast。锁定号码选人→输入 2 保存 `47||2=206058`；换号 Amelia→#2 后回游戏，onResume 自动「锁定 #2 → De Sciglio（原 #1）」并把 Amelia 移到 #3；恢复 07dd 后清空规则。安装的 APK sha256 = 成品。
 - v0.5：`install -r` 后主菜单出现第三格「现代足球」；点开 log `[REPLICA] ready 32564 631`；Milan 开生涯到 1/38 轮，转会页 Messi 五因子 €53.1M 弹窗；返回 Fifa14Activity 后存档 07dd 未变；launchable 仍只有 Fifa14Activity。
 
+- v0.9：平板选择配合→推进一周→本季累计 1 周；3D 上手滑→射门 1–0，横滑→传球给 Balotelli；原档 07dd 未变。
 - v0.8：平板 1/38→2/38 轮后，转会页显示其他俱乐部转会动态 52 笔；展开见 Liam Marrs Sunderland→Napoli €7.4M，搜 Liam Marrs 俱乐部确实 Napoli；原档 07dd 未变。
 - v0.7：国家队 Italy 开 64 队世界杯并六轮夺冠；切 Japan 后 23 人名单移出 Kagawa→22、加回→23；开 16 队亚洲杯到冠军。详见 v0.7 段与 v07_*.png。
 - v0.6：平板打开 死敌规则 → 对 Milan↔Inter 选 永不交易 保存，重开列表显示；Samir Handanovič 五因子显示「死敌规则：Inter ↔ Milan 永不交易」，提交 €25.8M 报价被 toast 拒绝、预算不变。再改为 必须溢价 25% 保存，五因子关系 ×1.3/正式要价 €33.5M（原 €25.8M）；改回后仍可编辑；原 53 项+新 10 项测试通过。返回 FIFA14 后原存档 07dd 未变。
@@ -138,7 +149,7 @@ python3 build_apk.py --out apk/fifa14-plus-v0.8.apk
 ## 尚未包含 / 下一步
 
 - v0.5 的「现代足球中心」是一个**独立现代经理状态**，尚未和原 FIFA14 的原生存档/预算/比赛跨年合并。原版生涯仍照常进行。
-- 国家队、欧洲杯/美洲杯/亚洲杯与 2026 64 队世界杯已在 v0.7 实现；AI 球队之间频繁转会、全俱乐部青训已在 v0.8 实现。尚需补齐：现代化状态与原 FIFA14 生涯存档/预算/赛季的合并，以及部分玩法专项复测。**不要把它当作全目标已验收。**
+- 国家队、欧洲杯/美洲杯/亚洲杯与 2026 64 队世界杯已在 v0.7 实现；AI 球队之间频繁转会、全俱乐部青训已在 v0.8 实现。v0.9 补齐训练专项与 3D 滑射拆分。尚需补齐：现代化状态与原 FIFA14 生涯存档/预算/赛季的合并，以及部分玩法最终复测。**不要把它当作全目标已验收。**
 
 ## 测试时对平板做的设备侧改动
 

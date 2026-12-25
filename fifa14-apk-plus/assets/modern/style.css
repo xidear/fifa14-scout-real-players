@@ -162,3 +162,9 @@ dialog{border:1px solid var(--line2);border-radius:14px;background:#10261d;color
 .m3d-dialog[data-mode='training'] #match3dRestart{display:inline-flex}
 .m3d-dialog[data-mode='replay'] #match3dPlayPause{display:inline-flex}
 @media (max-width:800px){.leaders{grid-template-columns:1fr}.m3d-score{font-size:19px}.m3d-heading h2{font-size:14px}.m3d-eyebrow{display:none}.m3d-top{gap:8px;padding:6px 10px}.m3d-hint{display:none}.m3d-joy{width:124px;height:124px;left:8px;bottom:8px}.m3d-action{right:8px;bottom:12px}.m3d-bottom{padding:5px 8px 7px}}
+
+.m3d-swipepad{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:270px;min-height:62px;padding:8px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px dashed rgba(168,237,85,.55);border-radius:14px;background:rgba(8,26,18,.72);color:#e7f6ee;font-size:12px;line-height:1.25;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;z-index:5}
+.m3d-swipepad b{font-size:15px;color:#a8ed55;letter-spacing:.04em}
+.m3d-swipepad.active{background:#a8ed55;color:#0b1f11;border-color:#a8ed55}.m3d-swipepad.active b{color:#0b1f11}
+.m3d-dialog[data-mode='replay'] .m3d-swipepad{display:none}
+@media (max-width:800px){.m3d-swipepad{width:190px;font-size:10px;padding:5px 7px;bottom:8px}.m3d-swipepad b{font-size:12px}}

@@ -7,6 +7,7 @@ var SEG_MIN = 6, SEG_COUNT = 15;
 
 function $(id){ return document.getElementById(id); }
 function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+function classifySwipe(dx,dy){ var x=Math.abs(Number(dx)||0),y=Math.abs(Number(dy)||0); if(Math.max(x,y)<24)return 'none'; if(x>y)return 'pass'; return (Number(dy)||0)<0?'shoot':'pass'; }
 function lerp(a,b,t){ return a+(b-a)*t; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function fmtClock(m){ m=clamp(Number(m)||0,0,90); var mm=Math.floor(m),ss=Math.floor((m-mm)*60); return (mm<10?'0':'')+mm+':'+(ss<10?'0':'')+ss; }
@@ -88,6 +89,12 @@ function initShell(){
   DIALOG.querySelectorAll('[data-m3d-action]').forEach(function(b){
     b.addEventListener('click',function(){ if(active&&active.action)active.action(b.getAttribute('data-m3d-action')); });
   });
+  var swipe=$('match3dSwipe'); if(swipe){
+    var sw=null;
+    swipe.addEventListener('pointerdown',function(e){ if(!active||!active.training||active.paused)return; e.preventDefault(); sw={id:e.pointerId,x:e.clientX,y:e.clientY}; try{swipe.setPointerCapture(e.pointerId)}catch(x){} swipe.classList.add('active'); });
+    swipe.addEventListener('pointerup',function(e){ if(!sw||e.pointerId!==sw.id)return; var dx=e.clientX-sw.x,dy=e.clientY-sw.y; sw=null; swipe.classList.remove('active'); if(active&&active.training&&active.action){ var sa=classifySwipe(dx,dy); if(sa==='shoot'||sa==='pass')active.action(sa); } });
+    swipe.addEventListener('pointercancel',function(e){ if(sw&&e.pointerId===sw.id){sw=null;swipe.classList.remove('active');} });
+  }
   window.addEventListener('keydown',onKeyDown);
   window.addEventListener('keyup',onKeyUp);
 }
@@ -137,7 +144,7 @@ function open(opts){
   DIALOG.dataset.mode=kind;
   $('match3dTitle').textContent=kind==='training'?'3D 训练赛':'3D 比赛回放';
   $('match3dEvent').textContent=kind==='training'?'用方向键/方向盘移动，射门、传球和抢断。训练赛不计入生涯。':'正在回放已结算的比赛：比分与事件来自本场模拟结果。';
-  $('match3dHint').textContent=kind==='training'?'方向键/WASD 移动 · 空格射门/抢断 · K 传球/切换 · 拖动旋转视角':'拖动旋转视角 · 滚轮/双指缩放 · 底部滑块可回看';
+  $('match3dHint').textContent=kind==='training'?'方向键/WASD 移动 · 空格射门/抢断 · K 传球/切换 · 手势区上滑射门、左右/下滑传球':'拖动旋转视角 · 滚轮/双指缩放 · 底部滑块可回看';
   $('match3dFallback').hidden=true; $('match3dFallback').textContent=''; $('match3dCanvas').style.visibility='';
   $('match3dJoy').hidden=false; $('match3dAction').hidden=false; $('match3dTime').value=0;
   $('match3dPlayPause').textContent='暂停'; $('match3dRestart').textContent=kind==='training'?'重新开球':'重播';
@@ -311,7 +318,7 @@ function giveKickoff(ctx,side){
 function startTraining(ctx){
   ctx.train={score:[0,0],shots:[0,0],owner:null,active:null,flight:null,kickoffTimer:0,kickoffTeam:null,cooldown:0,aiShotTimer:1.4,tackleTimer:0,aiTackleTimer:0};
   giveKickoff(ctx,'home'); renderScoreBlock(ctx); syncPauseButton(ctx);
-  setEvent('训练赛开始：用方向键/方向盘带球，空格射门，K 传球。');
+  setEvent('训练赛开始：用方向键或方向盘带球；空格或“上滑”射门，K 或“左右/下滑”传球。');
 }
 function stealBall(ctx,p,msg){
   var T=ctx.train; if(!p)return;
@@ -556,6 +563,7 @@ window.Match3D={
   close:close,
   isOpen:isOpen,
   get active(){ return active; },
+  classifySwipe:classifySwipe,
   getThree:function(){ return typeof THREE!=='undefined'; }
 };
 })();

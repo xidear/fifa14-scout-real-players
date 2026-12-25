@@ -1,0 +1,44 @@
+ok 1 balanced + seven training programmes [8 === 8]
+ok 2 training programme runs exists with label/description/3 attributes
+ok 3 training programme linkup exists with label/description/3 attributes
+ok 4 training programme overlap exists with label/description/3 attributes
+ok 5 training programme offball exists with label/description/3 attributes
+ok 6 training programme shape exists with label/description/3 attributes
+ok 7 training programme press exists with label/description/3 attributes
+ok 8 training programme drop exists with label/description/3 attributes
+ok 9 training programmes target their own football attributes (跑位/套边/逼抢/收缩)
+ok 10 training quality increases with intensity: 0.83 < 1.02 < 1.18
+ok 11 fitness coach quality raises training quality: 1.11 < 1.28
+ok 12 training gains fall with age
+ok 13 new career starts with balanced training [balanced === balanced]
+ok 14 new career has no training weeks yet [0 === 0]
+ok 15 advanceWeek credits the selected 配合 programme once [1 === 1]
+ok 16 unknown programme adds nothing [1 === 1]
+ok 17 switching programme starts a separate weekly count [1 === 1]
+ok 18 earlier programme weeks are retained [1 === 1]
+ok 19 focused 配合 training raises its targeted attributes; higher quality grows more: base 20.68 low 20.92 standard 21.01 high 21.10
+ok 20 targeted attribute delta matches the declared training formula (0.33 vs 0.33)
+ok 21 season review records 10 focused-training weeks [10 === 10]
+ok 22 season review records training quality 1.02
+ok 23 training weeks reset after being converted into growth [0 === 0]
+  age 29-32 -0.82 OVR/season
+  age 33+ -2.58 OVR/season
+  age 25-28 0.27 OVR/season
+  age 21-24 2.06 OVR/season
+  age <=20 3.19 OVR/season
+ok 24 age curve dominates growth: monotonic average OVR change by age band
+ok 25 young-vs-old season gap widened: 5.77
+ok 26 focused training does not give attributes to non-user squads [65 === 65]
+ok 27 Match3D exports a pure swipe classifier for deterministic testing
+ok 28 up-swipe is unambiguously a shot [shoot === shoot]
+ok 29 left-swipe is unambiguously a pass [pass === pass]
+ok 30 right-swipe is a pass [pass === pass]
+ok 31 down-swipe is a pass [pass === pass]
+ok 32 steep up-diagonal stays a shot [shoot === shoot]
+ok 33 horizontal-dominant diagonal stays a pass [pass === pass]
+ok 34 a 24px-or-shorter flick is ignored to prevent accidental actions [none === none]
+ok 35 exact diagonal tie has a deterministic shot tie-break [shoot === shoot]
+ok 36 injury weeks reduce season growth even for a player with no appearances: 69 vs 70
+ok 37 old v0.8 saves receive balanced training default [balanced === balanced]
+ok 38 old v0.8 saves receive a training-weeks counter [0 === 0]
+PASS training + swipe classifier 38 checks

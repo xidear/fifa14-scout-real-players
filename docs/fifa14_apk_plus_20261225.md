@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.8.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.8.apk)；v0.7 及更早被 v0.8 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.9.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.9.apk)；v0.8 及更早被 v0.9 替代。
 
 ## 1. v0.2 改了什么
 
@@ -129,3 +129,14 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 平板：Italy Milan 1/38 点推进一周→2/38（夏窗）：显示 52 笔；展开见 Liam Marrs Sunderland→Napoli €7.4M 等，搜索 Liam Marrs 的俱乐部列确为 Napoli。返回 Fifa14Activity，原档 07dd。
 - 测试：AI market 20 PASS、AI-transfer feed UI smoke PASS；原 53 + 10 + 33 与 national UI smoke 全部 PASS。
 - 证据：`screenshots/v08_*.png`，`evidence/ai_market_test.log`、`ai_market_ui_test.log`、`build_v08.log`。
+
+
+## 13. v0.9：训练专项、质量/年龄/伤病成长、3D 手势拆分（2026-12-26）
+
+- 交付 `fifa14-plus-v0.9.apk`：18,976,301 B，SHA-256 `2884a2c89f215f930585ad6567382eca4585b2e90bbdb1d99b566bab5e7e5272`；平板安装 base.apk sha256 相同。
+- 新增 `state.trainingDrill`（均衡 + 跑位/配合/套边/无球跑位/阵型保持/主动逼抢/主动收缩）、`state.trainingWeeks` 周计数；`advanceWeek` 累计，`finishSeason` 按质量×年龄×伤病出勤换算为定向属性成长并写 `seasonEnd.training`。
+- 年龄曲线加强到 ≤18 +2.85 … ≥37 −3.8 OVR/季；测试 seed 五年龄段平均 +3.19 / +2.06 / +0.27 / −0.82 / −2.58；伤病周数对所有球员扣成长。
+- 3D 训练赛新增 #match3dSwipe 专用手势区：上滑=射门；左右/下滑=传球；<24px 忽略；`Match3D.classifySwipe` 可单测；按键和按钮仍保留。
+- 平板：训练页 8 个专项显示完整；选配合→推进一周→「本季已累计 1 周」「配合 · 1 周」。3D 中重新开球→上滑→「射门！Stephan El Shaarawy」、射门 0–0→1–0；再开球→右滑→「传球给 Mario Balotelli」、射门仍 0–0。关闭 3D→返回游戏→Fifa14Activity，原档 07dd。
+- 测试：training_gestures 38 PASS、training_ui smoke PASS；原 53/10/33/20 引擎与 national/ai_market/旧 UI smoke 全 PASS。
+- 证据：`screenshots/v09_*.png`、`evidence/training_gestures_test.log`、`training_ui_test.log`、`build_v09.log`。

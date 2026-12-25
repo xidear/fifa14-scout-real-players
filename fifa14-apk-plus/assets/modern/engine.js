@@ -5,6 +5,19 @@
   const POS_ZH = {GK:'门将',RB:'右后卫',CB:'中后卫',LB:'左后卫',CDM:'后腰',RM:'右前卫',CM:'中前卫',LM:'左前卫',LW:'左边锋',CAM:'前腰',RW:'右边锋',ST:'前锋'};
   const ATTR_KEYS = ['acceleration','aggression','ballcontrol','crossing','dribbling','finishing','freekicks','heading','longpassing','longshotaccuracy','marking','playercomposure','positioning','reactions','shortpassing','shotpower','sprintspeed','stamina','strength','tackling','tacticalawareness','gkdiving','gkpositioning','handling','reflexes'];
   const ATTR_ZH = {acceleration:'加速度',aggression:'侵略性',ballcontrol:'控球',crossing:'传中',dribbling:'盘带',finishing:'射门',freekicks:'任意球',heading:'头球',longpassing:'长传',longshotaccuracy:'远射',marking:'盯人',playercomposure:'沉着',positioning:'跑位',reactions:'反应',shortpassing:'短传',shotpower:'射门力量',sprintspeed:'冲刺速度',stamina:'体能',strength:'力量',tackling:'抢断',tacticalawareness:'战术意识',gkdiving:'扑救',gkpositioning:'门将站位',handling:'手型',reflexes:'门将反应'};
+  const TRAINING_DRILLS = {
+    balanced:{label:'均衡训练',desc:'按位置均衡发展；不额外加专项属性',attrs:[]},
+    runs:{label:'跑位',desc:'无球前插与反应：跑位、加速、反应',attrs:['positioning','acceleration','reactions']},
+    linkup:{label:'配合',desc:'短传串联与控球：短传、控球、沉着',attrs:['shortpassing','ballcontrol','playercomposure']},
+    overlap:{label:'套边',desc:'边路套上：传中、冲刺、体能',attrs:['crossing','sprintspeed','stamina']},
+    offball:{label:'无球跑位',desc:'无球扯动：跑位、战术意识、加速',attrs:['positioning','tacticalawareness','acceleration']},
+    shape:{label:'阵型保持',desc:'站位纪律：战术意识、盯人、沉着',attrs:['tacticalawareness','marking','playercomposure']},
+    press:{label:'主动逼抢',desc:'统一上抢：侵略性、体能、抢断',attrs:['aggression','stamina','tackling']},
+    drop:{label:'主动收缩',desc:'回收保护：战术意识、盯人、跑位',attrs:['tacticalawareness','marking','positioning']}
+  };
+  function trainingQualityFactor(state){ const iq=[0.82,1,1.16][Number(state.trainingIntensity)||0]||1; const co=clamp(0.86+(Number(state.fitnessCoach)||10)*0.012,0.86,1.18); return Math.round(iq*co*100)/100; }
+  function trainingAgeFactor(age){ return age<=20?1.3:age<=24?1.12:age<=28?0.92:age<=31?0.72:age<=33?0.58:0.42; }
+
   const WEIGHTS = {
     GK:{gkdiving:22,gkpositioning:18,handling:16,reflexes:22,reactions:10,positioning:4,playercomposure:4,strength:4},
     CB:{marking:18,tackling:18,heading:12,strength:15,tacticalawareness:10,reactions:8,playercomposure:6,stamina:6,acceleration:5,sprintspeed:2},
@@ -421,7 +434,7 @@
     const state={version:2,seed:seed>>>0,teamId:teamId,leagueId:league.id,seasonIndex:0,seasonStartYear:2013,week:0,
       formation:'4-3-3',tactics:{press:62,line:55,width:58,tempo:58},
       budgetM:team.budgetM,wageBudgetM:Math.max(5,Math.round(team.budgetM*0.55)),
-      trainingIntensity:1,medical:clamp(8+Math.round((team.rating-70)*0.7),5,20),fitnessCoach:clamp(8+Math.round((team.rating-70)*0.5),5,20),
+      trainingIntensity:1,trainingDrill:'balanced',trainingWeeks:{},medical:clamp(8+Math.round((team.rating-70)*0.7),5,20),fitnessCoach:clamp(8+Math.round((team.rating-70)*0.5),5,20),
       table:{},fixtures:[],squads:{},jerseys:{},playerTeam:{},ratingOffset:{},stats:{},injuries:{},fatigue:{},offers:[],news:[],transfers:[],scout:{rating:12,assignments:[]},
       askingPrices:{},listed:{},numberRules:{},seasonEnd:null,history:[],lastSeasonReport:null,
       attrShiftB64:'',suspensions:{},loans:[],contracts:{},leagueMembers:{},teamLeague:{},worldTables:{},worldFixtures:{},worldWeek:{},worldChampions:{},board:{},youth:{},cups:null,worldStatsB64:'',nextEuropeTeamIds:[],aiBudgets:{}
@@ -816,6 +829,7 @@
     recoverAndTickInjuries(world,state);
     const injuries=weeklyInjuryRoll(world,state,rng);
     state.week++;
+    { const td=state.trainingDrill||'balanced'; if(td!=='balanced'&&TRAINING_DRILLS[td]){ state.trainingWeeks=state.trainingWeeks||{}; state.trainingWeeks[td]=(state.trainingWeeks[td]||0)+1; } }
     simulateWorldWeek(world,state,rng);
     if(transferWindow(state).open) runAiTransferWindow(world,state,rng);
     const cupUserResults=maybePlayCups(world,state,rng);
@@ -828,25 +842,30 @@
     const ranked=sortedTable(state); const pos=ranked.indexOf(state.teamId)+1;
     const seasonYear=state.seasonStartYear;
     const report={seasonYear,seasonLabel:seasonYear+'/'+String((seasonYear+1)%100).padStart(2,'0'),championId:ranked[0],position:pos,teamCount:ranked.length,table:ranked.map((id,i)=>({pos:i+1,teamId:id,pts:state.table[id].pts,gd:state.table[id].gf-state.table[id].ga})),changes:[],topGainers:[],topDecliners:[],count:0};
-    const all=world.data.players; const deltas=[]; const userSquad=state.squads[state.teamId]||[];
+    const all=world.data.players; const deltas=[]; const userSquad=state.squads[state.teamId]||[]; const trainingQ=trainingQualityFactor(state), trainingWeeks=state.trainingWeeks||{};
     for(const p of all){
       const age=effectiveAge(p,state); const cur=effectiveOvr(p,state); const st=seasonStatsFor(state,p); const played=!!(st&&st.apps>0);
       const gap=Math.max(0,p.potential-cur);
       const before=userSquad.includes(p.id)?effectiveAttrs(p,state):null;
-      let base; if(age<=19) base=2.15; else if(age<=22) base=1.45; else if(age<=24) base=0.65; else if(age<=27) base=0.15; else if(age<=29) base=-0.2; else if(age<=31) base=-0.85; else if(age<=33) base=-1.6; else if(age<=35) base=-2.3; else base=-3.0;
+      let base; if(age<=18) base=2.85; else if(age<=20) base=2.4; else if(age<=22) base=1.9; else if(age<=24) base=1.1; else if(age<=26) base=0.45; else if(age<=28) base=0.05; else if(age<=30) base=-0.5; else if(age<=32) base=-1.3; else if(age<=34) base=-2.1; else if(age<=36) base=-3.0; else base=-3.8;
       if(age<=24 && gap>0) base+=Math.min(1.0,gap*0.09);
       let perf=0;
       if(played){
         const avgR=st.ratingN?st.ratingSum/st.ratingN:6.3; const minutesRate=st.minutes/Math.max(1,state.week*90); const startRate=st.starts/Math.max(1,st.apps); const c90=(st.goals+st.assists*0.7)/Math.max(0.1,st.minutes/90);
         perf+=clamp((avgR-6.55)*0.72,-1.2,1.5); perf+=clamp((minutesRate-0.48)*1.0,-0.6,0.8); perf+=clamp(c90*0.11,0,1.0);
-        perf-=clamp((st.subOffBefore60/Math.max(1,st.apps))*0.35,0,0.6); perf-=Math.min(1.2,st.injuryWeeks*0.04);
+        perf-=clamp((st.subOffBefore60/Math.max(1,st.apps))*0.35,0,0.6);
       } else if(st){ perf=-0.25; } else { perf=(hash(String(p.id)+':'+seasonYear)%1000/1000-0.5)*0.5; }
-      let d=clamp(base+perf,-4.5,4.5); if(age<=25&&gap>0) d=Math.min(d,gap); d=round1(d);
-      const nxt=updateAttrsByDelta(state,p,d); state.ratingOffset[p.id]=nxt-p.ovr; if(!state.ratingOffset[p.id]) delete state.ratingOffset[p.id];
+      perf-=Math.min(1.2,((st&&st.injuryWeeks)||0)*0.04);
+      let d=clamp(base+perf,-4.5,4.5); if(age<=25&&gap>0) d=Math.min(d,gap); if(userSquad.includes(p.id)) d+=(trainingQ-1)*0.8; d=round1(d);
+      let nxt=updateAttrsByDelta(state,p,d);
+      if(userSquad.includes(p.id)){ const wks=state.trainingWeeks||{}, arr=attrShiftArray(state), ab=(p._ai||0)*ATTR_KEYS.length, af=trainingAgeFactor(age), avail=clamp(1-((st&&st.injuryWeeks)||0)/Math.max(1,state.week*7),0.55,1); for(const did in wks){ const def=TRAINING_DRILLS[did]; if(!def||!def.attrs||!wks[did]) continue; for(const ak of def.attrs){ const ix=ATTR_KEYS.indexOf(ak); if(ix<0) continue; arr[ab+ix]+=Math.round(Number(wks[did])*0.045*trainingQ*af*avail*100); } } nxt=rating(effectiveAttrs(p,state),p.pos); }
+      state.ratingOffset[p.id]=nxt-p.ovr; if(!state.ratingOffset[p.id]) delete state.ratingOffset[p.id];
       deltas.push({pid:p.id,name:p.name,delta:nxt-cur,from:cur,to:nxt});
       if(userSquad.includes(p.id)){ report.changes.push({pid:p.id,name:p.name,from:cur,to:nxt,delta:nxt-cur}); if(before){ const keys=Object.keys(before).map(k=>({k:k,from:Math.round(before[k]),to:Math.round(effectiveAttrs(p,state)[k])})).filter(x=>x.from!==x.to).slice(0,4); report.attrSamples=report.attrSamples||{}; report.attrSamples[p.id]={name:p.name,attrs:keys}; } }
       report.count++;
     }
+    report.training={quality:trainingQ,weeks:Object.keys(trainingWeeks).reduce((s,k)=>s+(Number(trainingWeeks[k])||0),0),drills:Object.assign({},trainingWeeks)};
+    state.trainingWeeks={};
     state.attrShiftB64=encodeAttrShift(state); report.attrUpdated=all.length;
     state.worldStatsB64=encodeWorldStats(state);
     deltas.sort((a,b)=>b.delta-a.delta); report.topGainers=deltas.slice(0,12); report.topDecliners=deltas.slice(-12).reverse();
@@ -890,7 +909,7 @@
   function ensureCareer(world,state){
     if(!state||!world.teams[state.teamId]) return false;
     const oldVersion=state.version||1; state.version=2;
-    state.playerTeam=state.playerTeam||{}; state.jerseys=state.jerseys||{}; state.numberRules=state.numberRules||{}; state.stats=state.stats||{}; state.injuries=state.injuries||{}; state.fatigue=state.fatigue||{}; state.offers=state.offers||[]; state.news=state.news||[]; state.transfers=state.transfers||[]; state.ratingOffset=state.ratingOffset||{};
+    state.playerTeam=state.playerTeam||{}; state.jerseys=state.jerseys||{}; state.numberRules=state.numberRules||{}; state.stats=state.stats||{}; state.injuries=state.injuries||{}; state.fatigue=state.fatigue||{}; state.offers=state.offers||[]; state.news=state.news||[]; state.transfers=state.transfers||[]; state.ratingOffset=state.ratingOffset||{}; if(!state.trainingDrill||!TRAINING_DRILLS[state.trainingDrill])state.trainingDrill='balanced'; if(!state.trainingWeeks||typeof state.trainingWeeks!=='object')state.trainingWeeks={};
     if(!state.squads||Object.keys(state.squads).length<100) rebuildAllSquads(world,state);
     if(!state.leagueMembers||!Object.keys(state.leagueMembers).length) initLeagueMembership(world,state); if(!state.aiBudgets||!Object.keys(state.aiBudgets).length) initAiBudgets(world,state);
     if(!state.teamLeague||!Object.keys(state.teamLeague).length){ state.teamLeague={}; for(const lid of Object.keys(state.leagueMembers).map(Number)) for(const tid of state.leagueMembers[lid]) state.teamLeague[tid]=lid; if(state.leagueId!==state.teamLeague[state.teamId]) state.leagueId=state.teamLeague[state.teamId]||state.leagueId; }
@@ -1069,6 +1088,6 @@
     return done;
   }
 
-  const Engine={POS_NAMES,POS_ZH,ATTR_KEYS,ATTR_ZH,WEIGHTS,FIT,FORMATION_DEFS,RULEBOOK,TIER_GROUPS,EURO_SLOTS,rating,roleFit,buildWorld,effectiveAge,effectiveOvr,effectiveAttrs,effectiveAttr,attrShiftArray,encodeAttrShift,migrateAttrDelta,updateAttrsByDelta,attrGrowthFactors,getJersey,statsFor,worldStatsArray,encodeWorldStats,seasonStatsFor,makeFixtures,startCareer,numberWindow,transferWindow,pickXI,teamSetup,currentRulebook,simulateMatch,simulateQuick,addTableResult,advanceWeek,weeklyInjuryRoll,finishSeason,startNextSeason,playerValueBaseM,performanceFactor,relationshipFactor,rivalRuleFor,isRivalBlocked,urgencyFactor,willingnessFactor,valueBreakdown,askingPriceFor,changeNumber,completeTransfer,attemptBuy,generateOffers,respondToOffer,quickSimToEnd,sortedTable,teamStrength,teamPosition,playerTeamOf,lockOwner,freeNumber,usedNumbers,hash,mulberry32,poisson,assignScout,tickScout,eligibleLeagueIds,initLeagueMembership,initWorldSeason,memberIds,teamLeagueOf,leagueTableFor,sortedLeagueTeamIds,leagueWeekPlayed,simulateWorldRound,simulateWorldWeek,finishWorldSeason,computePromotionChanges,applyPromotionChanges,initSeasonCups,playCupRound,maybePlayCups,zeroTable,domesticCupTeamIds,europeCupTeamIds,chooseEuropeTeamIds,cupSchedule,playerWageFor,wageBillM,wageHeadroomM,initContracts,renewContract,returnLoans,rolloverContracts,ensureMinimumSquad,initBoard,updateBoardForMatch,evaluateBoard,initYouth,promoteYouth,loanIn,loanOut,tickSuspensions,applyMatchCards,ensureCareer,rebuildAllSquads,aiClubIds,initAiBudgets,runAiTransferWindow,runAiAcademyIntake};
+  const Engine={POS_NAMES,POS_ZH,ATTR_KEYS,ATTR_ZH,WEIGHTS,FIT,FORMATION_DEFS,RULEBOOK,TIER_GROUPS,EURO_SLOTS,rating,roleFit,buildWorld,effectiveAge,effectiveOvr,effectiveAttrs,effectiveAttr,attrShiftArray,encodeAttrShift,migrateAttrDelta,updateAttrsByDelta,attrGrowthFactors,getJersey,statsFor,worldStatsArray,encodeWorldStats,seasonStatsFor,makeFixtures,startCareer,numberWindow,transferWindow,pickXI,teamSetup,currentRulebook,simulateMatch,simulateQuick,addTableResult,advanceWeek,weeklyInjuryRoll,finishSeason,startNextSeason,playerValueBaseM,performanceFactor,relationshipFactor,rivalRuleFor,isRivalBlocked,urgencyFactor,willingnessFactor,valueBreakdown,askingPriceFor,changeNumber,completeTransfer,attemptBuy,generateOffers,respondToOffer,quickSimToEnd,sortedTable,teamStrength,teamPosition,playerTeamOf,lockOwner,freeNumber,usedNumbers,hash,mulberry32,poisson,assignScout,tickScout,eligibleLeagueIds,initLeagueMembership,initWorldSeason,memberIds,teamLeagueOf,leagueTableFor,sortedLeagueTeamIds,leagueWeekPlayed,simulateWorldRound,simulateWorldWeek,finishWorldSeason,computePromotionChanges,applyPromotionChanges,initSeasonCups,playCupRound,maybePlayCups,zeroTable,domesticCupTeamIds,europeCupTeamIds,chooseEuropeTeamIds,cupSchedule,playerWageFor,wageBillM,wageHeadroomM,initContracts,renewContract,returnLoans,rolloverContracts,ensureMinimumSquad,initBoard,updateBoardForMatch,evaluateBoard,initYouth,promoteYouth,loanIn,loanOut,tickSuspensions,applyMatchCards,ensureCareer,rebuildAllSquads,aiClubIds,initAiBudgets,runAiTransferWindow,runAiAcademyIntake,TRAINING_DRILLS,trainingQualityFactor,trainingAgeFactor};
   if(typeof module!=='undefined'&&module.exports) module.exports=Engine; else globalThis.Engine=Engine;
 })();
