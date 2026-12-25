@@ -159,7 +159,59 @@
     for(const p of ps){ const d=Math.round((state.ratingOffset[p.id]||0)*100); if(d) for(let i=0;i<ATTR_KEYS.length;i++) a[(p._ai||0)*ATTR_KEYS.length+i]=d; }
     state.attrShiftB64=encodeAttrShift(state); return true;
   }
-  function getJersey(state,p){ return (state.jerseys&&state.jerseys[p.id])||p.jersey||0; }
+  function getJersey(state,p){ const v=state.jerseys&&state.jerseys[p.id]; return v==null?(p.jersey||0):v; }
+  // Club-retired shirt numbers. Each entry can be toggled off or deleted in the app settings.
+  const RETIRED_NUMBER_DEFAULTS=[
+    {teamId:47,number:3,who:'Paolo Maldini',note:'AC Milan 永久封存'},{teamId:47,number:6,who:'Franco Baresi',note:'AC Milan 永久封存'},
+    {teamId:481,number:16,who:'Antonio Puerta',note:'Sevilla FC 永久封存'},{teamId:190,number:10,who:'Roberto Baggio',note:'Brescia 为巴乔封存'},
+    {teamId:48,number:10,who:'Diego Maradona',note:'Napoli 永久封存'},{teamId:245,number:14,who:'Johan Cruyff',note:'Ajax 永久封存'}
+  ];
+  function defaultRetiredNumberRules(){ return RETIRED_NUMBER_DEFAULTS.map(function(r){return {teamId:r.teamId,number:r.number,who:r.who,note:r.note,active:true,builtin:true}}); }
+  function retiredNumberRules(state){ return state.retiredNumberRules||[]; }
+  function activeRetiredNumbers(state,teamId){ return retiredNumberRules(state).filter(function(r){return r.teamId===teamId&&r.active}).map(function(r){return Number(r.number)}).sort(function(a,b){return a-b}); }
+  function isRetiredNumber(state,teamId,n){ return activeRetiredNumbers(state,teamId).indexOf(Number(n))>=0; }
+  function jerseyOwner(state,world,teamId,n){ const ids=state.squads[teamId]||[]; for(const id of ids) if(getJersey(state,world.players[id])===Number(n)) return id; return 0; }
+  function moveRetiredHolder(world,state,teamId,n){ const ids=state.squads[teamId]||[],moves=[]; let guard=0; while(guard++<8){ const pid=jerseyOwner(state,world,teamId,n); if(!pid) break; const to=freeNumber(world,state,teamId,[n]); if(!(to>=1)) break; state.jerseys[pid]=to; moves.push({pid:pid,from:Number(n),to:to}); } return moves; }
+  function applyRetiredNumbers(world,state){ const moves=[]; for(const r of retiredNumberRules(state)) if(r.active) for(const m of moveRetiredHolder(world,state,r.teamId,r.number)){ m.rule=r; moves.push(m); } return moves; }
+  function migrateRetiredNumberRules(world,state){
+    if(Array.isArray(state.retiredNumberRules)) return [];
+    state.retiredNumberRules=defaultRetiredNumberRules();
+    for(const k of Object.keys(state.numberRules||{})){
+      const rr=state.numberRules[k]; if(!rr) continue; for(const n of (rr.reserved||[])){ const t=Number(k),no=Number(n);
+        if(!state.retiredNumberRules.some(function(x){return x.teamId===t&&x.number===no})) state.retiredNumberRules.push({teamId:t,number:no,who:'旧档保留空号',note:'从 v0.10 号码规则迁移',active:true,builtin:false});
+      } rr.reserved=[];
+    }
+    return applyRetiredNumbers(world,state);
+  }
+  function setRetiredNumberRuleActive(world,state,index,active){
+    const r=(state.retiredNumberRules||[])[Number(index)]; if(!r) return {ok:false,msg:'找不到这条永久空缺规则'};
+    r.active=!!active; let moved=[]; if(r.active) moved=moveRetiredHolder(world,state,r.teamId,r.number);
+    const mt=moved.length?'；'+world.players[moved[0].pid].name+' #'+r.number+'→#'+moved[0].to:'';
+    return {ok:true,msg:'#'+r.number+' '+(r.active?'已生效，永久空缺':'已停用，可重新使用')+mt,moved:moved};
+  }
+  function addRetiredNumberRule(world,state,teamId,number,who){
+    teamId=Number(teamId); number=Number(number); if(!world.teams[teamId]) return {ok:false,msg:'球队不存在'};
+    if(!Number.isInteger(number)||number<1||number>99) return {ok:false,msg:'号码必须在 1–99'};
+    if((state.retiredNumberRules||[]).some(function(r){return r.teamId===teamId&&r.number===number})) return {ok:false,msg:'这个俱乐部已有同一号码的规则，可直接勾选/取消'};
+    const r={teamId:teamId,number:number,who:String(who||'').trim(),note:'手动添加',active:true,builtin:false};
+    state.retiredNumberRules=state.retiredNumberRules||[]; state.retiredNumberRules.push(r); const moved=moveRetiredHolder(world,state,teamId,number);
+    return {ok:true,msg:'已添加 '+world.teams[teamId].name+' #'+number+' 永久空缺'+(moved.length?'；原持有人已改号':''),moved:moved};
+  }
+  function removeRetiredNumberRule(state,index){ const rs=state.retiredNumberRules||[]; const i=Number(index); if(!(i>=0&&i<rs.length)) return {ok:false,msg:'找不到这条规则'}; const r=rs.splice(i,1)[0]; return {ok:true,msg:'已删除 #'+r.number+' 永久空缺，可重新使用'}; }
+  function numberChoices(world,state,teamId,ignorePid){ const ids=state.squads[teamId]||[],ret=activeRetiredNumbers(state,teamId),out=[]; for(let n=1;n<=99;n++){ let owner=0; for(const id of ids) if(id!==ignorePid&&getJersey(state,world.players[id])===n){owner=id;break} out.push({number:n,retired:ret.includes(n),ownerPid:owner}); } return out; }
+  function assignIncomingNumber(world,state,teamId,pid,newNo,ownerNewNo){
+    const win=numberWindow(state); if(!win.open) return {ok:false,msg:win.label+'已关闭：只能在号码窗口内给新援选号'};
+    const ids=state.squads[teamId]||[]; if(!ids.includes(pid)) return {ok:false,msg:'球员不在该队'}; newNo=Number(newNo);
+    if(!Number.isInteger(newNo)||newNo<1||newNo>99) return {ok:false,msg:'号码必须在 1–99'};
+    if(isRetiredNumber(state,teamId,newNo)) return {ok:false,msg:'#'+newNo+' 是这个俱乐部的永久空缺号码；请先在号码设置取消勾选'};
+    const p=world.players[pid], old=getJersey(state,p); if(newNo===old) return {ok:true,msg:p.name+' 仍穿 #'+newNo};
+    const owner=jerseyOwner(state,world,teamId,newNo); if(owner===pid) return {ok:true,msg:p.name+' 已穿 #'+newNo};
+    if(owner&&(ownerNewNo==null||ownerNewNo==='')) return {ok:false,needOwner:true,ownerPid:owner,msg:'#'+newNo+' 目前属于 '+world.players[owner].name+'，请先为这位老球员选择新号码'};
+    if(owner){ const nn=Number(ownerNewNo); if(!Number.isInteger(nn)||nn<1||nn>99) return {ok:false,msg:'老球员的新号码必须在 1–99'}; if(nn===newNo) return {ok:false,msg:'老球员必须换到另一个号码'}; if(isRetiredNumber(state,teamId,nn)) return {ok:false,msg:'#'+nn+' 是永久空缺号码，不可用'}; for(const id of ids) if(id!==owner&&id!==pid&&getJersey(state,world.players[id])===nn) return {ok:false,msg:'#'+nn+' 已被 '+world.players[id].name+' 使用'}; state.jerseys[owner]=nn; }
+    state.jerseys[pid]=newNo;
+    return {ok:true,msg:'已为 '+p.name+' 选 #'+newNo+(owner?'；'+world.players[owner].name+' 改穿 #'+ownerNewNo:''),ownerPid:owner};
+  }
+  function setSquadNumbers(world,state,teamId,numbers){ const win=numberWindow(state); if(!win.open) return {ok:false,msg:win.label+'已关闭：只能在号码窗口内设置全队号码'}; const ids=state.squads[teamId]||[]; const got={}; for(const id of ids){ if(!numbers||!Object.prototype.hasOwnProperty.call(numbers,id)) return {ok:false,msg:'还有球员没有填号码'}; const n=Number(numbers[id]); if(!Number.isInteger(n)||n<1||n>99) return {ok:false,msg:(world.players[id].name)+' 的号码必须在 1–99'}; if(isRetiredNumber(state,teamId,n)) return {ok:false,msg:'#'+n+' 是永久空缺号码；请先在号码设置取消勾选'}; if(got[n]) return {ok:false,msg:'#'+n+' 同时分给了 '+world.players[got[n]].name+' 和 '+world.players[id].name}; got[n]=id; } for(const id of ids) state.jerseys[id]=Number(numbers[id]); return {ok:true,msg:'已手动设置全队 '+ids.length+' 人的号码'}; }
   function statsFor(state,pid){ if(!state.stats[pid]) state.stats[pid]={apps:0,starts:0,minutes:0,goals:0,assists:0,yellow:0,red:0,subOn:0,subOff:0,subOffBefore60:0,ratingSum:0,ratingN:0,shots:0,injuryWeeks:0,injuryCount:0,runs:0,press:0}; return state.stats[pid]; }
 
   // Non-user leagues accumulate per-player stats in a compact Uint16 array (10 fields per player).
@@ -262,7 +314,7 @@
   }
 
   function defaultNumberRules(teamId,world){
-    if(teamId===47) return {reserved:[3,6],locks:{'2':206058}};
+    if(teamId===47) return {reserved:[],locks:{'2':206058}};
     return {reserved:[],locks:{}};
   }
   function lockOwner(rules,n){ for(const k in rules.locks) if(Number(k)===Number(n)) return rules.locks[k]; return null; }
@@ -271,7 +323,7 @@
   }
   function freeNumber(world,state,teamId,extraExcluded){
     const used=usedNumbers(world,state,teamId); const rules=(state.numberRules||{})[teamId]||{reserved:[],locks:{}};
-    const bans=new Set((rules.reserved||[]).map(Number)); for(const k in rules.locks) bans.add(Number(k));
+    const bans=new Set((rules.reserved||[]).map(Number)); for(const n of activeRetiredNumbers(state,teamId)) bans.add(Number(n)); for(const k in rules.locks) bans.add(Number(k));
     if(extraExcluded) for(const n of extraExcluded) bans.add(Number(n));
     for(let n=2;n<=99;n++) if(!used.has(n)&&!bans.has(n)) return n;
     for(let n=1;n<=99;n++) if(!used.has(n)&&!bans.has(n)) return n;
@@ -436,7 +488,7 @@
       budgetM:team.budgetM,wageBudgetM:Math.max(5,Math.round(team.budgetM*0.55)),
       trainingIntensity:1,trainingDrill:'balanced',trainingWeeks:{},medical:clamp(8+Math.round((team.rating-70)*0.7),5,20),fitnessCoach:clamp(8+Math.round((team.rating-70)*0.5),5,20),
       table:{},fixtures:[],squads:{},jerseys:{},playerTeam:{},ratingOffset:{},stats:{},injuries:{},fatigue:{},offers:[],news:[],transfers:[],scout:{rating:12,assignments:[]},
-      askingPrices:{},listed:{},numberRules:{},seasonEnd:null,history:[],lastSeasonReport:null,
+      askingPrices:{},listed:{},numberRules:{},retiredNumberRules:defaultRetiredNumberRules(),seasonEnd:null,history:[],lastSeasonReport:null,
       attrShiftB64:'',suspensions:{},loans:[],contracts:{},leagueMembers:{},teamLeague:{},worldTables:{},worldFixtures:{},worldWeek:{},worldChampions:{},board:{},youth:{},cups:null,worldStatsB64:'',nextEuropeTeamIds:[],aiBudgets:{}
     };
     for(const [tid,ids] of world.squads) state.squads[tid]=ids.slice();
@@ -444,21 +496,12 @@
     state.numberRules[teamId]=defaultNumberRules(teamId,world);
     state.fixtures=makeFixtures(state.leagueMembers[state.leagueId]||league.teamIds,state.seed);
     initWorldSeason(world,state); initSeasonCups(world,state); initContracts(world,state); initBoard(world,state); initYouth(world,state);
-    // Default rule: make locked/reserved numbers consistent at new-career start.
-    enforceReservedOnStart(world,state,teamId);
+    // Club-retired numbers are vacant by default; #2 is a built-in Milan fix, not a configurable lock.
+    applyRetiredNumbers(world,state);
     state.news.push({week:0,type:'info',text:'接过 '+team.name+' 教鞭，开始 2013/14 赛季。无在线、无充值。'});
     return state;
   }
 
-  function enforceReservedOnStart(world,state,teamId){
-    const rules=state.numberRules[teamId]; if(!rules||!rules.reserved||!rules.reserved.length) return [];
-    const moves=[];
-    for(const rn of rules.reserved){
-      const pids=state.squads[teamId].filter(id=>getJersey(state,world.players[id])===Number(rn));
-      for(const pid of pids){ const n=freeNumber(world,state,teamId); state.jerseys[pid]=n; moves.push([pid,rn,n]); }
-    }
-    return moves;
-  }
 
 
   function playerWageFor(p,state){
@@ -537,7 +580,7 @@
     if(!state.youth||!(state.youth.candidates||[]).includes(pid)) return {ok:false,msg:'这名青训球员已不在候选名单'};
     const p=world.players[pid]; const fee=round1(Math.max(.2,(p.potential-effectiveOvr(p,state))*0.12+0.4)); if(state.budgetM<fee) return {ok:false,msg:'青训签约金不足 €'+fee+'M'};
     const wage=round1(playerWageFor(p,state)*0.72); if(round1(wageBillM(state)+wage)>state.wageBudgetM+0.001) return {ok:false,msg:'工资预算不足：提拔后年薪 €'+round1(wageBillM(state)+wage)+'M，超过预算 €'+state.wageBudgetM+'M'};
-    state.budgetM=round1(state.budgetM-fee); state.squads[state.teamId]=(state.squads[state.teamId]||[]).concat(pid); state.playerTeam[pid]=state.teamId; state.jerseys[pid]=freeNumber(world,state,state.teamId);
+    state.budgetM=round1(state.budgetM-fee); state.squads[state.teamId]=(state.squads[state.teamId]||[]).concat(pid); state.playerTeam[pid]=state.teamId; state.jerseys[pid]=0;
     state.contracts[pid]={years:3,wageM:wage}; state.youth.candidates=state.youth.candidates.filter(x=>x!==pid);
     state.news.push({week:state.week,type:'youth',text:'青训提拔 '+p.name+' 进入一线队，签约金 €'+fee+'M'}); return {ok:true,msg:'已提拔 '+p.name+' 进入一线队（签约金 €'+fee+'M）',fee};
   }
@@ -548,7 +591,7 @@
     if((state.loans||[]).filter(l=>l.toTeam===state.teamId).length>=4) return {ok:false,msg:'本队最多同时租借 4 人'};
     const fee=round1(Math.max(.2,playerValueBaseM(p,state)*0.09)); if(fee>state.budgetM) return {ok:false,msg:'租借预算不足：需要 €'+fee+'M'};
     const wage=round1(playerWageFor(p,state)*0.5); if(round1(wageBillM(state)+wage)>state.wageBudgetM+0.001) return {ok:false,msg:'工资预算不足：租入后年薪 €'+round1(wageBillM(state)+wage)+'M，超过预算 €'+state.wageBudgetM+'M'};
-    state.budgetM=round1(state.budgetM-fee); state.squads[from]=(state.squads[from]||[]).filter(id=>id!==pid); state.squads[state.teamId]=(state.squads[state.teamId]||[]).concat(pid); state.playerTeam[pid]=state.teamId; state.jerseys[pid]=freeNumber(world,state,state.teamId);
+    state.budgetM=round1(state.budgetM-fee); state.squads[from]=(state.squads[from]||[]).filter(id=>id!==pid); state.squads[state.teamId]=(state.squads[state.teamId]||[]).concat(pid); state.playerTeam[pid]=state.teamId; state.jerseys[pid]=0;
     state.contracts[pid]={years:1,wageM:wage,loan:true}; state.loans.push({playerId:pid,fromTeam:from,toTeam:state.teamId,feeM:fee,season:state.seasonStartYear});
     state.news.push({week:state.week,type:'loan',text:'租借签下 '+p.name+'（租借费 €'+fee+'M，租期一季，分摊 50% 年薪）'}); return {ok:true,msg:'已租借 '+p.name+' 一季（€'+fee+'M）',fee};
   }
@@ -911,6 +954,7 @@
     const oldVersion=state.version||1; state.version=2;
     state.playerTeam=state.playerTeam||{}; state.jerseys=state.jerseys||{}; state.numberRules=state.numberRules||{}; state.stats=state.stats||{}; state.injuries=state.injuries||{}; state.fatigue=state.fatigue||{}; state.offers=state.offers||[]; state.news=state.news||[]; state.transfers=state.transfers||[]; state.ratingOffset=state.ratingOffset||{}; if(!state.trainingDrill||!TRAINING_DRILLS[state.trainingDrill])state.trainingDrill='balanced'; if(!state.trainingWeeks||typeof state.trainingWeeks!=='object')state.trainingWeeks={};
     if(!state.squads||Object.keys(state.squads).length<100) rebuildAllSquads(world,state);
+    migrateRetiredNumberRules(world,state);
     if(!state.leagueMembers||!Object.keys(state.leagueMembers).length) initLeagueMembership(world,state); if(!state.aiBudgets||!Object.keys(state.aiBudgets).length) initAiBudgets(world,state);
     if(!state.teamLeague||!Object.keys(state.teamLeague).length){ state.teamLeague={}; for(const lid of Object.keys(state.leagueMembers).map(Number)) for(const tid of state.leagueMembers[lid]) state.teamLeague[tid]=lid; if(state.leagueId!==state.teamLeague[state.teamId]) state.leagueId=state.teamLeague[state.teamId]||state.leagueId; }
     if(!state.worldFixtures||!Object.keys(state.worldFixtures).length){ initWorldSeason(world,state); const rng=mulberry32((state.seed^0x51ed270b^state.seasonStartYear*7919)>>>0); for(let w=0;w<state.week;w++) simulateWorldWeek(world,state,rng); }
@@ -980,10 +1024,10 @@
   function changeNumber(world,state,teamId,pid,newNo){
     const win=numberWindow(state); if(!win.open) return {ok:false,msg:win.label+'已关闭：只能在夏窗/冬窗的号码窗口内改号'};
     const ids=state.squads[teamId]||[]; if(!ids.includes(pid)) return {ok:false,msg:'球员不在该队'}; newNo=Number(newNo); if(!Number.isInteger(newNo)||newNo<1||newNo>99) return {ok:false,msg:'号码必须在 1–99 之间'};
-    const rules=(state.numberRules||{})[teamId]||{reserved:[],locks:{}}; if((rules.reserved||[]).includes(newNo)) return {ok:false,msg:'#'+newNo+' 是球队保留空号，不可启用'};
+    const rules=(state.numberRules||{})[teamId]||{reserved:[],locks:{}}; if(isRetiredNumber(state,teamId,newNo)||(rules.reserved||[]).includes(newNo)) return {ok:false,msg:'#'+newNo+' 是球队永久空缺号码，不可启用'};
     const p=world.players[pid]; const old=getJersey(state,p); const owner=ids.find(id=>id!==pid&&getJersey(state,world.players[id])===newNo); const lock=lockOwner(rules,newNo);
-    if(lock&&lock!==pid&&lock!==owner) return {ok:false,msg:'#'+newNo+' 已锁定给 '+(world.players[lock]?world.players[lock].name:lock)+'，请先修改号码规则'};
-    if(owner&&lock===owner) return {ok:false,msg:'#'+newNo+' 已被锁定给 '+world.players[owner].name+'，不可抢占'};
+    if(lock&&lock!==pid&&lock!==owner) return {ok:false,msg:'#'+newNo+' 已由内置保护归 '+(world.players[lock]?world.players[lock].name:lock)+'；普通换号不可占用，新援选号时可手动抢号'};
+    if(owner&&lock===owner) return {ok:false,msg:'#'+newNo+' 是 '+world.players[owner].name+' 的内置保护号码；普通换号不可抢占，新援选号时可先给老将选空号再抢号'};
     if(owner){ state.jerseys[pid]=newNo; state.jerseys[owner]=old; return {ok:true,msg:p.name+' 换至 #'+newNo+'；'+world.players[owner].name+' 换至 #'+old,swapped:owner}; }
     state.jerseys[pid]=newNo; return {ok:true,msg:p.name+' 换至 #'+newNo};
   }
@@ -991,7 +1035,7 @@
   function completeTransfer(world,state,playerId,fromTeam,toTeam,feeM){
     const p=world.players[playerId]; if(!p) return false;
     if(state.squads[fromTeam]) state.squads[fromTeam]=state.squads[fromTeam].filter(id=>id!==playerId);
-    if(state.squads[toTeam]){ if(!state.squads[toTeam].includes(playerId)) state.squads[toTeam].push(playerId); state.jerseys[playerId]=freeNumber(world,state,toTeam); }
+    if(state.squads[toTeam]){ if(!state.squads[toTeam].includes(playerId)) state.squads[toTeam].push(playerId); state.jerseys[playerId]=toTeam===state.teamId?0:freeNumber(world,state,toTeam); }
     state.playerTeam[playerId]=toTeam; state.transfers.push({playerId,fromTeam,toTeam,feeM:round1(feeM),week:state.week,season:state.seasonStartYear});
     if(toTeam===state.teamId){ state.contracts=state.contracts||{}; state.contracts[playerId]={years:3,wageM:playerWageFor(p,state)}; }
     if(fromTeam===state.teamId){ if(state.contracts) delete state.contracts[playerId]; if(state.suspensions) delete state.suspensions[playerId]; }
@@ -1088,6 +1132,6 @@
     return done;
   }
 
-  const Engine={POS_NAMES,POS_ZH,ATTR_KEYS,ATTR_ZH,WEIGHTS,FIT,FORMATION_DEFS,RULEBOOK,TIER_GROUPS,EURO_SLOTS,rating,roleFit,buildWorld,effectiveAge,effectiveOvr,effectiveAttrs,effectiveAttr,attrShiftArray,encodeAttrShift,migrateAttrDelta,updateAttrsByDelta,attrGrowthFactors,getJersey,statsFor,worldStatsArray,encodeWorldStats,seasonStatsFor,makeFixtures,startCareer,numberWindow,transferWindow,pickXI,teamSetup,currentRulebook,simulateMatch,simulateQuick,addTableResult,advanceWeek,weeklyInjuryRoll,finishSeason,startNextSeason,playerValueBaseM,performanceFactor,relationshipFactor,rivalRuleFor,isRivalBlocked,urgencyFactor,willingnessFactor,valueBreakdown,askingPriceFor,changeNumber,completeTransfer,attemptBuy,generateOffers,respondToOffer,quickSimToEnd,sortedTable,teamStrength,teamPosition,playerTeamOf,lockOwner,freeNumber,usedNumbers,hash,mulberry32,poisson,assignScout,tickScout,eligibleLeagueIds,initLeagueMembership,initWorldSeason,memberIds,teamLeagueOf,leagueTableFor,sortedLeagueTeamIds,leagueWeekPlayed,simulateWorldRound,simulateWorldWeek,finishWorldSeason,computePromotionChanges,applyPromotionChanges,initSeasonCups,playCupRound,maybePlayCups,zeroTable,domesticCupTeamIds,europeCupTeamIds,chooseEuropeTeamIds,cupSchedule,playerWageFor,wageBillM,wageHeadroomM,initContracts,renewContract,returnLoans,rolloverContracts,ensureMinimumSquad,initBoard,updateBoardForMatch,evaluateBoard,initYouth,promoteYouth,loanIn,loanOut,tickSuspensions,applyMatchCards,ensureCareer,rebuildAllSquads,aiClubIds,initAiBudgets,runAiTransferWindow,runAiAcademyIntake,TRAINING_DRILLS,trainingQualityFactor,trainingAgeFactor};
+  const Engine={RETIRED_NUMBER_DEFAULTS,defaultRetiredNumberRules,retiredNumberRules,activeRetiredNumbers,isRetiredNumber,setRetiredNumberRuleActive,addRetiredNumberRule,removeRetiredNumberRule,numberChoices,assignIncomingNumber,setSquadNumbers,POS_NAMES,POS_ZH,ATTR_KEYS,ATTR_ZH,WEIGHTS,FIT,FORMATION_DEFS,RULEBOOK,TIER_GROUPS,EURO_SLOTS,rating,roleFit,buildWorld,effectiveAge,effectiveOvr,effectiveAttrs,effectiveAttr,attrShiftArray,encodeAttrShift,migrateAttrDelta,updateAttrsByDelta,attrGrowthFactors,getJersey,statsFor,worldStatsArray,encodeWorldStats,seasonStatsFor,makeFixtures,startCareer,numberWindow,transferWindow,pickXI,teamSetup,currentRulebook,simulateMatch,simulateQuick,addTableResult,advanceWeek,weeklyInjuryRoll,finishSeason,startNextSeason,playerValueBaseM,performanceFactor,relationshipFactor,rivalRuleFor,isRivalBlocked,urgencyFactor,willingnessFactor,valueBreakdown,askingPriceFor,changeNumber,completeTransfer,attemptBuy,generateOffers,respondToOffer,quickSimToEnd,sortedTable,teamStrength,teamPosition,playerTeamOf,lockOwner,freeNumber,usedNumbers,hash,mulberry32,poisson,assignScout,tickScout,eligibleLeagueIds,initLeagueMembership,initWorldSeason,memberIds,teamLeagueOf,leagueTableFor,sortedLeagueTeamIds,leagueWeekPlayed,simulateWorldRound,simulateWorldWeek,finishWorldSeason,computePromotionChanges,applyPromotionChanges,initSeasonCups,playCupRound,maybePlayCups,zeroTable,domesticCupTeamIds,europeCupTeamIds,chooseEuropeTeamIds,cupSchedule,playerWageFor,wageBillM,wageHeadroomM,initContracts,renewContract,returnLoans,rolloverContracts,ensureMinimumSquad,initBoard,updateBoardForMatch,evaluateBoard,initYouth,promoteYouth,loanIn,loanOut,tickSuspensions,applyMatchCards,ensureCareer,rebuildAllSquads,aiClubIds,initAiBudgets,runAiTransferWindow,runAiAcademyIntake,TRAINING_DRILLS,trainingQualityFactor,trainingAgeFactor};
   if(typeof module!=='undefined'&&module.exports) module.exports=Engine; else globalThis.Engine=Engine;
 })();

@@ -12,7 +12,16 @@ import java.util.TreeMap;
 final class NumberRules {
     static final String PREFS = "jersey";
     static final String KEY = "number_rules";
-    static final String EXAMPLE = "# 每行：队号|保留空号|号码=球员ID\n47|3,6|2=206058\n";
+    static final String EXAMPLE = "# 每行：队号|永久空缺号码\n47|3,6\n481|16\n";
+    static final String DEFAULT_RULES = "# 默认内置：永久空缺号码（可在设置里取消勾选或删除）\n47|3,6\n481|16\n190|10\n48|10\n245|14\n";
+    /** Built-in club vacancy defaults; the app's modern settings can still toggle or delete each rule. */
+    static String defaultVacant(int team) {
+        if (team == 47) return "3,6";
+        if (team == 481) return "16";
+        if (team == 190 || team == 48) return "10";
+        if (team == 245) return "14";
+        return "";
+    }
 
     private NumberRules() {}
 
@@ -81,6 +90,20 @@ final class NumberRules {
         try { return PlayerIndex.get(ctx).name(pid); } catch (Exception e) { return "pid " + pid; }
     }
 
+    private static boolean applyMilanTwoBugfix(Context ctx, byte[] data, SaveBackend.Block b, StringBuilder log, boolean[] protectedNumbers) {
+        if (b.team != 47) return false;
+        SaveBackend.Row owner = null; for (SaveBackend.Row r : b.list) if (r.pid == 206058) { owner = r; break; }
+        if (owner == null) return false;
+        protectedNumbers[2] = true; boolean changed = false;
+        for (SaveBackend.Row r = holder(b, 2, owner); r != null; r = holder(b, 2, owner)) {
+            int f = freeNumber(b, protectedNumbers); if (f < 0) throw new IllegalStateException("Milan #2 找不到可用空号");
+            log.append("AC 米兰 2 号内置保护：").append(name(ctx, r.pid)).append(" #2→#").append(f).append('\n');
+            change(data, r, f); changed = true;
+        }
+        if (owner.jersey() != 2) { log.append("AC 米兰 2 号内置保护 → ").append(name(ctx, owner.pid)).append("（原 #").append(owner.jersey()).append("）\n"); change(data, owner, 2); changed = true; }
+        return changed;
+    }
+
     private static boolean applyBlock(Context ctx, byte[] data, SaveBackend.Block b, Rule rule,
                                       StringBuilder log) {
         boolean changed = false;
@@ -130,7 +153,6 @@ final class NumberRules {
     static String apply(Context ctx, String text) {
         Map<Integer, Rule> rules;
         try { rules = parse(text); } catch (Exception e) { return "规则有误：" + e.getMessage(); }
-        if (rules.isEmpty()) return "没有有效规则。例：47|3,6|2=206058";
         String path = SaveBackend.newestPath();
         if (path == null) return "找不到 SAVECAREER 存档";
         byte[] data = SaveBackend.read(ctx, path);
@@ -139,6 +161,8 @@ final class NumberRules {
         StringBuilder log = new StringBuilder();
         boolean changed = false;
         try {
+            SaveBackend.Block mb = SaveBackend.teamBlock(blocks, 47);
+            if (mb != null) { boolean[] mp = new boolean[100]; changed |= applyMilanTwoBugfix(ctx, data, mb, log, mp); }
             for (Rule rule : rules.values()) {
                 SaveBackend.Block b = SaveBackend.teamBlock(blocks, rule.team);
                 if (b == null) { log.append("找不到队 ").append(rule.team).append(" 的名单\n"); continue; }
@@ -154,22 +178,6 @@ final class NumberRules {
     }
 
     static String initialText(Context ctx) {
-        try {
-            String p = SaveBackend.newestPath();
-            if (p != null) {
-                byte[] d = SaveBackend.read(ctx, p);
-                int team = SaveBackend.headerTeam(d);
-                if (team > 0) {
-                    SaveBackend.Block b = SaveBackend.teamBlock(SaveBackend.parse(d), team);
-                    if (b != null) {
-                        int pid2 = -1;
-                        for (SaveBackend.Row r : b.list) if (r.jersey() == 2) { pid2 = r.pid; break; }
-                        return "# 队号|保留空号|号码=球员ID\n" + team + "|3,6|"
-                                + (pid2 > 0 ? "2=" + pid2 : "") + "\n";
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-        return EXAMPLE;
+        return DEFAULT_RULES;
     }
 }

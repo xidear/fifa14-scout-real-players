@@ -251,8 +251,9 @@ public class JerseyActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad / 2, pad, 0);
         TextView help = new TextView(this);
-        help.setText("每行：队号|保留空号|号码=球员ID" + NL
-                + "例：47|3,6|2=206058 → 保留 3、6；#2 仍给 206058" + NL
+        help.setText("每行：队号|永久空缺号码（可在现代足球中心的号码设置里勾选/删除）" + NL
+                + "例：47|3,6 → 空 3、6；481|16 → 塞维利亚空 16" + NL
+                + "取消勾选或删除规则后即可重新使用；清空本队号码后保存也可解除。" + NL
                 + "保存并应用后回 FIFA14「读取选项」。转会 / 球探签约后请再点一次。");
         help.setTextSize(13);
         box.addView(help);

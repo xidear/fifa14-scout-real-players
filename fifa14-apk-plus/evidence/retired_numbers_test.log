@@ -1,0 +1,54 @@
+ok 1 six built-in retirement rules at start
+ok 2 all built-in rules start active
+ok 3 built-in active 47:3
+ok 4 built-in active 47:6
+ok 5 built-in active 481:16
+ok 6 built-in active 190:10
+ok 7 built-in active 48:10
+ok 8 built-in active 245:14
+ok 9 Milan 3 and 6 are the vacant numbers
+ok 10 Sevilla 16 (Puerta) is retired
+ok 11 Brescia 10 (Baggio) is retired
+ok 12 no holder for active retired #3 at 47
+ok 13 no holder for active retired #6 at 47
+ok 14 no holder for active retired #16 at 481
+ok 15 no holder for active retired #10 at 190
+ok 16 no holder for active retired #10 at 48
+ok 17 no holder for active retired #14 at 245
+ok 18 baseline Sevilla #16 player exists
+ok 19 Sevilla #16 holder is moved out at start by the active Puerta retirement rule
+ok 20 De Sciglio still wears Milan #2
+ok 21 #2 is not a retire/toggle rule
+ok 22 Milan #2 is the built-in non-option lock
+ok 23 a regular squad player cannot take retired Milan #3
+ok 24 setting can deactivate Milan #3 (unlock)
+ok 25 after unchecking #3 a player can wear it
+ok 26 checking the rule again re-locks #3
+ok 27 re-enabling a rule moves its current holder to a free number
+ok 28 holder gets another valid number
+ok 29 deleting a rule unlocks that number for reuse
+ok 30 custom retirement rule can be added for any club/number
+ok 31 adding a rule for an occupied number moves the old holder out
+ok 32 duplicate team+number rule is rejected
+ok 33 number chooser exposes all 1–99
+ok 34 chooser shows retired vs occupied numbers
+ok 35 a real transfer can be completed: 已签下 Chris Day！费用 €0.8M
+ok 36 new signing is NOT assigned a sequential jersey (0=waiting)
+ok 37 jersey override explicitly 0 for new signing
+ok 38 new signing manually takes a free number #1
+ok 39 new signing cannot pick an active retired number without unchecking its rule
+ok 40 snatching an occupied number first asks where the old holder goes (#xx 2)
+ok 41 new signing can snatch an old star number (CR7 takes Cavani #7 style)
+ok 42 displaced old holder is manually moved to the chosen free number #13
+ok 43 whole-team number editor rejects duplicate numbers
+ok 44 invalid whole-team submit is atomic
+ok 45 whole team numbers can be manually reassigned in one submission
+ok 46 youth promotion also leaves the new player unnumbered for manual selection
+ok 47 a loan signing succeeds: 已租借 Giovanni Pasquale 一季（€0.9M）
+ok 48 loan signing also waits for a manual jersey number
+ok 49 v0.10 state migrates
+ok 50 legacy custom vacancy number is migrated into global rules
+ok 51 migrated legacy reserved list is cleared to one source of truth
+ok 52 Milan 3/6 remain active after migration
+ok 53 legacy #2 lock survives as the invisible built-in
+PASS retired & manual numbers 53 checks

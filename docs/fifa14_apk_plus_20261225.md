@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.10.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.10.apk)；v0.9 及更早被 v0.10 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.11.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.11.apk)；v0.10 及更早被 v0.11 替代。
 
 ## 1. v0.2 改了什么
 
@@ -150,3 +150,13 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 平板：资料页合并确认 → 顶部 €41.6M→€39.4M，第3/38轮与训练进度保留，卡片「上次合并 2026/12/26 03:44:53 … 同队球员 10/23，库外 1 人」；重装冷启后预算 €39.4M 与合并时间仍在；原存档 md5 07dd 未变。
 - 测试：native_sync 35 PASS、native_ui smoke PASS；原 53/10/33/20/38 引擎与 national/ai_market/training UI smoke 全部 PASS。
 - 证据：`screenshots/v010_*.png`、`evidence/native_sync_test.log`、`native_ui_test.log`、`native_bridge_tablet.log`、`build_v010.log`。
+
+
+## 15. v0.11：俱乐部永久空缺号码 + 新援手动选号 / 老将让号 / 抢号（2026-12-26）
+
+- 交付 `fifa14-plus-v0.11.apk`：18,988,663 B，SHA-256 `edbd29e98ddfb475b4bd1340c8c37e605ae205575847be53c0ca2a6068aeca51`；平板安装 base.apk sha256 相同。
+- 默认 6 条：Milan #3 Paolo Maldini、#6 Franco Baresi；Sevilla FC #16 Antonio Puerta；Brescia #10 Roberto Baggio；Napoli #10 Diego Maradona；Ajax #14 Johan Cruyff。资料/阵容的号码设置可勾选/取消、删除、新增；停用/删除即解锁。状态保存在现代 localStorage 的 `state.retiredNumberRules`；v0.10 的 `numberRules.reserved` 自动迁移。
+- AC 米兰 #2 内置 bugfix：引擎默认保留给 Mattia De Sciglio (206058)，界面不再提供锁定号码输入框或按钮；原版 Java `NumberRules.apply` 每次执行时强制归位米兰 #2。平板实测用换号把 Amelia 换到 #2 后返回，logcat 自动 `AC 米兰 2 号内置保护：Marco Amelia #2→#3 → Mattia De Sciglio（原 #1）…保留 #3：Marco Amelia #3→#8`；随后恢复备份，存档 md5 回到 07dd。
+- 新援不再自动顺位分号：`attemptBuy` / `loanIn` / `promoteYouth` 给本队的号码为 0（待选号）并自动开新援选号。可手选空号；选占用号先弹「老将改号」给原持有人选新空号，再把号码转给新援；「全队号码」可一次手填全队。平板：Chris Day €0.8M 签入后选手动空号 #10；青训 Kévin Appin 选 #7，Robinho 改穿 #13；全队 32 人号码保存。
+- 测试：新增 retired_numbers 53 项 + number_ui 38 项；总 242 引擎检查 + 5 UI smoke 全 PASS。
+- 证据：`screenshots/v011_*.png`、`evidence/number_tablet.log`、`evidence/retired_numbers_test.log`、`evidence/number_ui_test.log`、`evidence/build_v011.log`。

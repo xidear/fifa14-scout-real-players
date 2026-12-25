@@ -24,7 +24,7 @@ ok(!st.squads[47].includes(999999),'unknown not in squad');
 let pz=st.squads[47].map(id=>world.players[id]).find(p=>p.jersey===11);ok(!!pz,'found #11 to test number change');
 let cn=E.changeNumber(world,st,47,pz.id,10);ok(cn.ok,'can move #11 to vacant #10 in summer number window');eq(E.getJersey(st,world.players[pz.id]),10,'jersey override stored');
 let r3=E.changeNumber(world,st,47,pz.id,3);ok(!r3.ok,'cannot use reserved 3');
-let r2=E.changeNumber(world,st,47,pz.id,2);ok(!r2.ok,'cannot take locked #2 from De Sciglio');
+let r2=E.changeNumber(world,st,47,pz.id,2);ok(!r2.ok,'built-in Milan #2 protection stops ordinary squad number takeover');
 let rswap=E.changeNumber(world,st,47,pz.id,45);ok(rswap.ok,'can swap with team-mate 45');eq(E.getJersey(st,world.players[186627]),10,'Balotelli receives swapped number 10');
 let stClosed=E.startCareer(world,47,{seed:1}); stClosed.week=10; ok(!E.numberWindow(stClosed).open,'number window closes outside summer/winter window'); ok(!E.changeNumber(world,stClosed,47,206058,7).ok,'change rejected when window closed');
 

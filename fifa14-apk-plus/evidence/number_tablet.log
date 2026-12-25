@@ -1,0 +1,7 @@
+# v0.11 number-system tablet evidence (89e96829)
+12-26 05:51:25.940 28932 24780 I JerseyApp: permanent protect team=47 nums=3,6 result=规则已满足，无需改写存档。 
+12-26 05:56:26.782 28932 26006 I JerseyApp: onResume enforce rules: 已应用并校验。回 FIFA14 选「读取选项」读档生效。 AC 米兰 2 号内置保护：Marco Amelia #2→#3 AC 米兰 2 号内置保护 → Mattia De Sciglio（原 #1） 保留 #3：Marco Amelia #3→#8 
+12-26 05:58:46.976 28932 26557 I JerseyApp: onResume enforce rules: 规则已满足，无需改写存档。 
+
+# md5 now:
+07dd4e84751830807b3435291bfbb18c  /sdcard/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51

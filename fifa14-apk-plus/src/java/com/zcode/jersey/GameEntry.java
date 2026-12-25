@@ -157,7 +157,6 @@ public final class GameEntry {
             if (n < 1 || n > 99) throw new IllegalArgumentException("号码必须在 1–99：" + n);
             if (!out.contains(n)) out.add(n);
         }
-        if (out.isEmpty()) throw new IllegalArgumentException("请至少输入一个号码");
         return out;
     }
 
@@ -166,14 +165,14 @@ public final class GameEntry {
         if (text != null) {
             try {
                 NumberRules.Rule r = NumberRules.parse(text).get(team);
-                if (r != null && !r.vacant.isEmpty()) {
+                if (r != null) {
                     StringBuilder sb = new StringBuilder();
                     for (int n : r.vacant) { if (sb.length() > 0) sb.append(','); sb.append(n); }
                     return sb.toString();
                 }
             } catch (Exception ignored) {}
         }
-        return "";
+        return NumberRules.defaultVacant(team);
     }
 
     private static String serialize(Map<Integer, NumberRules.Rule> rules) {
@@ -207,10 +206,9 @@ public final class GameEntry {
         }
         NumberRules.Rule r = rules.get(team);
         if (r == null) { r = new NumberRules.Rule(); r.team = team; rules.put(team, r); }
-        for (int n : numbers) {
-            if (!r.vacant.contains(n)) r.vacant.add(n);
-            r.locked.remove(n); // "permanently vacant" wins over a stale lock
-        }
+        r.vacant.clear();
+        for (int n : numbers) if (!r.vacant.contains(n)) r.vacant.add(n);
+        r.locked.clear(); // the visible #2 lock is gone: it is now a built-in bugfix in NumberRules
         java.util.Collections.sort(r.vacant);
         String serialized = serialize(rules);
         prefs(a).edit().putString(NumberRules.KEY, serialized).apply();
@@ -235,7 +233,7 @@ public final class GameEntry {
             teamView.setTextColor(Color.WHITE);
             teamView.setTextSize(16);
             final EditText nums = new EditText(activity);
-            nums.setHint("一个或多个号码，如 3,6,10");
+            nums.setHint("永久空缺号码，如 3,6（留空保存=解除本队全部）");
             nums.setInputType(InputType.TYPE_CLASS_TEXT);
             nums.setTextSize(17);
             nums.setSelectAllOnFocus(true);
@@ -248,9 +246,9 @@ public final class GameEntry {
                     PlayerIndex.Team t = ix.team(chosen[0]);
                     teamView.setText("球队：" + (t == null ? ("#" + chosen[0]) : (t.name + "（" + t.id + "）")));
                     nums.setText(vacantText(activity, chosen[0]));
-                    note.setText("这些号码永久留空；原来的持有人会被改到其他空号。\n"
-                            + "规则会保存在本机，回到游戏时自动再执行。\n"
-                            + "应用后回 FIFA14「读取选项」重读生涯。");
+                    note.setText("这些号码永久留空，除非以后清空本框保存以解除。\n"
+                            + "原来的持有人会被改到其他空号；AC 米兰 #2 是内置保护，无需输入。\n"
+                            + "规则会保存在本机，回到游戏时自动再执行。应用后回 FIFA14「读取选项」重读生涯。");
                 }
             };
 
@@ -305,7 +303,6 @@ public final class GameEntry {
                             }
                         }).start();
                     })
-                    .setNeutralButton("锁定号码…", (d, w) -> showLockNumbers(activity, chosen[0], ix))
                     .setNegativeButton("取消", null).show();
         } catch (Throwable t) {
             Log.i("permanent protect dialog failed: " + t);

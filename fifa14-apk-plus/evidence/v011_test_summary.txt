@@ -1,0 +1,16 @@
+v0.11 final regression +2026-12-26 06:07:46
+replica_engine=0 PASS 53 checks
+rival_rules=0 PASS rival rules 10 checks
+national_teams=0 PASS national teams 33 checks
+ai_market=0 PASS AI market + academy 20 checks
+training_gestures=0 PASS training + swipe classifier 38 checks
+native_sync=0 PASS native sync 35 checks
+retired_numbers=0 PASS retired & manual numbers 53 checks
+nationals_ui=0 UI national-team smoke PASS
+ai_market_ui=0 UI AI-transfer feed smoke PASS, deals 239
+training_ui=0 UI training programmes + swipe pad smoke PASS
+native_ui=0 UI FifaNative start + original-save merge smoke PASS
+number_ui=0 UI number settings + manual signing/snatch/whole-team smoke PASS 38
+
+edbd29e98ddfb475b4bd1340c8c37e605ae205575847be53c0ca2a6068aeca51  apk/fifa14-plus-v0.11.apk
+18988663 bytes

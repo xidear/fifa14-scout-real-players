@@ -4,7 +4,7 @@
 
 ## 当前有效（以这些为准）
 
-- [fifa14_apk_plus_20261225.md](fifa14_apk_plus_20261225.md) — v0.10：FifaNative 只读原生存档、球队/日期→赛季/资金/阵容合并；含训练专项、3D 上滑射门/侧滑传球、现代足球中心、国家队模式、AI 转会、全俱乐部青训、换号/号码永久保护/死敌规则等（选队、多号、强制改号、自动再执行），另含 v0.2 无第二桌面入口的改造与实测。
+- [fifa14_apk_plus_20261225.md](fifa14_apk_plus_20261225.md) — v0.11：俱乐部永久空缺号码设置、新援手动选号/老将让号/新援抢号、全队号码、AC 米兰 #2 内置保护；含 FifaNative 原生存档合并、训练专项、3D 上滑射门/侧滑传球、现代足球中心、国家队、AI 转会、全俱乐部青训、换号/号码规则等（选队、多号、强制改号、自动再执行），另含 v0.2 无第二桌面入口的改造与实测。
 - [jersey_rules_20261225.md](jersey_rules_20261225.md) — 2.6：号码保护规则（保留空号 / 锁定 #2）、死敌转会解禁、REA+Ghidra 证据与真机验证。
 - [nonroot_jersey_20261225.md](nonroot_jersey_20261225.md) — 2.5：非 root 改号研究（Android CLI 实测、FIFA14 内看到 #99、git 存档与恢复）。
 - [attr_editor_2_4_20261225.md](attr_editor_2_4_20261225.md) — 改能力编辑器 2.4：易用性（触控、未保存确认、还原、状态、清空）与 Android CLI 实测。
@@ -28,6 +28,6 @@
 
 - `scout/main_fifa.db` — md5 `dfa2df76162b8fa0221b0bc727e758e8`，4,141,385 B
 - `scout/newdb_fifa.db` — md5 `11e2438f72f1c5966f26dc4033a29a6f`，4,742,345 B
-- `fifa14-apk-plus/apk/fifa14-plus-v0.10.apk` — SHA-256 `2b5662de1808a7099139ceb8e0f9ccdf5db41a45044e8b7541674acaa18f5613`
+- `fifa14-apk-plus/apk/fifa14-plus-v0.11.apk` — SHA-256 `edbd29e98ddfb475b4bd1340c8c37e605ae205575847be53c0ca2a6068aeca51`
 - `jersey-app/apk/jersey-app.apk` — 2.6 / versionCode 8，SHA-256 `8cf7cbdfa2c44dca9ae1e93433a999619ff928620a2288a47b0f7a69c1759a47`
 - GitHub 提交：`aba9f93`（数据修复）+ 本次文档更新

@@ -1,0 +1,39 @@
+[REPLICA] ready 32564 631
+ok 1 squad page shows permanent vacancies 3 and 6
+ok 2 Milan #2 shown as built-in protection, not an option
+ok 3 squad has 号码设置 and 全队号码 entry points
+ok 4 number settings modal opens
+ok 5 settings list has six built-in checkboxes
+ok 6 settings modal title
+ok 7 old 锁定号码 field is gone
+ok 8 first default is AC Milan #3 Paolo Maldini
+ok 9 unchecking #3 turns the rule inactive
+ok 10 settings modal stays open showing 已停用
+ok 11 checking the box again reactivates #3
+ok 12 deleting Milan #6 removes its permanent-vacancy rule
+ok 13 adding a custom club/number rule works from the settings fields
+ok 14 enabling Milan #5 moved its old holder to a new number
+ok 15 deleting the custom rule works
+ok 16 settings modal closes via 完成
+ok 17 search finds transfer target Chris Day
+ok 18 transfer target detail opens
+ok 19 buying a player leaves him unnumbered (jersey 0) for manual selection
+ok 20 manual signing-number dialog opens automatically after purchase
+ok 21 new-signing picker lists available numbers
+ok 22 new signing can be given a manually chosen free number
+ok 23 number dialog closes after assigning
+ok 24 youth promotion action exists
+ok 25 promoted youth is also unnumbered
+ok 26 youth promotion also opens manual number picker
+ok 27 new-signing picker offers occupied numbers for snatching
+ok 28 picking an occupied number opens the old-player renumber step
+ok 29 old player can choose a new free number
+ok 30 newcomer receives the old star number after the holder moves
+ok 31 displaced old player is renumbered to the manually chosen free number
+ok 32 whole-team number editor has one field per squad player
+ok 33 whole-team submit rejects duplicate numbers and stays open
+ok 34 whole-team manual edit applies swapped number for player A
+ok 35 whole-team manual edit applies swapped number for player B
+ok 36 whole-team dialog closes after valid save
+ok 37 no console errors: 
+UI number settings + manual signing/snatch/whole-team smoke PASS 37
