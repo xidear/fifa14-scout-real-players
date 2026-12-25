@@ -30,7 +30,7 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；成品
 
 - 先 `am force-stop com.ea.game.fifa14_row` 和旧 `com.zcode.jersey`；备份并停用旧悬浮路径（旧 App `disable-user`，Magisk 模块 `fifa14_jersey_auto/disable` 已建）。
 - 完整 root tar 备份：`/data/local/tmp/fifa14_pre_plus_20261225.tar`，3,378,066,432 B，md5 `665ac066a89ffdf76c3d8725b0902433`，包含 app data、device-protected data、`Android/data`（存档+两个 db+全部备份）、`Android/obb`、旧 base.apk。Mac 副本在 `work/fifa14_apk_patch/fifa14_pre_plus_20261225.tar`（不在 git 中）。
-- 卸载原版（UID 10245）→ `adb install fifa14-plus-v0.1.apk`（新 UID **10249**）→ 恢复 tar 的 data/user_de/Android data/obb 四个路径 → `chown` 到 10249、`restorecon -R`、把 `data/data/…/lib` 符号链接从旧 `/data/app/…-7IJA…==/lib/arm` 改到新 `/data/app/…-ygjIYN…==/lib/arm`。
+- 卸载原版（UID 10245）→ `adb install fifa14-plus-v0.1.apk`（新 UID **10249**）→ 恢复 tar 的 data/user_de/Android data/obb 四个路径 → `chown` 到 10249、`restorecon -R`、把 `data/data/…/lib` 符号链接从旧 `/data/app/…-7IJA…==/lib/arm` 改到新 `/data/app/…-ygjIYN…==/lib/arm`。 后来最终版 `adb install -r` 后 Android 又把安装目录换成 `/data/app/com.ea.game.fifa14_row-bair-Dt2qT6KsIbapbU7qA==`，并自动把 data/lib 符号链接指到该目录的 `lib/arm`（`readlink` 已核对）。
 - 恢复后校验：main db `597f52d0883372c636c5328d25eed7cc`，New DB `7a145b18737be40a086405032283253d`，`SAVECAREER.24.12.2026.21.13.51` `07dd4e84751830807b3435291bfbb18c`；与卸载前完全一致。
 - 旧 `.bak_jersey`（`988bd9949676536848fb70ee3f09da7c`）保留为 `…bak_jersey.pre_plus_20261225`；之后测试写的 `.bak_jersey` 是当前存档 `07dd…` 的备份。旧文件没删。
 - Magisk 给新 UID 10249 policy=2（允许 root）；旧 App 的 10246 记录也还在。
@@ -44,7 +44,7 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；成品
    存档 md5：`07dd4e84…` → `b8470c4b`（完整 `b8470c4ba4dce826e5af61e8ada95055`）；自动生成 `.bak_jersey` 正好是改前 `07dd…`。
 3. **回到游戏**：在 Activity 点「打开 FIFA14」回到原 `读取选项` 画面 →「继续职业生涯」→ 阵型设置 → 球队管理，看到 De Sciglio 的蓝衣号为 **1**（原为 #2），见 `screenshots/ingame_desciglio_1.png`。
 4. **恢复**：在 Activity 点「恢复备份」，存档 md5 回 `07dd…`；名单回 #1 Amelia、#2 De Sciglio；pending 按钮消失。随后 `am force-stop` 再核对，md5 仍为 `07dd…`，没有游戏写回覆盖。
-5. **最终版回归**：修完焦点后 `adb install -r`（同签名，数据保留）→ Activity 正常打开且不再弹键盘 → 再做一次 #1→#2 交换，出现「完成并强退游戏（已改 1 处）」，md5 又变 `b8470…` →「恢复备份」回 `07dd…`。最终截图：`screenshots/tablet_swap_done.png`。
+5. **最终版回归**：修完焦点后 `adb install -r`（同签名，数据保留）→ Activity 正常打开且不再弹键盘 → 再做一次 #1→#2 交换，出现「完成并强退游戏（已改 1 处）」，md5 又变 `b8470…` →「恢复备份」回 `07dd…`。最终截图：`screenshots/tablet_swap_done.png`。随后重新启动原 `Fifa14Activity`，经过开头已知的 `false/false` 弹窗与标题页后进入主菜单（`screenshots/tablet_final_game_mainmenu.png`），确认最终安装目录下原生库仍可加载；主菜单时存档 md5 仍为 `07dd…`。
 6. **字节级核对（同逻辑的 Android 14 模拟器样本，非平板存档）**：`save_after_rules.bin` → 交换 #1/#2 后恰改 2 个 roster flags：`0x8b0c 01→02`、`0x8bdc 03→00`；尾部 4B CRC 从 `4ad87779` 变为 `30cd33fc`（非反射 CRC-32，poly 04C11DB7，按小端存），其余 3,423,794 B 全同；回读=内存期望。模拟器样本备份与原件逐字节相同。
 7. `/sdcard/Android/data/.../files/jersey.log` 里保留了本次实际日志：[`fifa14-apk-plus/evidence/jersey_tablet.log`](../fifa14-apk-plus/evidence/jersey_tablet.log)。
 
