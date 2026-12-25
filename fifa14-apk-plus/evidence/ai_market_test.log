@@ -1,0 +1,21 @@
+ok 1 AI clubs have per-season transfer budgets, excluding the user club
+ok 2 quickSimToEnd finishes the 2013/14 season
+ok 3 frequent AI-to-AI market in one season: 239 deals
+ok 4 every AI deal has two different real clubs
+ok 5 AI-only deals never use the user club
+ok 6 user transfer budget is unchanged by AI-only deals
+ok 7 AI budget outflow reconciles with total transfer fees: 1703.6 vs 1703.6
+ok 8 no AI transfer budget goes negative
+ok 9 AI selling never drops a squad below 19 players: min 19
+ok 10 no player appears in two squads after the AI market
+ok 11 player ownership agrees with the last AI transfer for every moved player
+ok 12 AI deals produce their own ai-transfer news type (overview can filter it)
+ok 13 AI deals are recorded with the season for the transfer feed
+ok 14 startNextSeason after the season-end modal works
+ok 15 every AI club gets one academy intake player: 583 clubs / 583 new players
+ok 16 all AI academy intake players are 15–20 years old
+ok 17 AI academy intake does not add to the user squad
+ok 18 user youth candidates (6) remain free and selectable after the AI intake
+ok 19 new season resets AI transfer budgets from team budget baseline
+ok 20 a youth intake news message reports the all-club academy batch
+PASS AI market + academy 20 checks

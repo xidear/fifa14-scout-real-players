@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.7.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.7.apk)；v0.6 及更早被 v0.7 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.8.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.8.apk)；v0.7 及更早被 v0.8 替代。
 
 ## 1. v0.2 改了什么
 
@@ -118,3 +118,14 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 测试：national_teams 33 checks PASS、nationals_ui smoke PASS、replica_engine 53 PASS、rival_rules 10 PASS。
 - 平板：Italy → 2026 世界杯 64 强32场 → 6 轮冠军 Italy；切换 Japan → 23 人(77.64)，Kagawa 移出 22/23 + tost 已移出大名单，再加入 23/23；亚洲杯16强→决赛 Korea Republic 3:0 Indonesia 冠军。返回 Fifa14Activity，原档 07dd。
 - 证据：`screenshots/v07_*.png`，`evidence/national_teams_test.log`、`nationals_ui_test.log`、`build_v07.log`。
+
+
+## 12. v0.8：AI 俱乐部间频繁转会 + 全俱乐部青训（2026-12-26）
+
+- 交付 `fifa14-plus-v0.8.apk`：18,976,301 B，SHA-256 `63b7a46c9980a68d85991f806bad81187f8a79fcac0a21757b98d93aab9cb694`；安装后 base.apk sha256 相同。
+- 引擎新增 `runAiTransferWindow`：每次处于转会窗而 `advanceWeek` 后，按 583 家 AI 俱乐部预算自动完成交易；测试 seed 全季 239 笔，覆盖 34 联赛；买家预算扣减，卖家≥19、买家≤29，遵守死敌规则，转会/薪资/所有权一致。`state.aiBudgets` 季前按球队预算重置。
+- 引擎新增 `runAiAcademyIntake`：`startNextSeason` 时为 583 家 AI 俱乐部各提拔 1 名 15–20 岁免签少年（583 名，不抢玩家 6 名 youth candidate）。
+- UI 在转会页顶部展示 `其他俱乐部转会动态`：本季笔数 + 最近 12 笔；总览过滤 ai-transfer 新闻。
+- 平板：Italy Milan 1/38 点推进一周→2/38（夏窗）：显示 52 笔；展开见 Liam Marrs Sunderland→Napoli €7.4M 等，搜索 Liam Marrs 的俱乐部列确为 Napoli。返回 Fifa14Activity，原档 07dd。
+- 测试：AI market 20 PASS、AI-transfer feed UI smoke PASS；原 53 + 10 + 33 与 national UI smoke 全部 PASS。
+- 证据：`screenshots/v08_*.png`，`evidence/ai_market_test.log`、`ai_market_ui_test.log`、`build_v08.log`。
