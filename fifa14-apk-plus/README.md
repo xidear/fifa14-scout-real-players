@@ -85,7 +85,7 @@
 - 该窗口用本地 WebView 载入 `assets/modern/index.html`（来自已验证的 FIFA14 Replica v0.2 引擎；32,564 名球员、631 队、36 联赛，完全离线）。实测 logcat：`FifaModern: [REPLICA] ready 32564 631`。
 - 平板实测：开始新生涯 → Italy Serie A / Milan → 进入「总览」：2013/14、第 1/38 轮、转会预算 €41.6M、队医/体能教练、赛程、伤病室、号码窗口 开放中。顶部页签有 阵容、战术、转会、球探、训练医疗、赛程、积分榜、赛事、俱乐部、资料。
 - 实测「转会」页：共 15,997 名可搜索球员、夏季转会窗剩 30 天。点 Lionel Messi 的「报价」→ 弹窗显示 **基础身价（能力/年龄/潜力）€53.1M；赛季表现 ×1；购买球队关系 ×1；购买紧迫性 ×1；球员本人意愿 ×1；卖方心理总价 €53.1M**；可输入报价（预算 €41.6M）、提交报价，或先租借一季。页面文字明确 身价 = 基础身价 × 赛季表现 × 买方关系 × 买方紧迫性 × 球员离队意愿。
-- 返回后 `mResumedActivity=Fifa14.Fifa14Activity`，原存档 md5 仍是 `07dd…`，换号/号码保护/现代足球三格都在。现代模式是同一 APK 里的独立经理状态（WebView localStorage），**还没有把它的状态与原 FIFA14 生涯存档/预算合并**。
+- 返回后 `mResumedActivity=Fifa14.Fifa14Activity`，原存档 md5 仍是 `07dd…`，换号/号码保护/现代足球三格都在。现代模式是同一 APK 内的 WebView localStorage 经理状态；v0.10 已通过 FifaNative 只读桥合并原版球队/赛季/资金/阵容上下文。
 - 已重跑随包引擎的测试：`node tests/engine.test.js` → `PASS 53 checks`；`node tests/ui.smoke.test.js` → `UI SMOKE PASS`。
 - 截图：`screenshots/v05_modern_start.png`、`v05_modern_dashboard.png`、`v05_modern_transfer_page.png`、`v05_modern_value_breakdown.png`、`v05_back_to_fifa_menu.png`。
 
@@ -141,7 +141,7 @@ python3 build_apk.py --out apk/fifa14-plus-v0.10.apk
 
 ## 验证摘要（v0.10）
 
-- `apksigner verify`：v1/v2/v3 全过；1 个 signer，`CN=FIFA14 Jersey`。平板安装的 APK sha256 与成品相同（`e176fbed…`）。
+- `apksigner verify`：v1/v2/v3 全过；1 个 signer，`CN=FIFA14 Jersey`。平板安装的 APK sha256 与成品相同（`2b5662de…`）。
 - 平板 Android 10（`89e96829`）：v0.2→v0.3 same-signature `install -r` 成功，`aapt2 dump badging` 只列出 `Fifa14Activity` 一个 launchable。
 - 主菜单右侧同时显示 `换号`、`号码保护`。`号码保护` 弹窗：队 Milan(47)、选择球队弹出全量列表；选择 `1. FC Kaiserslautern(29)` 后 title/field 更新；输入 `2` 保存 → 日志 `保留 #2：Mattia De Sciglio #2→#3`，md5 `07dd…`→`35cae40f…`（与 07dd 字节 diff 只有 1 个 roster flag 字节 + 4 字节 CRC）；reread 生涯阵型中 De Sciglio 显示 #3、换号名单 #1/#3/#4/#5/#7…（#2 空）。
 - 自动再执行：再在「换号」把 Amelia 改成受保护的 #2，回游戏后 onResume 自动在后台应用规则 → `保留 #2：Marco Amelia #2→#6`，名单 #2 又空；输入 `2,6` 再次保存 → `保留 #6：Marco Amelia #6→#8`。
@@ -156,10 +156,10 @@ python3 build_apk.py --out apk/fifa14-plus-v0.10.apk
 - v0.7：国家队 Italy 开 64 队世界杯并六轮夺冠；切 Japan 后 23 人名单移出 Kagawa→22、加回→23；开 16 队亚洲杯到冠军。详见 v0.7 段与 v07_*.png。
 - v0.6：平板打开 死敌规则 → 对 Milan↔Inter 选 永不交易 保存，重开列表显示；Samir Handanovič 五因子显示「死敌规则：Inter ↔ Milan 永不交易」，提交 €25.8M 报价被 toast 拒绝、预算不变。再改为 必须溢价 25% 保存，五因子关系 ×1.3/正式要价 €33.5M（原 €25.8M）；改回后仍可编辑；原 53 项+新 10 项测试通过。返回 FIFA14 后原存档 07dd 未变。
 
-## 尚未包含 / 下一步
+## 状态与边界
 
-- v0.5 的「现代足球中心」是一个**独立现代经理状态**，尚未和原 FIFA14 的原生存档/预算/比赛跨年合并。原版生涯仍照常进行。
-- 国家队、欧洲杯/美洲杯/亚洲杯与 2026 64 队世界杯已在 v0.7 实现；AI 球队之间频繁转会、全俱乐部青训已在 v0.8 实现。v0.10 补齐原生存档桥、预算/赛季/阵容上下文合并。尚需：最终全量逐项复测与验收。**不要把它当作全目标已验收。**
+- 原始目标的功能均已实现并有回归/平板记录：换号与号码保护、现代经理引擎、国家队、AI 市场/青训、训练专项与 3D 滑射拆分；v0.10 补齐 FifaNative 只读原生存档桥和球队/日期→赛季/资金/阵容上下文合并。
+- 边界：现代赛程、比赛与赛季演进走本 APK 的现代引擎；原版 SAVECAREER 只读（球队、日期、资金与阵容快照），不回写，不把现代轮次写进 FIFA14 原版流程。国家队杯赛也是现代引擎内的独立赛事。
 
 ## 测试时对平板做的设备侧改动
 
