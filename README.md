@@ -2,6 +2,8 @@
 
 **语言：** 中文 · [English](README.en.md) · [Español](README.es.md) · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
+**2026-12-25 新增：** [FIFA14 Plus：把改号功能并入原版 FIFA14 APK（非悬浮、只并入改号）](fifa14-apk-plus/README.md)。成品：`fifa14-apk-plus/apk/fifa14-plus-v0.1.apk`。签名变了，安装前先读 README。
+
 两个互相独立的部分：
 
 1. **球探真实球员池**：把原版 FIFA14 数据库里 `400000–416281` 的 16,282 个假球员全部替换成真实职业球员（2014–2026 大赛名单 + FIFA15–FC26 评分），并给 1,826 名原版已有球员写入历史最高潜力。配套两个 `fifa.db`，覆盖即用；也附推送脚本。

@@ -2,6 +2,8 @@
 
 **Languages:** [中文](README.md) · **English** · [Español](README.es.md) · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
+**New 2026-12-25:** [FIFA14 Plus: the jersey editor built into the original FIFA14 APK (non-floating; number editing only)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.1.apk`. The signature changes; read the README before installing.
+
 This repository contains two independent parts:
 
 1. **Scout real-player pool** — replaces all 16,282 fake players (`400000–416281`) in the original FIFA 14 database with real professional footballers (2014–2026 tournament squads + FIFA15–FC26 ratings), and writes historical maximum potential for the 1,826 players already present in the original database. Two drop-in `fifa.db` files and push scripts are included.

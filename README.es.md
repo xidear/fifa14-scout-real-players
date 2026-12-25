@@ -2,6 +2,8 @@
 
 **Idiomas:** [中文](README.md) · [English](README.en.md) · **Español** · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
+**Novedad 2026-12-25:** [FIFA14 Plus: editor de dorsales integrado en el APK original de FIFA14 (no flotante; solo dorsales)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.1.apk`. La firma cambia; lee el README antes de instalar.
+
 Este repositorio contiene dos partes independientes:
 
 1. **Cantera de jugadores reales para ojeadores** — sustituye los 16.282 jugadores ficticios (`400000–416281`) de la base de datos original de FIFA 14 por futbolistas profesionales reales (convocatorias de torneos 2014–2026 + valoraciones FIFA15–FC26) y escribe la máxima puntuación histórica de potencial para los 1.826 jugadores que ya existían en la base original. Incluye dos archivos `fifa.db` listos para copiar y scripts de despliegue.
