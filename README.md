@@ -1,7 +1,9 @@
 # FIFA14 Replica — 技术资料与验证记录
 
 **FIFA14 Replica / Matchday 14** 是一个与原版 FIFA14 完全隔离的离线经理模式复刻的**公开技术文档**。
-游戏源码、导出数据与 APK 未开源；这个仓库只放技术资料、设计说明与真机截图。
+游戏源码、导出数据与 APK 未开源；这个分支只放技术资料、设计说明与真机截图。
+
+> 公开地址：<https://github.com/xidear/fifa14-scout-real-players/tree/fifa14-replica-notes>（原项目公共仓库的 docs-only 分支，原 `main` 未改）。
 
 ![FIFA14 Replica 在平板上的总览](docs/screenshots/04_overview_fixed.png)
 
