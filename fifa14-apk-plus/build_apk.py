@@ -57,7 +57,7 @@ def patch_smali(dec: Path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--base', default=str(ROOT / 'base' / 'fifa14_base.apk'))
-    ap.add_argument('--out', default=str(ROOT / 'apk' / 'fifa14-plus-v0.2.apk'))
+    ap.add_argument('--out', default=str(ROOT / 'apk' / 'fifa14-plus-v0.3.apk'))
     ap.add_argument('--apktool-jar', default=os.environ.get('APKTOOL_JAR'))
     ap.add_argument('--android-home', default=os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT'))
     ap.add_argument('--build-tools', default=os.environ.get('BUILD_TOOLS'))

@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.2.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.2.apk)。v0.1（多了一个桌面入口的过渡版）已被 v0.2 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.3.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.3.apk)；v0.2 及 v0.1 已被 v0.3 替代。
 
 ## 1. v0.2 改了什么
 
@@ -50,16 +50,28 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；成品
 9. 同逻辑的字节级样本（Android 14 模拟器，非平板档）：`save_after_rules.bin` → 交换 #1/#2 后恰改 2 个 roster flags：`0x8b0c 01→02`、`0x8bdc 03→00`；尾部 4B CRC 从 `4ad87779` 变 `30cd33fc`（非反射 CRC-32，poly 04C11DB7，小端存），其余 3,423,794 B 全同。
 10. 当前设备日志在 [`fifa14-apk-plus/evidence/jersey_tablet.log`](../fifa14-apk-plus/evidence/jersey_tablet.log)（看到 23:45:59 的 direct verified OK / apply ok=true 与 23:48:37 restore ok=true）。
 
-## 5. APK 与构建
+## 5. v0.2 APK 与构建
 
 - 最终测试成品：**16,362,401 B，SHA-256 `58d7ec2fe4d5f721575e68cbdb193fbc318e8d7bb8cab0b5c7d01bf63fceb202`**。
 - 基座：16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636`。
 - `apksigner verify`：v1/v2/v3 true，1 signer。`aapt2 dump badging`：同包名，targetSdk 18，**1 个 launchable activity** `com.ea.game.fifa14.Fifa14Activity`。
 - `build_apk.py` 现在会：apktool 解码 → 改 manifest（非 launcher JerseyActivity）→ 用 `patch_smali()` 给 `Fifa14Activity.onResume` 插 `GameEntry.install` → javac+d8 → apktool 打包 → 加入 `classes2.dex` → zipalign → apksigner。本次产出的 v0.2 即上机测试的文件。构建日志 `evidence/build_v02.log`。
 
-## 6. 边界
+## 6. v0.2 边界
 
 - 改号入口是 `Fifa14Activity` 自己窗口里追加的普通 TextView，**不是** EA `.apt` 脚本里的 Native 菜单项；但已无第二桌面入口/第二 app，不申请悬浮窗，不走 WindowManager overlay。
 - 只改存档；不改变游戏转会时 EA 的自动选号逻辑；转会/新签约后还可能需手动改或应用「号码规则」。
 - 改能力编辑器未并入；原独立改号 App 仍在旧项目里。
 - 只在 Mi Pad 4 / Android 10 / 原版 1.3.6 验证；其他设备/OBB/targetSdk 未验证。
+
+
+## 7. v0.3：号码永久保护（2026-12-26）
+
+- 交付：`fifa14-apk-plus/apk/fifa14-plus-v0.3.apk`，16,366,497 B，SHA-256 `e176fbedc5de86b431be66c1a96a46b64e5d113e9ab47c9a3ebde714acb1dd0c`。同签名 `adb install -r` 到 v0.2；UID 10249、`lib` 符号链接随 Android 自动更新，安装后 `pm path` 确认 `/data/app/com.ea.game.fifa14_row-SC44CdU1alazNDD4b_pGaQ==/base.apk`，其 sha256 与成品一致。
+- `GameEntry.install()` 现在在 Fifa14Activity 窗口里放一个竖向两格 panel：`换号`（bounds `[1765,533][1913,596]`，打开 JerseyActivity）和 `号码保护`（`[1765,603][1913,666]`，弹「号码永久保护」）。仍不是新增 LAUNCHER，`aapt2 dump badging` 只有 Fifa14Activity。
+- 号码保护弹窗：显示当前球队（Milan 47）；「选择球队」打开全量球队列表（实测选 `1. FC Kaiserslautern (29)` 后标题与输入更新，选后未保存即取消）；EditText 可输入一个或多个 1–99 号码（`2` 与 `2,6` 都实测）；「保存并执行」把该队号码加入 `number_rules`（保留其他队的 vacant/locked），马上调 `NumberRules.apply`。
+- 实测 保护 #2：`保留 #2：Mattia De Sciglio #2→#3`，存档 md5 `07dd4e84…`→`35cae40ff950fa7f233c053e642cef18`。与 07dd 的字节 diff 恰 5 个：offset 35805 一个 roster flag（2→3）+ 尾部 4B CRC；没有动队伍/阵容字节。经「读取选项 → 继续职业生涯」后，阵型设置里 De Sciglio 球衣显示 3；换号名单 #1,#3,#4,#5…，没有 #2。
+- 自动规则：`GameEntry.install()` 每次 Fifa14Activity.onResume 读取 prefs 中已存 `number_rules` 并在线程里 `NumberRules.apply`。实测在换号里把 Marco Amelia #1 → 受保护 #2（写盘 md5 由 `35ca…`→`c32dfc…`），点「返回游戏」后无其它手工操作，log 自动 `onResume enforce rules: … 保留 #2：Marco Amelia #2→#6`，md5 变 `13f9f8…`；换号名单里 #2 消失、Amelia 到 #6。再输入 `2,6` → `保留 #6：Marco Amelia #6→#8`（md5 `466a0d85…`）。
+- 测试结束清理：编辑器「恢复备份」回 `07dd…` → force-stop → 用 root 删 `shared_prefs/jersey.xml` 的 `number_rules`（保留 team_id=47）→ 重开 Fifa14 主菜单；md5 07dd、main db 597f52d0…、New DB 7a145b18…，无残留规则。
+- 新证据截图：`screenshots/v03_mainmenu_panel.png`（两格入口）、`v03_protect_dialog.png`、`v03_protect_force_result.png`、`v03_team_picker.png`、`v03_team_selected.png`、`v03_ingame_de_sciglio_3.png`、`v03_roster_no2.png`、`v03_multi_protect_result.png`、`v03_auto_enforce_roster.png`。日志 `evidence/jersey_tablet.log`（00:14:04 enforce、00:15:55 `nums=2,6`）。
+- 本阶段只完成换号入口 + 号码永久保护；其余目标仍在 todo（动态身价/OVR/伤病/国家队等）。
