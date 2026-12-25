@@ -4,7 +4,7 @@
 
 ## 当前有效（以这些为准）
 
-- [fifa14_apk_plus_20261225.md](fifa14_apk_plus_20261225.md) — v0.5：现代足球中心嵌入 FIFA14 窗口；含 换号/号码永久保护/限时窗口/锁定号码 + Replica 完整现代经理引擎（选队、多号、强制改号、自动再执行），另含 v0.2 无第二桌面入口的改造与实测。
+- [fifa14_apk_plus_20261225.md](fifa14_apk_plus_20261225.md) — v0.6：现代足球中心 + 可配置死敌转会规则（永不交易 / 自定义溢价）；含换号/号码永久保护/限时窗口/锁定号码 + 现代经理引擎（选队、多号、强制改号、自动再执行），另含 v0.2 无第二桌面入口的改造与实测。
 - [jersey_rules_20261225.md](jersey_rules_20261225.md) — 2.6：号码保护规则（保留空号 / 锁定 #2）、死敌转会解禁、REA+Ghidra 证据与真机验证。
 - [nonroot_jersey_20261225.md](nonroot_jersey_20261225.md) — 2.5：非 root 改号研究（Android CLI 实测、FIFA14 内看到 #99、git 存档与恢复）。
 - [attr_editor_2_4_20261225.md](attr_editor_2_4_20261225.md) — 改能力编辑器 2.4：易用性（触控、未保存确认、还原、状态、清空）与 Android CLI 实测。
@@ -28,6 +28,6 @@
 
 - `scout/main_fifa.db` — md5 `dfa2df76162b8fa0221b0bc727e758e8`，4,141,385 B
 - `scout/newdb_fifa.db` — md5 `11e2438f72f1c5966f26dc4033a29a6f`，4,742,345 B
-- `fifa14-apk-plus/apk/fifa14-plus-v0.5.apk` — SHA-256 `167a5f3e3b4f7d2327bb47fa955277b5a78213c41fdb85475b578276675c281f`
+- `fifa14-apk-plus/apk/fifa14-plus-v0.6.apk` — SHA-256 `33a476491769cf9b95af3b313a839b15c686cd97e13a88fc70f1b0463877ac5c`
 - `jersey-app/apk/jersey-app.apk` — 2.6 / versionCode 8，SHA-256 `8cf7cbdfa2c44dca9ae1e93433a999619ff928620a2288a47b0f7a69c1759a47`
 - GitHub 提交：`aba9f93`（数据修复）+ 本次文档更新

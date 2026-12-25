@@ -2,7 +2,7 @@
 
 **Languages:** [中文](README.md) · **English** · [Español](README.es.md) · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
-**New 2026-12-25:** [FIFA14 Plus: number editing added inside FIFA14’s own window (v0.5, no second launcher icon; number editing only)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.5.apk`. The signature changes; read the README before installing.
+**New 2026-12-25:** [FIFA14 Plus: number editing added inside FIFA14’s own window (v0.6, no second launcher icon; number editing only)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.6.apk`. The signature changes; read the README before installing.
 
 This repository contains two independent parts:
 

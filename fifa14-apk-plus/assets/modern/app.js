@@ -28,7 +28,7 @@ function init(){
     bindUI(); showStart(); $('boot').hidden=true; log('ready',D.meta.players,D.meta.teams);
   }catch(err){showFatal(err)}
 }
-function ensureState(){ if(!state)return; if(!state.scout)state.scout={rating:12,assignments:[]}; if(!state.askingPrices)state.askingPrices={}; if(!state.listed)state.listed={}; if(E.ensureCareer&&!E.ensureCareer(world,state))throw new Error('无法升级生涯存档'); }
+function ensureState(){ if(!state)return; if(!state.scout)state.scout={rating:12,assignments:[]}; if(!state.askingPrices)state.askingPrices={}; if(!state.listed)state.listed={}; if(!state.rivalRules)state.rivalRules={}; if(E.ensureCareer&&!E.ensureCareer(world,state))throw new Error('无法升级生涯存档'); }
 function showFatal(err){var b=$('boot');if(b){b.hidden=false;b.innerHTML='<div class="brandmark">!</div><h1 style="margin:0">载入失败</h1><div class="bootline">'+esc(err&&err.message||err)+'<br>请返回桌面重新打开；若仍失败，清除应用数据。</div>'}try{log('FATAL',err&&err.stack||err)}catch(e){}}
 window.addEventListener('error',function(ev){log('JSERROR',ev.message,ev.filename,ev.lineno);if($('boot')&&!$('boot').hidden)showFatal(ev.error||new Error(ev.message))});
 
@@ -267,7 +267,7 @@ function renderTransfers(){
   var win=E.transferWindow(state); var pending=pendingOffers().length;
   var tabs='<div class="subtabs" role="tablist" aria-label="转会子页"><button type="button" role="tab" class="subtab" id="ttabBuy" aria-selected="'+(transferTab==='buy'?'true':'false')+'" data-act="transfer-tab" data-ttab="buy">引援市场</button><button type="button" role="tab" class="subtab" id="ttabSell" aria-selected="'+(transferTab==='sell'?'true':'false')+'" data-act="transfer-tab" data-ttab="sell">出售 · 报价'+(pending?' ('+pending+')':'')+'</button></div>';
   var panel='<div role="tabpanel" aria-labelledby="'+(transferTab==='buy'?'ttabBuy':'ttabSell')+'">'+(transferTab==='buy'?renderBuy():renderSell())+'</div>';
-  return '<div class="pagehead"><div><h1>转会</h1><p>身价 = 基础身价 × 赛季表现 × 买方关系 × 买方紧迫性 × 球员离队意愿。所有数字都来自当前赛季数据，不是固定常数。</p></div><div class="headright"><span class="chip '+(win.open?'ok':'')+'">'+esc(win.label)+(win.open?' · 还剩 '+win.daysLeft+' 天':'')+'</span><span class="chip info">预算 '+money(state.budgetM)+'</span></div></div>'+tabs+panel;
+  return '<div class="pagehead"><div><h1>转会</h1><p>身价 = 基础身价 × 赛季表现 × 买方关系 × 买方紧迫性 × 球员离队意愿。所有数字都来自当前赛季数据，不是固定常数。</p></div><div class="headright"><span class="chip '+(win.open?'ok':'')+'">'+esc(win.label)+(win.open?' · 还剩 '+win.daysLeft+' 天':'')+'</span><span class="chip info">预算 '+money(state.budgetM)+'</span><button class="btn small" type="button" data-act="rival-rules">死敌规则 '+Object.keys(state.rivalRules||{}).length+'</button></div></div>'+tabs+panel;
 }
 function transferCandidates(){
   var q=(transferQuery||'').trim().toLowerCase(); var arr=D.players.filter(function(p){var tid=currentTeamId(p.id);if(!tid||tid===state.teamId)return false;var tt=world.teams[tid];if(!tt||tt.leagueId===78||tt.leagueId===2028)return false;if(q&&p.name.toLowerCase().indexOf(q)<0)return false;if(transferPos!=='ALL'&&posGroup(p.pos)!==transferPos)return false;return true});
@@ -405,12 +405,32 @@ function renderAbout(){
 function refreshKeepingFocus(id){var el=$(id);var pos=el&&el.selectionStart!=null?el.selectionStart:null;refresh(true);var n=$(id);if(n){n.focus();if(pos!=null){try{n.setSelectionRange(pos,pos)}catch(e){}}}}
 function replaceModal(fn){modalAfterClose=fn;$('modal').close()}
 
+function rivalKeyName(k){var z=String(k).split('-');var a=Number(z[0]),b=Number(z[1]);return (world.teams[a]?world.teams[a].name:'队'+a)+' ↔ '+(world.teams[b]?world.teams[b].name:'队'+b)}
+function openRivalRules(){
+  var rr=state.rivalRules||(state.rivalRules={});
+  var teams=world.data.teams.filter(function(t){return t.id&&t.id!==0&&t.leagueId!==78&&t.leagueId!==2028&&world.teams[t.id]}).slice().sort(function(a,b){return (world.teams[a.id].name||'').localeCompare(world.teams[b.id].name||'','zh-CN')});
+  var defaultA=state.teamId;var rivals=world.teams[defaultA].rivals||[];var defaultB=rivals[0]||(teams[0]?teams[0].id:defaultA);
+  var optsA=teams.map(function(t){return '<option value="'+t.id+'"'+(t.id===defaultA?' selected':'')+'>'+esc(world.teams[t.id].name)+' · '+esc(leagueOf(t.leagueId).name)+'</option>'}).join('');
+  var optsB=teams.map(function(t){return '<option value="'+t.id+'"'+(t.id===defaultB?' selected':'')+'>'+esc(world.teams[t.id].name)+' · '+esc(leagueOf(t.leagueId).name)+'</option>'}).join('');
+  var rows=Object.keys(rr).map(function(k){var r=rr[k];var desc=r.mode==='block'?'永不交易':'必须溢价 +'+Number(r.pct||0)+'%';return '<div class="rowgap" style="justify-content:space-between;border-bottom:1px solid #1d3b2e;padding:5px 0"><span class="small">'+esc(rivalKeyName(k))+'</span><span><span class="chip">'+esc(desc)+'</span> <button type="button" class="btn small" data-act="rival-rule-del" data-key="'+k+'">删除</button></span></div>'}).join('')||'<p class="tiny muted">尚无自定义规则：死敌仍按默认 +18%；其他对阵按同联赛/豪门等基础关系。</p>';
+  var body='<p class="small muted">配置两支俱乐部之间的转会规则（双向生效）。<b>永不交易</b> 会阻止买、卖、报价和租借；<b>必须溢价</b> 会用你填写的百分比替代默认关系系数，仍允许交易。未配置的死敌默认 +18%。</p>'+'<div class="twocol"><div class="formfield"><label for="rivalA">球队 A</label><select id="rivalA" name="rivalA" class="field">'+optsA+'</select></div><div class="formfield"><label for="rivalB">球队 B</label><select id="rivalB" name="rivalB" class="field">'+optsB+'</select></div></div>'+'<div class="twocol"><div class="formfield"><label for="rivalMode">规则</label><select id="rivalMode" name="rivalMode" class="field"><option value="premium">必须溢价（才可交易）</option><option value="block">永不交易</option></select></div><div class="formfield"><label for="rivalPct">溢价（%）</label><input id="rivalPct" name="rivalPct" class="field" type="number" min="0" max="500" step="1" value="25"></div></div>'+'<h3 style="margin-bottom:4px">已配置（'+Object.keys(rr).length+'）</h3>'+rows;
+  openModal({title:'死敌转会规则',body:body,submitLabel:'保存这条规则',onSubmit:function(f){
+    var a=Number(f.elements.rivalA.value),b=Number(f.elements.rivalB.value),mode=f.elements.rivalMode.value,pct=Number(f.elements.rivalPct.value);
+    if(!a||!b||a===b){toast('请选择两支不同的球队',true);return false}
+    var key=Math.min(a,b)+'-'+Math.max(a,b);
+    if(mode==='block') state.rivalRules[key]={mode:'block',pct:0};
+    else {if(!(pct>=0)||pct>500){toast('溢价请输入 0–500 的百分数',true);return false} state.rivalRules[key]={mode:'premium',pct:Math.round(pct*10)/10};}
+    saveState();refresh(true);toast('已保存死敌规则：'+rivalKeyName(key));return true;
+  }});
+}
 function onClick(ev){
   var closer=ev.target.closest&&ev.target.closest('[data-close-modal]'); if(closer){$('modal').close();return}
   var el=ev.target.closest&&ev.target.closest('[data-act]'); if(!el)return;
   var act=el.getAttribute('data-act'); var pid=el.getAttribute('data-pid')?Number(el.getAttribute('data-pid')):null;
   try{
-    if(act==='tab'){switchTab(el.getAttribute('data-tab'))}
+    if(act==='rival-rules'){openRivalRules()}
+    else if(act==='rival-rule-del'){var rk=el.getAttribute('data-key');if(state.rivalRules){delete state.rivalRules[rk];saveState();refresh(true);if($('modal').open)replaceModal(function(){openRivalRules()});toast('已删除死敌规则')}}
+    else if(act==='tab'){switchTab(el.getAttribute('data-tab'))}
     else if(act==='resume'){currentTab='overview';refresh(false);switchTab('overview')}
     else if(act==='start-new'){startNewCareer()}
     else if(act==='advance'){advanceGame()}

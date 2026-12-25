@@ -1,0 +1,27 @@
+const fs=require('fs'), vm=require('vm'), assert=require('assert'), path=require('path');
+const root=path.join(__dirname,'..','assets','modern');
+const ctx={console}; ctx.window={}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'replica_data.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'engine.js'),'utf8'),ctx);
+const E=ctx.Engine, D=ctx.window.REPLICA_DATA, world=E.buildWorld(D); let n=0;
+function ok(c,m){assert.ok(c,m); n++; console.log('ok',n,m)}
+let st=E.startCareer(world,47,{seed:1}); st.budgetM=500; st.wageBudgetM=1000;
+const rival=44, pid=world.squads.get(rival)[0], key=Math.min(47,rival)+'-'+Math.max(47,rival);
+const base=E.valueBreakdown(world,st,world.players[pid],47);
+ok(/\+18%/.test(base.relationship.why),'unconfigured derby keeps default +18%');
+st.rivalRules={}; st.rivalRules[key]={mode:'block',pct:0};
+const block=E.valueBreakdown(world,st,world.players[pid],47);
+ok(block.relationship.blocked===true,'block flag visible in five-factor breakdown');
+ok(E.isRivalBlocked(world,st,47,rival)&&E.isRivalBlocked(world,st,rival,47),'block is symmetric');
+let ab=E.attemptBuy(world,st,pid,999,()=>0.5); ok(!ab.ok&&/永不交易/.test(ab.msg),'blocked derby rejects any buy bid with a clear message');
+let ln=E.loanIn(world,st,pid,()=>0.3); ok(!ln.ok&&/永不交易/.test(ln.msg),'blocked derby rejects loan-in too');
+st.rivalRules[key]={mode:'premium',pct:40}; const prem=E.valueBreakdown(world,st,world.players[pid],47);
+ok(prem.relationship.factor>block.relationship.factor && /\+40%/.test(prem.relationship.why),'custom premium 40% replaces the default relationship factor');
+st.budgetM=500; st.wageBudgetM=1000; ab=E.attemptBuy(world,st,pid,prem.total,()=>0.5);
+ok(ab.ok,'custom-premium derby can still be bought at the new value');
+let s2=E.startCareer(world,47,{seed:2}); s2.rivalRules={}; s2.rivalRules[key]={mode:'block',pct:0}; s2.budgetM=500; s2.wageBudgetM=1000;
+let os=E.generateOffers(world,s2,()=>0.6); ok(os.every(o=>o.fromTeam!==rival),'AI buyer offers never select a blocked rival');
+let of={id:'test-rival',playerId:world.squads.get(47)[0],fromTeam:rival,amount:9,max:12,week:0,status:'pending',breakdown:base}; s2.offers=[of];
+let rr=E.respondToOffer(world,s2,of.id,10,()=>0.5); ok(!rr.ok&&of.status==='rejected','pending rival offer is rejected after block is set');
+delete s2.rivalRules[key]; ok(!E.isRivalBlocked(world,s2,47,rival),'deleting the rule restores the default rival relationship');
+console.log('PASS rival rules',n,'checks');

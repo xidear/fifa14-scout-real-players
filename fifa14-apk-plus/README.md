@@ -1,15 +1,15 @@
-# FIFA14 Plus：原版窗口内号码系统 + 现代足球中心（v0.5）
+# FIFA14 Plus：原版窗口内号码系统 + 现代足球中心（v0.6）
 
 改号功能做在 **FIFA14 游戏自己的窗口里**，没有第二个桌面图标、不是独立 App。`Fifa14Activity` 窗口右侧中部有一组两格控件：**「换号」** 打开号码名单；**「号码保护」** 弹出永久留空对话框。点「返回游戏」回到刚才的游戏画面。
 
-> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎。请用 v0.5。
+> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎；v0.6 又把它里的死敌转会改成可配置的「永不交易 / 自定义溢价 xx%」。请用 v0.6。
 
 ## 成品
 
 | 文件 | 值 |
 |---|---|
-| APK | [`apk/fifa14-plus-v0.5.apk`](apk/fifa14-plus-v0.5.apk) |
-| 大小 / SHA-256 | 18,968,039 B / `167a5f3e3b4f7d2327bb47fa955277b5a78213c41fdb85475b578276675c281f` |
+| APK | [`apk/fifa14-plus-v0.6.apk`](apk/fifa14-plus-v0.6.apk) |
+| 大小 / SHA-256 | 18,968,039 B / `33a476491769cf9b95af3b313a839b15c686cd97e13a88fc70f1b0463877ac5c` |
 | 原始基座 | [`base/fifa14_base.apk`](base/fifa14_base.apk)，16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636` |
 | 包名 / 版本 | `com.ea.game.fifa14_row` / 1.3.6（versionCode 136，未改；OBB 仍是 `main.136…obb`） |
 | 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity`、`ModernActivity` 均 `exported=false`、无 intent-filter |
@@ -33,6 +33,14 @@
 - **锁定号码**：在「号码保护」弹窗底部新增「锁定号码…」。点它 → 列出本队球员（`#号码  姓名 (pid)`）→ 选人 → 确认 1–99 号 → 把 `号码=球员ID` 写进同一条 `number_rules` 并立即 `NumberRules.apply`。实测选 Mattia De Sciglio（#2，pid 206058）输入 2 保存，保存 `47||2=206058`，提示「规则已满足」。
 - **锁定的自动恢复**：规则存好后在「换号」把 Marco Amelia #1→#2，和 De Sciglio 交换（De Sciglio #1、Amelia #2）。点「返回游戏」后无操作，日志自动 `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`；名单回到 #2 De Sciglio、#3 Amelia。
 - 截图：`screenshots/v04_number_window_status.png`、`v04_protect_dialog_lock_button.png`、`v04_lock_player_picker.png`、`v04_lock_number_dialog.png`、`v04_lock_enforce_roster.png`、`v04_window_closed_status.png`、`v04_window_closed_toast.png`。
+
+## v0.6：可配置死敌转会规则（已实测）
+
+- 在「转会」页右上角有「死敌规则 N」按钮 → 弹窗可选 **球队 A / 球队 B**（全部俱乐部；默认 Milan ↔ Inter），规则选 **永不交易** 或 **必须溢价（才可交易）**，填 `溢价（%）`；下方可看到并删除已配置规则。规则按球队对对称生效（如 47↔44 与 44↔47）。
+- **永不交易**：报价/买人提交被挡（toast「死敌规则：Inter ↔ Milan 永不交易」），租入同样被挡；AI 买家候选与待处理报价也跳过该对。弹窗计入「已配置」。
+- **必须溢价 xx%**：不用默认的 +18%，改用你填的百分比替代关系系数。实测把同一对的规则从 永不交易 改成 必须溢价 25% 后，Samir Handanovič 的「购买球队关系」系数从 1 变为 1.3，正式要价从 €25.8M 变为 €33.5M，弹窗仍可提交。
+- 引擎回归：新增 `tests/rival_rules.test.js` → `PASS rival rules 10 checks`（block、40% 自定义、双向、买/租/报价路径、删除恢复默认）；原 53 项引擎测试仍 `PASS 53 checks`。
+- 截图：`screenshots/v06_rival_rules_modal.png`、`v06_rival_mode_block_selected.png`、`v06_rival_block_saved.png`、`v06_block_value_breakdown.png`、`v06_block_reject_toast.png`、`v06_premium25_saved.png`、`v06_premium_breakdown.png`。
 
 ## v0.5：现代足球中心（已实测）
 
@@ -87,14 +95,14 @@ ANDROID_HOME=/path/to/android-sdk \
 FIFA14_PLUS_KEYSTORE=/path/to/release.keystore \
 FIFA14_PLUS_KS_PASS=file:/path/to/password.txt \
 FIFA14_PLUS_KEY_ALIAS=jersey \
-python3 build_apk.py --out apk/fifa14-plus-v0.5.apk
+python3 build_apk.py --out apk/fifa14-plus-v0.6.apk
 ```
 
-脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.5 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
+脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.6 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
 
 完整实测记录见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。
 
-## 验证摘要（v0.5）
+## 验证摘要（v0.6）
 
 - `apksigner verify`：v1/v2/v3 全过；1 个 signer，`CN=FIFA14 Jersey`。平板安装的 APK sha256 与成品相同（`e176fbed…`）。
 - 平板 Android 10（`89e96829`）：v0.2→v0.3 same-signature `install -r` 成功，`aapt2 dump badging` 只列出 `Fifa14Activity` 一个 launchable。
@@ -105,10 +113,12 @@ python3 build_apk.py --out apk/fifa14-plus-v0.5.apk
 - v0.4：install -r 保留数据；编辑器状态显示夏窗开放（至 2013-09-15）；临时改存档日期为 2013-10-01 并 CRC 校验后刷新变「已关闭」，点改只 toast。锁定号码选人→输入 2 保存 `47||2=206058`；换号 Amelia→#2 后回游戏，onResume 自动「锁定 #2 → De Sciglio（原 #1）」并把 Amelia 移到 #3；恢复 07dd 后清空规则。安装的 APK sha256 = 成品。
 - v0.5：`install -r` 后主菜单出现第三格「现代足球」；点开 log `[REPLICA] ready 32564 631`；Milan 开生涯到 1/38 轮，转会页 Messi 五因子 €53.1M 弹窗；返回 Fifa14Activity 后存档 07dd 未变；launchable 仍只有 Fifa14Activity。
 
+- v0.6：平板打开 死敌规则 → 对 Milan↔Inter 选 永不交易 保存，重开列表显示；Samir Handanovič 五因子显示「死敌规则：Inter ↔ Milan 永不交易」，提交 €25.8M 报价被 toast 拒绝、预算不变。再改为 必须溢价 25% 保存，五因子关系 ×1.3/正式要价 €33.5M（原 €25.8M）；改回后仍可编辑；原 53 项+新 10 项测试通过。返回 FIFA14 后原存档 07dd 未变。
+
 ## 尚未包含 / 下一步
 
 - v0.5 的「现代足球中心」是一个**独立现代经理状态**，尚未和原 FIFA14 的原生存档/预算/比赛跨年合并。原版生涯仍照常进行。
-- 尚需核实/补齐的目标：国家队与欧洲杯/美洲杯/亚洲杯/世界杯（2026 64 队）等现代引擎可能没有的模块，以及与原生生涯的合并。**不要把它当作全目标已验收。**
+- 尚需核实/补齐的目标：国家队与欧洲杯/美洲杯/亚洲杯/世界杯（2026 64 队）等现代引擎可能没有的模块；AI 球队之间频繁转会；以及与现代生涯存档的合并。**不要把它当作全目标已验收。**
 
 ## 测试时对平板做的设备侧改动
 

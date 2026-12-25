@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.5.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.5.apk)；v0.4 及更早被 v0.5 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.6.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.6.apk)；v0.5 及更早被 v0.6 替代。
 
 ## 1. v0.2 改了什么
 
@@ -97,3 +97,14 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 点「返回游戏」后 mResumedActivity=Fifa14Activity；07dd 存档 md5 未变；三格入口存在。重跑 Replica engine.test.js → PASS 53 checks；ui.smoke.test.js → UI SMOKE PASS。
 - 边界：这是一个同 APK 窗口内的**独立 modern 状态**（WebView localStorage），还不与原 FIFA14 生涯存档/预算合并；国家队/洲际杯/2026 64队世界杯等仍未确认/补齐。
 - 截图：v05_modern_start.png、v05_modern_dashboard.png、v05_modern_transfer_page.png、v05_modern_value_breakdown.png、v05_back_to_fifa_menu.png。
+
+
+## 10. v0.6：可配置死敌转会规则（2026-12-26）
+
+- 交付 `fifa14-plus-v0.6.apk`：18,968,039 B，SHA-256 `33a476491769cf9b95af3b313a839b15c686cd97e13a88fc70f1b0463877ac5c`；安装后 base.apk sha256 相同。
+- 引擎：`state.rivalRules` 以 `minTeamId-maxTeamId` 为 key；`rivalRuleFor/isRivalBlocked` 先于默认死敌 +18% 生效。block 使 `relationshipFactor` 标记 blocked；premium 以用户 pct 替换默认死敌/同联赛/跨联赛的关系系数（其他豪门 +5% 等仍照常叠加）。`attemptBuy`、`generateOffers` 过滤、`respondToOffer`、`loanIn`、`loanOut` 都接入 block。
+- 页面：转会页右上「死敌规则 N」按钮 → 弹窗选两队/模式/百分比；默认 Milan↔Inter；可列出并删除规则。实测将 Milan↔Inter 设 永不交易 并保存，再用搜索框搜 `Samir` 打开 Inter 门将 Samir Handanovič：五因子显示「死敌规则：Inter ↔ Milan 永不交易」，提交 €25.8M 报价被 toast 拒绝、预算 €41.6M 不变；重开弹窗显示已配置 1。
+- 再将同一对改为 必须溢价 25%（默认值）保存：五因子显示关系系数 1.3（+25% 且含豪门 +5% → 1.3125 四舍五入）、正式要价 €33.5M（之前 €25.8M）。之后关闭弹窗「返回游戏」→ Fifa14Activity，原存档 07dd、三格按钮不变。
+- `tests/rival_rules.test.js`：10 项全部 PASS（默认 18%、block symmetric、买/租、40% 自定义、AI offer 过滤、pending offer 拒绝、删除恢复默认）。原 53 项 engine tests 重新 PASS（evidence/engine_v05_rival_tests.log）。
+- 证据：v06_rival_rules_modal.png、v06_rival_mode_block_selected.png、v06_rival_block_saved.png、v06_block_value_breakdown.png、v06_block_reject_toast.png、v06_premium25_saved.png、v06_premium_breakdown.png；日志 rival_rules_test.log / build_v06.log。
+- 仍缺：国家队/洲际杯/2026 64队世界杯、AI 俱乐部之间频繁转会、现代状态与原版生涯合并等。

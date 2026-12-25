@@ -2,7 +2,7 @@
 
 **Idiomas:** [中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [日本語](README.ja.md) · **Português** · [Русский](README.ru.md) · [العربية](README.ar.md)
 
-**Novo 2026-12-25:** [FIFA14 Plus: edição de números adicionada dentro da própria janela do FIFA14 (v0.5, sem segundo ícone; apenas números)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.5.apk`. A assinatura muda; leia o README antes de instalar.
+**Novo 2026-12-25:** [FIFA14 Plus: edição de números adicionada dentro da própria janela do FIFA14 (v0.6, sem segundo ícone; apenas números)](fifa14-apk-plus/README.md). APK: `fifa14-apk-plus/apk/fifa14-plus-v0.6.apk`. A assinatura muda; leia o README antes de instalar.
 
 Este repositório contém duas partes independentes:
 

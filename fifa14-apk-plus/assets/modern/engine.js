@@ -530,6 +530,7 @@
   }
   function loanIn(world,state,pid,rng){
     const win=transferWindow(state); if(!win.open) return {ok:false,msg:win.label}; const p=world.players[pid]; if(!p) return {ok:false,msg:'找不到球员'}; const from=playerTeamOf(world,state,pid); if(from===state.teamId) return {ok:false,msg:'这名球员已在本队'};
+    if(isRivalBlocked(world,state,from,state.teamId)) return {ok:false,msg:'死敌规则：与 '+world.teams[from].name+' 永不交易，不能租借'};
     if((state.loans||[]).some(l=>l.playerId===pid)) return {ok:false,msg:'该球员已有租借安排'};
     if((state.loans||[]).filter(l=>l.toTeam===state.teamId).length>=4) return {ok:false,msg:'本队最多同时租借 4 人'};
     const fee=round1(Math.max(.2,playerValueBaseM(p,state)*0.09)); if(fee>state.budgetM) return {ok:false,msg:'租借预算不足：需要 €'+fee+'M'};
@@ -541,7 +542,7 @@
   function loanOut(world,state,pid,rng){
     const win=transferWindow(state); if(!win.open) return {ok:false,msg:win.label}; if(!(state.squads[state.teamId]||[]).includes(pid)) return {ok:false,msg:'球员不在本队'};
     if((state.loans||[]).some(l=>l.playerId===pid)) return {ok:false,msg:'该球员已有租借安排'};
-    const p=world.players[pid]; const pool=(state.leagueMembers[state.leagueId]||[]).filter(tid=>tid!==state.teamId); if(!pool.length) return {ok:false,msg:'没有可接收的俱乐部'};
+    const p=world.players[pid]; const pool=(state.leagueMembers[state.leagueId]||[]).filter(tid=>tid!==state.teamId&&!isRivalBlocked(world,state,state.teamId,tid)); if(!pool.length) return {ok:false,msg:'没有可接收的俱乐部（死敌规则已排除了对手）'};
     const to=pool[Math.floor((rng||Math.random)()*pool.length)]; state.squads[state.teamId]=state.squads[state.teamId].filter(id=>id!==pid); state.squads[to]=(state.squads[to]||[]).concat(pid); state.playerTeam[pid]=to;
     state.loans.push({playerId:pid,fromTeam:state.teamId,toTeam:to,feeM:0,season:state.seasonStartYear});
     state.news.push({week:state.week,type:'loan',text:p.name+' 外租至 '+world.teams[to].name+' 一季'}); return {ok:true,msg:'已外租 '+p.name+' 至 '+world.teams[to].name+' 一季',to};
@@ -916,10 +917,19 @@
     let f=1+clamp((avg-6.6)*0.16,-0.14,0.24)+clamp(g90*0.055,0,0.24)-Math.min(0.12,st.injuryWeeks*0.006)-clamp((st.subOffBefore60/Math.max(1,st.apps))*0.08,0,0.1);
     f=round1(clamp(f,0.82,1.45)); return {factor:f,note:'赛季评分 '+avg.toFixed(2)+' · '+st.goals+'球/'+st.assists+'助 · 缺阵 '+st.injuryWeeks+' 周'};
   }
+  function rivalRuleFor(world,state,a,b){
+    if(!state||!state.rivalRules||!a||!b||a===b) return null;
+    var k=Math.min(Number(a),Number(b))+'-'+Math.max(Number(a),Number(b));
+    return state.rivalRules[k]||null;
+  }
+  function isRivalBlocked(world,state,a,b){ const r=rivalRuleFor(world,state,a,b); return !!(r&&r.mode==='block'); }
   function relationshipFactor(world,state,sellerId,buyerId){
     const seller=world.teams[sellerId],buyer=world.teams[buyerId]; let f=1,why=[];
     if(sellerId===buyerId) return {factor:1,why:'本队估值'}; if(!seller||!buyer) return {factor:1,why:'未知俱乐部关系'};
-    if((seller.rivals||[]).includes(buyerId)){ f*=1.18; why.push('死敌购买 +18%'); }
+    const rr=rivalRuleFor(world,state,sellerId,buyerId);
+    if(rr&&rr.mode==='block') return {factor:1,why:'死敌规则：'+seller.name+' ↔ '+buyer.name+' 永不交易',blocked:true};
+    if(rr&&rr.mode==='premium'){ const pct=Math.max(0,Number(rr.pct)||0); f*=1+pct/100; why.push('死敌规则 溢价 +'+pct+'%'); }
+    else if((seller.rivals||[]).includes(buyerId)){ f*=1.18; why.push('死敌购买 +18%'); }
     else if(teamLeagueOf(world,state,sellerId)===teamLeagueOf(world,state,buyerId)){ f*=1.05; why.push('同联赛购买 +5%'); }
     else why.push('跨联赛购买 基础');
     if(buyer.rating-seller.rating>=6){ f*=1.05; why.push('豪门议价 +5%'); }
@@ -973,6 +983,7 @@
   function attemptBuy(world,state,playerId,bidM,rng){
     const p=world.players[playerId], seller=playerTeamOf(world,state,playerId), buyer=state.teamId; const win=transferWindow(state);
     if(!win.open) return {ok:false,msg:win.label}; if(seller===buyer) return {ok:false,msg:'这名球员已经在本队'};
+    if(isRivalBlocked(world,state,seller,buyer)) return {ok:false,msg:'死敌规则：'+world.teams[seller].name+' 与 '+world.teams[buyer].name+' 永不交易'};
     if(!(bidM>0)) return {ok:false,msg:'请输入报价'}; if(bidM>state.budgetM) return {ok:false,msg:'转会预算不足：现有 €'+state.budgetM+'M'};
     if((state.loans||[]).some(l=>l.playerId===playerId)) return {ok:false,msg:'该球员正处于租借期，赛季末租借结束后再报价'};
     const wage=playerWageFor(p,state); if(round1(wageBillM(state)+wage)>state.wageBudgetM+0.001) return {ok:false,msg:'工资预算不足：签下后年薪 €'+round1(wageBillM(state)+wage)+'M，超过预算 €'+state.wageBudgetM+'M'};
@@ -990,7 +1001,7 @@
     let cands=ids.filter(id=>!already.has(id)&&!((state.loans||[]).some(l=>l.playerId===id&&l.toTeam===state.teamId))); if(!cands.length) return [];
     if(state.listed) { const listed=cands.filter(id=>state.listed[id]); if(listed.length) cands=listed; }
     const p=world.players[cands[Math.floor(rng()*cands.length)]];
-    const buyerPool=world.data.teams.filter(t=>t.id!==state.teamId&&t.id!==0&&t.leagueId!==78&&t.leagueId!==2028&&t.budgetM>=2); if(!buyerPool.length) return [];
+    const buyerPool=world.data.teams.filter(t=>t.id!==state.teamId&&t.id!==0&&t.leagueId!==78&&t.leagueId!==2028&&t.budgetM>=2&&!isRivalBlocked(world,state,state.teamId,t.id)); if(!buyerPool.length) return [];
     const buyer=buyerPool[Math.floor(rng()*buyerPool.length)]; const bd=valueBreakdown(world,state,p,buyer.id);
     const amount=round1(Math.max(0.3,bd.total*(0.82+rng()*0.25))); const max=round1(Math.max(amount,bd.total*(1.04+rng()*0.16)));
     const offer={id:'o'+(state.offers.length+1)+'-'+(state.week||0)+'-'+buyer.id,playerId:p.id,fromTeam:buyer.id,amount,max,week:state.week,status:'pending',breakdown:bd};
@@ -998,6 +1009,7 @@
   }
   function respondToOffer(world,state,offerId,askM,rng){
     const o=(state.offers||[]).find(x=>x.id===offerId); if(!o) return {ok:false,msg:'找不到报价'}; if(o.status!=='pending') return {ok:false,msg:'报价已处理'};
+    if(isRivalBlocked(world,state,state.teamId,o.fromTeam)){ o.status='rejected'; return {ok:false,msg:'死敌规则：与 '+world.teams[o.fromTeam].name+' 永不交易，报价作废'}; }
     askM=round1(Number(askM)); if(!(askM>0)) return {ok:false,msg:'请输入有效要价'};
     if(askM<=o.max || askM<=o.amount){ const fee=Math.min(o.amount,askM)>=o.amount?o.amount:Math.min(o.max,askM); completeTransfer(world,state,o.playerId,state.teamId,o.fromTeam,Math.max(o.amount,askM<=o.max?askM:o.amount)); o.status='accepted'; return {ok:true,msg:'成交！'+world.players[o.playerId].name+' 以 €'+round1(Math.max(o.amount,askM<=o.max?askM:o.amount))+'M 售出',accepted:true}; }
     if(askM<=Math.round(o.max*1.05)){ const fee=askM; completeTransfer(world,state,o.playerId,state.teamId,o.fromTeam,fee); o.status='accepted'; return {ok:true,msg:'买方接受你的 €'+askM+'M 要价，成交！',accepted:true}; }
@@ -1025,6 +1037,6 @@
     return done;
   }
 
-  const Engine={POS_NAMES,POS_ZH,ATTR_KEYS,ATTR_ZH,WEIGHTS,FIT,FORMATION_DEFS,RULEBOOK,TIER_GROUPS,EURO_SLOTS,rating,roleFit,buildWorld,effectiveAge,effectiveOvr,effectiveAttrs,effectiveAttr,attrShiftArray,encodeAttrShift,migrateAttrDelta,updateAttrsByDelta,attrGrowthFactors,getJersey,statsFor,worldStatsArray,encodeWorldStats,seasonStatsFor,makeFixtures,startCareer,numberWindow,transferWindow,pickXI,teamSetup,currentRulebook,simulateMatch,simulateQuick,addTableResult,advanceWeek,weeklyInjuryRoll,finishSeason,startNextSeason,playerValueBaseM,performanceFactor,relationshipFactor,urgencyFactor,willingnessFactor,valueBreakdown,askingPriceFor,changeNumber,completeTransfer,attemptBuy,generateOffers,respondToOffer,quickSimToEnd,sortedTable,teamStrength,teamPosition,playerTeamOf,lockOwner,freeNumber,usedNumbers,hash,mulberry32,poisson,assignScout,tickScout,eligibleLeagueIds,initLeagueMembership,initWorldSeason,memberIds,teamLeagueOf,leagueTableFor,sortedLeagueTeamIds,leagueWeekPlayed,simulateWorldRound,simulateWorldWeek,finishWorldSeason,computePromotionChanges,applyPromotionChanges,initSeasonCups,playCupRound,maybePlayCups,zeroTable,domesticCupTeamIds,europeCupTeamIds,chooseEuropeTeamIds,cupSchedule,playerWageFor,wageBillM,wageHeadroomM,initContracts,renewContract,returnLoans,rolloverContracts,ensureMinimumSquad,initBoard,updateBoardForMatch,evaluateBoard,initYouth,promoteYouth,loanIn,loanOut,tickSuspensions,applyMatchCards,ensureCareer,rebuildAllSquads};
+  const Engine={POS_NAMES,POS_ZH,ATTR_KEYS,ATTR_ZH,WEIGHTS,FIT,FORMATION_DEFS,RULEBOOK,TIER_GROUPS,EURO_SLOTS,rating,roleFit,buildWorld,effectiveAge,effectiveOvr,effectiveAttrs,effectiveAttr,attrShiftArray,encodeAttrShift,migrateAttrDelta,updateAttrsByDelta,attrGrowthFactors,getJersey,statsFor,worldStatsArray,encodeWorldStats,seasonStatsFor,makeFixtures,startCareer,numberWindow,transferWindow,pickXI,teamSetup,currentRulebook,simulateMatch,simulateQuick,addTableResult,advanceWeek,weeklyInjuryRoll,finishSeason,startNextSeason,playerValueBaseM,performanceFactor,relationshipFactor,rivalRuleFor,isRivalBlocked,urgencyFactor,willingnessFactor,valueBreakdown,askingPriceFor,changeNumber,completeTransfer,attemptBuy,generateOffers,respondToOffer,quickSimToEnd,sortedTable,teamStrength,teamPosition,playerTeamOf,lockOwner,freeNumber,usedNumbers,hash,mulberry32,poisson,assignScout,tickScout,eligibleLeagueIds,initLeagueMembership,initWorldSeason,memberIds,teamLeagueOf,leagueTableFor,sortedLeagueTeamIds,leagueWeekPlayed,simulateWorldRound,simulateWorldWeek,finishWorldSeason,computePromotionChanges,applyPromotionChanges,initSeasonCups,playCupRound,maybePlayCups,zeroTable,domesticCupTeamIds,europeCupTeamIds,chooseEuropeTeamIds,cupSchedule,playerWageFor,wageBillM,wageHeadroomM,initContracts,renewContract,returnLoans,rolloverContracts,ensureMinimumSquad,initBoard,updateBoardForMatch,evaluateBoard,initYouth,promoteYouth,loanIn,loanOut,tickSuspensions,applyMatchCards,ensureCareer,rebuildAllSquads};
   if(typeof module!=='undefined'&&module.exports) module.exports=Engine; else globalThis.Engine=Engine;
 })();

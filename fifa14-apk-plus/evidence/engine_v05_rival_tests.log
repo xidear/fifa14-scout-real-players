@@ -1,0 +1,55 @@
+ok 1 all 32564 players exported
+ok 2 631 teams
+ok 3 36 leagues
+ok 4 De Sciglio found
+ok 5 De Sciglio plays for AC Milan, not Italy
+ok 6 De Sciglio shirt 2 from DB
+ok 7 De Sciglio primary pos is RB
+ok 8 attr bits parsed (finishing 32)
+ok 9 Balotelli is club-linked Milan (not national team)
+ok 10 Messi is club-linked Barcelona (not Argentina/World XI)
+ok 11 Milan 3 and 6 vacant at start
+ok 12 Milan has rival data for relationship factor
+ok 13 double round-robin has 38 rounds for 20 teams
+ok 14 Milan plays 38 fixtures
+ok 15 each pair meets home and away
+ok 16 career starts before round 1
+ok 17 number window is open at start
+ok 18 summer transfer window is open at start
+ok 19 Milan squad from DB
+ok 20 unknown not in squad
+ok 21 found #11 to test number change
+ok 22 can move #11 to vacant #10 in summer number window
+ok 23 jersey override stored
+ok 24 cannot use reserved 3
+ok 25 cannot take locked #2 from De Sciglio
+ok 26 can swap with team-mate 45
+ok 27 Balotelli receives swapped number 10
+ok 28 number window closes outside summer/winter window
+ok 29 change rejected when window closed
+ok 30 value breakdown present and positive
+ok 31 value total equals rounded product of five factors
+ok 32 very low bid rejected
+ok 33 large bid accepted
+ok 34 bought player joined squad
+ok 35 playerTeam override stored
+ok 36 stats object remains readable/optional
+ok 37 incoming offer generated in open window
+ok 38 custom asking price accepted at buyer amount
+ok 39 offer marked accepted
+ok 40 season end reached after final round
+ok 41 the season has many injuries, not FIFA14 sparse (3861)
+ok 42 season review covers all 32564 players
+ok 43 Milan players got rating changes
+ok 44 rating offsets persisted for a wide player set
+ok 45 next season starts
+ok 46 year increments for year-aware rules
+ok 47 seasonEnd cleared
+ok 48 week resets
+ok 49 injuries cleared in pre-season
+ok 50 2014/15 still uses the 2013-era handball interpretation
+ok 51 2017/18 switches to deliberate/non-natural arm rule
+ok 52 2020/21 has modern five-sub/arm-position rules
+ok 53 2021/22 strict arm outline rule
+
+PASS 53 checks

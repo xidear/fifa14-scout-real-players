@@ -1,0 +1,11 @@
+ok 1 unconfigured derby keeps default +18%
+ok 2 block flag visible in five-factor breakdown
+ok 3 block is symmetric
+ok 4 blocked derby rejects any buy bid with a clear message
+ok 5 blocked derby rejects loan-in too
+ok 6 custom premium 40% replaces the default relationship factor
+ok 7 custom-premium derby can still be bought at the new value
+ok 8 AI buyer offers never select a blocked rival
+ok 9 pending rival offer is rejected after block is set
+ok 10 deleting the rule restores the default rival relationship
+PASS rival rules 10 checks
