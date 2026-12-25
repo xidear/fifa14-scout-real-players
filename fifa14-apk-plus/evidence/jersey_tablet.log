@@ -124,7 +124,7 @@
 12-26 00:14:04.429 I [Thread-19] read: direct 3423800 bytes in 13ms
 12-26 00:14:04.541 I [Thread-19] write: start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 bytes=3423800 crc=0x5a73443
 12-26 00:14:04.621 I [Thread-19] write: direct verified OK in 147ms
-12-26 00:14:04.621 I [Thread-19] onResume enforce rules: 已应用并校验。回 FIFA14 选「读取选项」读档生效。 保留 #2：Marco Amelia #2→#6 
+12-26 00:14:04.621 I [Thread-19] onResume enforce rules: 已应用并校验。回 FIFA14 选「读取选项」读档生效。 保留 #2：Marco Amelia #2→#6
 12-26 00:14:25.311 I [main] JerseyActivity.onCreate
 12-26 00:14:25.325 I [Thread-21] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
 12-26 00:14:25.333 I [Thread-21] read: direct 3423800 bytes in 7ms
@@ -132,11 +132,11 @@
 12-26 00:14:25.471 I [Thread-21] save names: 11541 (pid 213666=Ruben Loftus-Cheek)
 12-26 00:14:25.579 I [Thread-21] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
 12-26 00:15:31.670 I [Thread-22] read: direct 3423800 bytes in 11ms
-12-26 00:15:31.716 I [Thread-22] onResume enforce rules: 规则已满足，无需改写存档。 
+12-26 00:15:31.716 I [Thread-22] onResume enforce rules: 规则已满足，无需改写存档。
 12-26 00:15:55.045 I [Thread-24] read: direct 3423800 bytes in 10ms
 12-26 00:15:55.173 I [Thread-24] write: start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 bytes=3423800 crc=0x700ef1ed
 12-26 00:15:55.251 I [Thread-24] write: direct verified OK in 146ms
-12-26 00:15:55.252 I [Thread-24] permanent protect team=47 nums=2,6 result=已应用并校验。回 FIFA14 选「读取选项」读档生效。 保留 #6：Marco Amelia #6→#8 
+12-26 00:15:55.252 I [Thread-24] permanent protect team=47 nums=2,6 result=已应用并校验。回 FIFA14 选「读取选项」读档生效。 保留 #6：Marco Amelia #6→#8
 12-26 00:18:34.423 I [main] JerseyActivity.onCreate
 12-26 00:18:34.434 I [Thread-28] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
 12-26 00:18:34.442 I [Thread-28] read: direct 3423800 bytes in 7ms
@@ -165,7 +165,7 @@
 12-26 00:47:54.425 I [Thread-13] save loaded size=3423800 headerTeam=47 useTeam=47 blocks=587 rows=23 checksum=true
 12-26 00:48:53.297 I [main] read: direct 3423800 bytes in 7ms
 12-26 00:49:27.970 I [Thread-15] read: direct 3423800 bytes in 21ms
-12-26 00:49:28.025 I [Thread-15] lock number team=47 pid=206058 number=2 result=规则已满足，无需改写存档。 
+12-26 00:49:28.025 I [Thread-15] lock number team=47 pid=206058 number=2 result=规则已满足，无需改写存档。
 12-26 00:50:11.157 I [main] JerseyActivity.onCreate
 12-26 00:50:11.168 I [Thread-18] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
 12-26 00:50:11.207 I [Thread-18] read: direct 3423800 bytes in 7ms
@@ -187,7 +187,7 @@
 12-26 00:50:30.431 I [Thread-21] read: direct 3423800 bytes in 8ms
 12-26 00:50:30.544 I [Thread-21] write: start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 bytes=3423800 crc=0xe0bd885c
 12-26 00:50:30.632 I [Thread-21] write: direct verified OK in 156ms
-12-26 00:50:30.633 I [Thread-21] onResume enforce rules: 已应用并校验。回 FIFA14 选「读取选项」读档生效。 给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1） 
+12-26 00:50:30.633 I [Thread-21] onResume enforce rules: 已应用并校验。回 FIFA14 选「读取选项」读档生效。 给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）
 12-26 00:50:58.900 I [main] JerseyActivity.onCreate
 12-26 00:50:58.915 I [Thread-23] save load start path=/storage/emulated/0/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51
 12-26 00:50:58.923 I [Thread-23] read: direct 3423800 bytes in 7ms
