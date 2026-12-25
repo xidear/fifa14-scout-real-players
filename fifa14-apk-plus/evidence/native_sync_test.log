@@ -1,0 +1,36 @@
+ok 1 September date maps to the 2013/14 season [2013 === 2013]
+ok 2 January date belongs to the prior-start season [2013 === 2013]
+ok 3 July starts the next season [2014 === 2014]
+ok 4 invalid dates reject [null === null]
+ok 5 season formatting [2013/14 === 2013/14]
+ok 6 a real-shaped FifaNative context normalizes
+ok 7 native season derived from date [2013 === 2013]
+ok 8 funds kept as exact euro amount [39372100 === 39372100]
+ok 9 native roster preserved [3 === 3]
+ok 10 malformed bridge JSON fails clearly
+ok 11 missing date fails clearly
+ok 12 missing team fails clearly
+ok 13 first native merge succeeds and is marked first
+ok 14 modern baseline budget [41.6 === 41.6]
+ok 15 first merge sets transfer budget from original funds [39.4 === 39.4]
+ok 16 report has budget before [41.6 === 41.6]
+ok 17 report has budget after [39.4 === 39.4]
+ok 18 matching 2013 season needed no change [false === false]
+ok 19 roster snapshot records 3 players already in modern squad [3 === 3]
+ok 20 native save context persisted on state [47 === 47]
+ok 21 date persisted [2013-09-14 === 2013-09-14]
+ok 22 merge timestamp persisted [2026-12-26T03:00:00.000Z === 2026-12-26T03:00:00.000Z]
+ok 23 overlap stat persisted [3 === 3]
+ok 24 second merge is a delta sync [false === false]
+ok 25 unchanged native funds do not overwrite modern spending [30 === 30]
+ok 26 original-funds increase of €1.0M is merged into the modern budget [31 === 31]
+ok 27 delta reported [1 === 1]
+ok 28 first-season calendar is aligned to the native date season
+ok 29 after a completed season the modern calendar is preserved [2012 === 2012]
+ok 30 season conflict is reported rather than silently overwritten
+ok 31 team mismatch is rejected with an explanatory error
+ok 32 rejected merge does not change budget [41.6 === 41.6]
+ok 33 rejected merge does not persist native snapshot [undefined === undefined]
+ok 34 roster overlap only counts real modern squad players [1 === 1]
+ok 35 a player missing from the 32564 dataset is reported as unknown, not dropped [1 === 1]
+PASS native sync 35 checks

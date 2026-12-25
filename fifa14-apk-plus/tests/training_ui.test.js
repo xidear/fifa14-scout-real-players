@@ -2,7 +2,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
 const {JSDOM}=require('/Users/xidear/Projects/fifa14-replica/work/domtest/node_modules/jsdom');
 const root=path.join(__dirname,'..','assets','modern'); const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:'http://localhost/',runScripts:'outside-only',pretendToBeVisual:true}); const w=dom.window;
 if(!w.HTMLDialogElement.prototype.showModal){w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');this.dispatchEvent(new w.Event('open'))};w.HTMLDialogElement.prototype.close=function(){if(!this.hasAttribute('open'))return;this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))}}
-let errors=[]; w.console.error=function(){errors.push([...arguments].join(' '))}; for(const f of ['engine.js','replica_data.js','match3d.js','nations.js','app.js']) w.eval(fs.readFileSync(path.join(root,f),'utf8'));
+let errors=[]; w.console.error=function(){errors.push([...arguments].join(' '))}; for(const f of ['engine.js','replica_data.js','match3d.js','nations.js','native_sync.js','app.js']) w.eval(fs.readFileSync(path.join(root,f),'utf8'));
 const doc=w.document,q=s=>doc.querySelector(s),tick=()=>new Promise(r=>setTimeout(r,0));
 (async()=>{
  q('[data-act=start-new]').click(); await tick(); assert.equal(q('#app').hidden,false,'new career opened');

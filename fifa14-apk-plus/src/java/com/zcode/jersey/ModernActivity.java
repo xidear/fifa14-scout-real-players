@@ -8,12 +8,20 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.util.List;
+import java.util.Locale;
 
 /** In-window home for the modern-football engine adapted from FIFA14 Replica. */
 public final class ModernActivity extends Activity {
@@ -73,12 +81,65 @@ public final class ModernActivity extends Activity {
                 return true;
             }
         });
+        web.addJavascriptInterface(new NativeBridge(this), "FifaNative");
         web.loadUrl("file:///android_asset/modern/index.html");
         Log.i(TAG, "ModernActivity opened from FIFA14; loading embedded engine");
 
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
+    }
+
+    /** Read-only view of the original FIFA14 career save for the embedded modern engine. */
+    static final class NativeBridge {
+        private final android.content.Context ctx;
+        NativeBridge(android.content.Context c) { ctx = c; }
+
+        private static String fail(String message) {
+            try { return new JSONObject().put("ok", false).put("error", message).toString(); }
+            catch (Exception e) { return "{\"ok\":false,\"error\":\"native bridge error\"}"; }
+        }
+
+        @JavascriptInterface
+        public String context() {
+            try {
+                String path = SaveBackend.newestPath();
+                if (path == null) return fail("找不到原版 SAVECAREER 存档");
+                byte[] data = SaveBackend.read(ctx, path);
+                if (data == null) return fail("原版 SAVECAREER 读取失败");
+                int team = SaveBackend.headerTeam(data);
+                if (team <= 0) return fail("原生存档缺球队头");
+                int[] d = NumberWindow.date(data);
+                long funds = data.length >= 20
+                        ? ((long) (data[16] & 255)) | (((long) (data[17] & 255)) << 8)
+                        | (((long) (data[18] & 255)) << 16) | (((long) (data[19] & 255)) << 24) : 0L;
+                List<SaveBackend.Block> blocks = SaveBackend.parse(data);
+                SaveBackend.Block teamBlock = SaveBackend.teamBlock(blocks, team);
+                JSONArray roster = new JSONArray();
+                if (teamBlock != null) {
+                    for (SaveBackend.Row row : teamBlock.list) {
+                        roster.put(new JSONObject().put("pid", row.pid).put("number", row.jersey()));
+                    }
+                }
+                JSONObject out = new JSONObject();
+                out.put("ok", true);
+                out.put("path", path);
+                out.put("file", new File(path).getName());
+                out.put("teamId", team);
+                out.put("funds", funds);
+                out.put("date", d == null ? "" : String.format(Locale.US, "%04d-%02d-%02d", d[0], d[1], d[2]));
+                out.put("roster", roster);
+                out.put("rosterCount", teamBlock == null ? 0 : teamBlock.rows);
+                Log.i(TAG, "FifaNative context team=" + team + " funds=" + funds + " roster=" + roster.length());
+                return out.toString();
+            } catch (Throwable e) {
+                Log.e(TAG, "FifaNative context failed", e);
+                return fail("原生存档读取失败：" + e.getMessage());
+            }
+        }
+
+        @JavascriptInterface
+        public void log(String msg) { Log.i(TAG, "native: " + msg); }
     }
 
     private int dp(int v) {

@@ -1,15 +1,15 @@
-# FIFA14 Plus：原版窗口内号码系统 + 现代足球中心（v0.9）
+# FIFA14 Plus：原版窗口内号码系统 + 现代足球中心（v0.10）
 
 改号功能做在 **FIFA14 游戏自己的窗口里**，没有第二个桌面图标、不是独立 App。`Fifa14Activity` 窗口右侧中部有一组两格控件：**「换号」** 打开号码名单；**「号码保护」** 弹出永久留空对话框。点「返回游戏」回到刚才的游戏画面。
 
-> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎；v0.6 又把它里的死敌转会改成可配置的「永不交易 / 自定义溢价 xx%」；v0.7 再增加国家队模式、欧洲杯/美洲杯/亚洲杯与 64 队世界杯；v0.8 加入其他俱乐部之间的频繁转会与全俱乐部青训；v0.9 加入每周训练专项、按训练质量/年龄/伤病调整成长曲线，并把 3D 训练赛上滑射门与左右/下滑传球拆开。请用 v0.9。
+> v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎；v0.6 又把它里的死敌转会改成可配置的「永不交易 / 自定义溢价 xx%」；v0.7 再增加国家队模式、欧洲杯/美洲杯/亚洲杯与 64 队世界杯；v0.8 加入其他俱乐部之间的频繁转会与全俱乐部青训；v0.9 加入每周训练专项、按训练质量/年龄/伤病调整成长曲线，并把 3D 训练赛上滑射门与左右/下滑传球拆开；v0.10 通过 FifaNative 桥只读原版 SAVECAREER，把球队/日期→赛季/资金/阵容上下文与现代状态合并。请用 v0.10。
 
 ## 成品
 
 | 文件 | 值 |
 |---|---|
-| APK | [`apk/fifa14-plus-v0.9.apk`](apk/fifa14-plus-v0.9.apk) |
-| 大小 / SHA-256 | 18,976,301 B / `2884a2c89f215f930585ad6567382eca4585b2e90bbdb1d99b566bab5e7e5272` |
+| APK | [`apk/fifa14-plus-v0.10.apk`](apk/fifa14-plus-v0.10.apk) |
+| 大小 / SHA-256 | 18,980,471 B / `2b5662de1808a7099139ceb8e0f9ccdf5db41a45044e8b7541674acaa18f5613` |
 | 原始基座 | [`base/fifa14_base.apk`](base/fifa14_base.apk)，16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636` |
 | 包名 / 版本 | `com.ea.game.fifa14_row` / 1.3.6（versionCode 136，未改；OBB 仍是 `main.136…obb`） |
 | 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity`、`ModernActivity` 均 `exported=false`、无 intent-filter |
@@ -33,6 +33,15 @@
 - **锁定号码**：在「号码保护」弹窗底部新增「锁定号码…」。点它 → 列出本队球员（`#号码  姓名 (pid)`）→ 选人 → 确认 1–99 号 → 把 `号码=球员ID` 写进同一条 `number_rules` 并立即 `NumberRules.apply`。实测选 Mattia De Sciglio（#2，pid 206058）输入 2 保存，保存 `47||2=206058`，提示「规则已满足」。
 - **锁定的自动恢复**：规则存好后在「换号」把 Marco Amelia #1→#2，和 De Sciglio 交换（De Sciglio #1、Amelia #2）。点「返回游戏」后无操作，日志自动 `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`；名单回到 #2 De Sciglio、#3 Amelia。
 - 截图：`screenshots/v04_number_window_status.png`、`v04_protect_dialog_lock_button.png`、`v04_lock_player_picker.png`、`v04_lock_number_dialog.png`、`v04_lock_enforce_roster.png`、`v04_window_closed_status.png`、`v04_window_closed_toast.png`。
+
+## v0.10：原生存档桥 + 预算 / 赛季 / 阵容上下文合并（已实测）
+
+- `ModernActivity` 注册 `FifaNative`（`@JavascriptInterface`，`web.addJavascriptInterface`）。`FifaNative.context()` 只读 `SAVECAREER`：`SaveBackend.headerTeam`（47 Milan）、`NumberWindow.date`（2013-09-14 → 2013/14 赛季）、头偏移 0x10 的俱乐部资金（39,372,100 → €39.4M）、`SaveBackend.parse` 的球队 23 人名单与球衣号。返回 path/file/teamId/date/funds/roster。
+- 新增 `assets/modern/native_sync.js`（在 app.js 前加载）：日期→赛季（7–12 月为当年、1–6 月为前一年）；校验球队/日期/资金；首次合并用原版资金设置现代转会预算，之后同原版资金不变、资金有变化才把差额并入（不覆盖现代已花的钱）；首个赛季对齐原版赛季，已有完成赛季则保留现代并报告冲突；阵容记作只读快照，报告同队人数/库外人数（当前 10/23 同队、1 名原版 id 不在 32,564 数据库）。
+- 开始页新增 **FIFA14 原生存档 · 只读** 卡片（实际显示 Milan · 2013/14 · 2013-09-14 · 俱乐部资金 €39.4M · 23 人 · 真实文件名）与 **用原版存档开局** 按钮；已选联赛/球队默认来自原生存档。资料页新增 FifaNative 卡片和 **合并原生存档** 确认框。原版 SAVE 只读，不改写任何字节。
+- 测试：`tests/native_sync.test.js` → `PASS native sync 35 checks`；`tests/native_ui.test.js` → `UI FifaNative start + original-save merge smoke PASS`（模拟真实桥 JSON，验证新开局绑定队伍/赛季/预算，确认框入账差额，重复合并幂等）。
+- 平板实测（89e96829，v0.10）：FifaModern logcat 出现 `FifaNative context team=47 funds=39372100 roster=23`；开始页显示真实原生存档；点继续→资料→合并→确认，顶部预算 **€41.6M → €39.4M**，第 **3/38** 轮与训练进度保留，卡片显示「上次合并 2026/12/26 03:44:53 … 同队球员 10/23，库外 1 人」；重装冷启后合并状态仍在，预算仍 €39.4M；原存档 md5 `07dd4e84…` 未变。
+- 截图：`screenshots/v010_start_native_context.png`、`v010_about_native_before.png`、`v010_merge_confirm.png`、`v010_after_native_merge.png`、`v010_after_reinstall_merge_persisted.png`；桥日志 `evidence/native_bridge_tablet.log`。
 
 ## v0.9：每周训练专项 + 训练质量/年龄/伤病成长 + 3D 手势拆分（已实测）
 
@@ -123,14 +132,14 @@ ANDROID_HOME=/path/to/android-sdk \
 FIFA14_PLUS_KEYSTORE=/path/to/release.keystore \
 FIFA14_PLUS_KS_PASS=file:/path/to/password.txt \
 FIFA14_PLUS_KEY_ALIAS=jersey \
-python3 build_apk.py --out apk/fifa14-plus-v0.9.apk
+python3 build_apk.py --out apk/fifa14-plus-v0.10.apk
 ```
 
-脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.9 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
+脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.10 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
 
 完整实测记录见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。
 
-## 验证摘要（v0.9）
+## 验证摘要（v0.10）
 
 - `apksigner verify`：v1/v2/v3 全过；1 个 signer，`CN=FIFA14 Jersey`。平板安装的 APK sha256 与成品相同（`e176fbed…`）。
 - 平板 Android 10（`89e96829`）：v0.2→v0.3 same-signature `install -r` 成功，`aapt2 dump badging` 只列出 `Fifa14Activity` 一个 launchable。
@@ -141,6 +150,7 @@ python3 build_apk.py --out apk/fifa14-plus-v0.9.apk
 - v0.4：install -r 保留数据；编辑器状态显示夏窗开放（至 2013-09-15）；临时改存档日期为 2013-10-01 并 CRC 校验后刷新变「已关闭」，点改只 toast。锁定号码选人→输入 2 保存 `47||2=206058`；换号 Amelia→#2 后回游戏，onResume 自动「锁定 #2 → De Sciglio（原 #1）」并把 Amelia 移到 #3；恢复 07dd 后清空规则。安装的 APK sha256 = 成品。
 - v0.5：`install -r` 后主菜单出现第三格「现代足球」；点开 log `[REPLICA] ready 32564 631`；Milan 开生涯到 1/38 轮，转会页 Messi 五因子 €53.1M 弹窗；返回 Fifa14Activity 后存档 07dd 未变；launchable 仍只有 Fifa14Activity。
 
+- v0.10：FifaNative 读出原生存档 Milan/2013-09-14/€39.4M/23人；资料页合并后预算 €41.6M→€39.4M、第3/38轮保留；重装冷启后合并仍持久；原档 07dd 未变。
 - v0.9：平板选择配合→推进一周→本季累计 1 周；3D 上手滑→射门 1–0，横滑→传球给 Balotelli；原档 07dd 未变。
 - v0.8：平板 1/38→2/38 轮后，转会页显示其他俱乐部转会动态 52 笔；展开见 Liam Marrs Sunderland→Napoli €7.4M，搜 Liam Marrs 俱乐部确实 Napoli；原档 07dd 未变。
 - v0.7：国家队 Italy 开 64 队世界杯并六轮夺冠；切 Japan 后 23 人名单移出 Kagawa→22、加回→23；开 16 队亚洲杯到冠军。详见 v0.7 段与 v07_*.png。
@@ -149,7 +159,7 @@ python3 build_apk.py --out apk/fifa14-plus-v0.9.apk
 ## 尚未包含 / 下一步
 
 - v0.5 的「现代足球中心」是一个**独立现代经理状态**，尚未和原 FIFA14 的原生存档/预算/比赛跨年合并。原版生涯仍照常进行。
-- 国家队、欧洲杯/美洲杯/亚洲杯与 2026 64 队世界杯已在 v0.7 实现；AI 球队之间频繁转会、全俱乐部青训已在 v0.8 实现。v0.9 补齐训练专项与 3D 滑射拆分。尚需补齐：现代化状态与原 FIFA14 生涯存档/预算/赛季的合并，以及部分玩法最终复测。**不要把它当作全目标已验收。**
+- 国家队、欧洲杯/美洲杯/亚洲杯与 2026 64 队世界杯已在 v0.7 实现；AI 球队之间频繁转会、全俱乐部青训已在 v0.8 实现。v0.10 补齐原生存档桥、预算/赛季/阵容上下文合并。尚需：最终全量逐项复测与验收。**不要把它当作全目标已验收。**
 
 ## 测试时对平板做的设备侧改动
 

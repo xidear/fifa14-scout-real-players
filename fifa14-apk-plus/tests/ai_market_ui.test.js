@@ -5,7 +5,7 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const dom=new JSDOM(html,{url:'http://localhost/',runScripts:'outside-only',pretendToBeVisual:true}); const w=dom.window;
 if(!w.HTMLDialogElement.prototype.showModal){w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');this.dispatchEvent(new w.Event('open'))};w.HTMLDialogElement.prototype.close=function(){if(!this.hasAttribute('open'))return;this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))}}
 let errors=[]; w.console.error=function(){errors.push([...arguments].join(' '))};
-for(const f of ['engine.js','replica_data.js','match3d.js','nations.js']) w.eval(fs.readFileSync(path.join(root,f),'utf8'));
+for(const f of ['engine.js','replica_data.js','match3d.js','nations.js','native_sync.js']) w.eval(fs.readFileSync(path.join(root,f),'utf8'));
 const E=w.Engine,D=w.REPLICA_DATA,world=E.buildWorld(D); let st=E.startCareer(world,47,{seed:123}); E.quickSimToEnd(world,st,E.mulberry32(888));
 const ai=st.transfers.filter(t=>t.fromTeam!==47&&t.toTeam!==47); assert.ok(ai.length>=120,'generated '+ai.length+' AI deals');
 w.localStorage.setItem('fifa14replica.career.v1',JSON.stringify(st));

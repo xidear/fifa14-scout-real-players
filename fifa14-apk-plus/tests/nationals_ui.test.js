@@ -5,7 +5,7 @@ const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:'h
 const w=dom.window;
 if(!w.HTMLDialogElement.prototype.showModal){w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');this.dispatchEvent(new w.Event('open'))};w.HTMLDialogElement.prototype.close=function(){if(!this.hasAttribute('open'))return;this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))}}
 let errors=[]; const origErr=w.console.error; w.console.error=function(){errors.push([...arguments].join(' '))};
-for(const f of ['engine.js','replica_data.js','match3d.js','nations.js','app.js']) w.eval(fs.readFileSync(path.join(root,f),'utf8'));
+for(const f of ['engine.js','replica_data.js','match3d.js','nations.js','native_sync.js','app.js']) w.eval(fs.readFileSync(path.join(root,f),'utf8'));
 const doc=w.document,q=s=>doc.querySelector(s),tick=()=>new Promise(r=>setTimeout(r,0));
 (async()=>{
  assert.equal(q('#start').hidden,false,'start screen shown'); q('[data-act=start-new]').click(); await tick();

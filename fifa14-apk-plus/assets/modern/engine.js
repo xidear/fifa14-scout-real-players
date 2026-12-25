@@ -431,7 +431,7 @@
     const team=world.teams[teamId]; if(!team) throw new Error('unknown team '+teamId);
     const league=world.leagues[team.leagueId]; if(!league) throw new Error('team has no league');
     const seed=(opts&&opts.seed)||hash(String(teamId)+'|'+Date.now());
-    const state={version:2,seed:seed>>>0,teamId:teamId,leagueId:league.id,seasonIndex:0,seasonStartYear:2013,week:0,
+    const state={version:2,seed:seed>>>0,teamId:teamId,leagueId:league.id,seasonIndex:0,seasonStartYear:((opts&&Number(opts.seasonStartYear))||2013),week:0,
       formation:'4-3-3',tactics:{press:62,line:55,width:58,tempo:58},
       budgetM:team.budgetM,wageBudgetM:Math.max(5,Math.round(team.budgetM*0.55)),
       trainingIntensity:1,trainingDrill:'balanced',trainingWeeks:{},medical:clamp(8+Math.round((team.rating-70)*0.7),5,20),fitnessCoach:clamp(8+Math.round((team.rating-70)*0.5),5,20),

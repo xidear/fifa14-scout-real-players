@@ -1,0 +1,9 @@
+# v0.10 FifaNative bridge on tablet 89e96829 (read-only original save context)
+12-26 03:43:16.445 28930 28930 I FifaModern: ModernActivity opened from FIFA14; loading embedded engine
+12-26 03:43:18.811 28930 32109 I FifaModern: FifaNative context team=47 funds=39372100 roster=23
+12-26 03:44:27.162 28930 32109 I FifaModern: FifaNative context team=47 funds=39372100 roster=23
+12-26 03:46:46.895 28931 28931 I FifaModern: ModernActivity opened from FIFA14; loading embedded engine
+12-26 03:46:49.318 28931  1421 I FifaModern: FifaNative context team=47 funds=39372100 roster=23
+
+Original save md5 after all v0.10 tests:
+07dd4e84751830807b3435291bfbb18c  /sdcard/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51

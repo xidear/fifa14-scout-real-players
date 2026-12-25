@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.9.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.9.apk)；v0.8 及更早被 v0.9 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.10.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.10.apk)；v0.9 及更早被 v0.10 替代。
 
 ## 1. v0.2 改了什么
 
@@ -140,3 +140,13 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 平板：训练页 8 个专项显示完整；选配合→推进一周→「本季已累计 1 周」「配合 · 1 周」。3D 中重新开球→上滑→「射门！Stephan El Shaarawy」、射门 0–0→1–0；再开球→右滑→「传球给 Mario Balotelli」、射门仍 0–0。关闭 3D→返回游戏→Fifa14Activity，原档 07dd。
 - 测试：training_gestures 38 PASS、training_ui smoke PASS；原 53/10/33/20 引擎与 national/ai_market/旧 UI smoke 全 PASS。
 - 证据：`screenshots/v09_*.png`、`evidence/training_gestures_test.log`、`training_ui_test.log`、`build_v09.log`。
+
+
+## 14. v0.10：FifaNative 原生存档桥 + 预算/赛季/阵容合并（2026-12-26）
+
+- 交付 `fifa14-plus-v0.10.apk`：18,980,471 B，SHA-256 `2b5662de1808a7099139ceb8e0f9ccdf5db41a45044e8b7541674acaa18f5613`；平板安装 base.apk sha256 相同。
+- `ModernActivity` 注册 `FifaNative` JS 接口；`context()` 从最新 SAVECAREER 只读取球队（47）、日期（2013-09-14）、资金（39372100 → €39.4M）、23 人名单及球衣号；日志 `FifaNative context team=47 funds=39372100 roster=23`。
+- 新增 `native_sync.js`：日期→赛季、资金→预算（首次设置；之后同资金不变，有变化才并入差额）、首个赛季对齐、历史赛季冲突报告、阵容快照与重叠/库外统计。开始页可「用原版存档开局」，资料页可「合并原生存档」。
+- 平板：资料页合并确认 → 顶部 €41.6M→€39.4M，第3/38轮与训练进度保留，卡片「上次合并 2026/12/26 03:44:53 … 同队球员 10/23，库外 1 人」；重装冷启后预算 €39.4M 与合并时间仍在；原存档 md5 07dd 未变。
+- 测试：native_sync 35 PASS、native_ui smoke PASS；原 53/10/33/20/38 引擎与 national/ai_market/training UI smoke 全部 PASS。
+- 证据：`screenshots/v010_*.png`、`evidence/native_sync_test.log`、`native_ui_test.log`、`native_bridge_tablet.log`、`build_v010.log`。

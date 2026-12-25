@@ -4,7 +4,7 @@ const E=window.Engine, D=window.REPLICA_DATA;
 const SAVE_KEY='fifa14replica.career.v1';
 const TABS=[['overview','总览'],['squad','阵容'],['tactics','战术'],['transfers','转会'],['scouts','球探'],['medical','训练医疗'],['fixtures','赛程'],['table','积分榜'],['competitions','赛事'],['nationals','国家队'],['club','俱乐部'],['about','资料']];
 let world=null,state=null,currentTab='overview',transferTab='buy',squadQuery='',transferQuery='',transferPos='ALL',transferSort='ovr',fixtureRound=-1;
-let startLeagueId=31,startTeamId=47,modalCtx=null,modalAfterClose=null,toastTimer=0,nationalQuery='';
+let startLeagueId=31,startTeamId=47,modalCtx=null,modalAfterClose=null,toastTimer=0,nationalQuery='',nativeContext=null;
 
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -25,7 +25,7 @@ function init(){
     world=E.buildWorld(D);
     var raw=null; try{raw=localStorage.getItem(SAVE_KEY)}catch(e){}
     if(raw){ try{var s=JSON.parse(raw); if(s&&(s.version===1||s.version===2)&&world.teams[s.teamId]){state=s;ensureState();startLeagueId=state.leagueId;startTeamId=state.teamId; try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch(e){}}else if(s&&s.version&&s.version!==1&&s.version!==2){state=null}}catch(e){log('load/migrate failed',e);state=null} }
-    bindUI(); showStart(); $('boot').hidden=true; log('ready',D.meta.players,D.meta.teams);
+    nativeContext=readNativeContext(); if(!state&&nativeContext.ok&&world.teams[nativeContext.teamId]){startTeamId=nativeContext.teamId;startLeagueId=world.teams[nativeContext.teamId].leagueId} bindUI(); showStart(); $('boot').hidden=true; log('ready',D.meta.players,D.meta.teams);
   }catch(err){showFatal(err)}
 }
 function ensureState(){ if(!state)return; if(!state.scout)state.scout={rating:12,assignments:[]}; if(!state.askingPrices)state.askingPrices={}; if(!state.listed)state.listed={}; if(!state.rivalRules)state.rivalRules={}; if(window.Nations)window.Nations.ensure(state); if(E.ensureCareer&&!E.ensureCareer(world,state))throw new Error('无法升级生涯存档'); }
@@ -33,6 +33,28 @@ function showFatal(err){var b=$('boot');if(b){b.hidden=false;b.innerHTML='<div c
 window.addEventListener('error',function(ev){log('JSERROR',ev.message,ev.filename,ev.lineno);if($('boot')&&!$('boot').hidden)showFatal(ev.error||new Error(ev.message))});
 
 function saveState(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));return true}catch(e){console.error('save failed',e);toast('存档写入失败：'+e.message,true);return false}}
+function readNativeContext(refresh){
+  var raw=null,emsg='';
+  try{ if(window.FifaNative&&typeof window.FifaNative.context==='function') raw=window.FifaNative.context(); }catch(e){ emsg=String(e&&e.message||e); }
+  if(raw==null){ nativeContext={ok:false,error:emsg||'当前环境没有 FifaNative 桥；需要从 FIFA14 APK 的「现代足球」窗口打开。'}; return nativeContext; }
+  var n=window.NativeSync.normalize(raw); if(!n.ok){ n.error=n.error||emsg||'原生存档不可读'; } nativeContext=n; return nativeContext;
+}
+function nativeStartBlock(){
+  var n=nativeContext; if(!n||!n.ok) return '<div class="card" style="margin-bottom:12px"><div class="eyebrow" style="font-size:10px;letter-spacing:1px;font-weight:800">FIFA14 原生存档 · 只读</div><div class="muted small">'+esc((n&&n.error)||'未检测到原生存档')+'</div></div>';
+  var t=teamOf(n.teamId), ns=state&&state.nativeSave;
+  return '<div class="card" style="border-color:#3b82f6;margin-bottom:12px"><div class="rowgap"><div><div class="eyebrow" style="font-size:10px;letter-spacing:1px;font-weight:800;color:#9bc8ff">FIFA14 原生存档 · 只读</div><div style="font-size:20px;font-weight:850">'+esc(t.name)+' · '+window.NativeSync.formatSeason(n.seasonStartYear)+'</div><div class="muted small">'+esc(n.date)+' · 俱乐部资金 '+money(n.fundsEuro/1e6)+' · '+n.rosterCount+' 人 · '+esc(n.file||'')+'</div></div><button class="btn" data-act="start-native">用原版存档开局</button></div><div class="tiny muted" style="margin-top:6px">原版球队/日期→赛季/资金/阵容快照；不改写原版 SAVE。'+(ns&&state.teamId===n.teamId?' 已合并，'+((state.squads[state.teamId]||[]).filter(function(id){return (ns.roster||[]).some(function(r){return r.pid===id})}).length)+' / '+n.rosterCount+' 人同队。':' 已有现代生涯可在「资料」里合并。')+'</div></div>';
+}
+function nativeAboutHtml(){
+  var n=nativeContext; if(!n||!n.ok) return '<div class="card" style="margin-bottom:9px"><h2>原版 FIFA14 存档</h2><p class="muted small">'+esc((n&&n.error)||'未检测到原生存档')+'</p></div>';
+  var t=teamOf(n.teamId), ns=state.nativeSave, same=state.teamId===n.teamId;
+  var last=ns?('上次合并 '+esc((function(){try{return new Date(ns.mergedAt).toLocaleString('zh-CN',{hour12:false})}catch(e){return String(ns.mergedAt||'').replace('T',' ').slice(0,19)+' UTC'}})())+' · 当时 '+esc(ns.file||'')+' · 同队球员 '+ns.overlapCount+'/'+ns.rosterCount+(ns.unknownCount?'，库外 '+ns.unknownCount+' 人':'')):'尚未合并。首次合并会用原版资金设置现代转会预算；之后按原版资金差额并入。';
+  return '<div class="card" style="border-color:#3b82f6;margin-bottom:9px"><div class="rowgap"><div><div class="eyebrow" style="font-size:10px;letter-spacing:1px;font-weight:800;color:#9bc8ff">FifaNative · 原版 FIFA14 生涯存档（只读）</div><div style="font-size:20px;font-weight:850">'+esc(t.name)+' · '+window.NativeSync.formatSeason(n.seasonStartYear)+' · '+esc(n.date)+'</div><div class="muted small">俱乐部资金 '+money(n.fundsEuro/1e6)+' · 原版阵容 '+n.rosterCount+' 人 · '+esc(n.file||'')+'</div><div class="tiny muted">'+last+'</div></div>'+(same?'<button class="btn primary" data-act="native-merge">合并原生存档</button>':'<span class="chip bad">原版球队不同 · 请用原版开局</span>')+'</div><p class="tiny muted" style="margin-bottom:0">只读原版 SAVE：球队、日期、资金、阵容快照；不改写原版文件。合并会以原版资金校准现代转会预算（首次采用，之后按原版资金差额并入），首个赛季对齐原版日期赛季；现代赛程、联赛、伤员、训练和转会进度保留。</p></div>';
+}
+function startNativeCareer(){
+  var ctx=readNativeContext(true); if(!ctx.ok){toast(ctx.error||'原生存档不可用',true);return} var t=world.teams[ctx.teamId]; if(!t){toast('原版球队 #'+ctx.teamId+' 不在现代数据库',true);return}
+  var go=function(){ state=E.startCareer(world,ctx.teamId,{seed:(E.hash(ctx.teamId+'|'+Date.now())>>>0),seasonStartYear:ctx.seasonStartYear}); ensureState(); var r=window.NativeSync.merge(state,ctx,{world:world,now:Date.now()}); if(!r.ok){state=null;showStart();toast(r.error,true);return} currentTab='overview'; saveState(); refresh(false); toast('已用原版存档开局：'+t.name+' '+window.NativeSync.formatSeason(state.seasonStartYear)+' · '+money(state.budgetM)); };
+  if(state) confirmBox('覆盖当前生涯？','将清空 '+teamLabel(state.teamId)+' 的 '+seasonLabel()+' 现代生涯，并以原版 FIFA14 存档的 '+t.name+' / '+window.NativeSync.formatSeason(ctx.seasonStartYear)+' 开始；原版存档不会被写入。','覆盖并用原版开局',go); else go();
+}
 function leagueOptions(selected){var arr=D.leagues.filter(function(l){return l.teamIds.length>=8&&l.id!==78&&l.id!==2028}).slice().sort(function(a,b){return a.name.localeCompare(b.name,'zh-CN')});return arr.map(function(l){return '<option value="'+l.id+'"'+(l.id===selected?' selected':'')+'>'+esc(l.name)+' ('+l.teamIds.length+'队)</option>'}).join('')}
 function teamOptions(lid,selected){var l=world.leagues[lid];if(!l)return '';return l.teamIds.slice().sort(function(a,b){return teamOf(b).rating-teamOf(a).rating}).map(function(id){var t=teamOf(id);return '<option value="'+id+'"'+(id===selected?' selected':'')+'>'+esc(t.name)+' · 实力'+t.rating+'</option>'}).join('')}
 function showStart(){
@@ -42,7 +64,7 @@ function showStart(){
   $('start').innerHTML='<div class="startwrap">'+
    '<div class="starttop"><div class="logo">14</div><div class="logotype">FIFA14 现代足球<small>IN-GAME MODERN FOOTBALL · 原版窗口内</small></div><div class="push"><span class="chip info">完全离线</span> <span class="chip">嵌在原版窗口</span></div></div>'+
    '<div class="startlead">用已有 FIFA14 数据库，重新做一遍经理模式。</div>'+
-   '<div class="startnote">保留经理、阵容、战术、球探、转会、赛季与成长；移除在线对战与充值。v0.2 加入 34 联赛并行、国内杯/欧洲冠军杯、升降级、合同/工资/租借/青训/董事会/停赛、25 项属性逐季成长与 3D 球场。本模式嵌在 FIFA14 的「现代足球」窗口内（ModernActivity），使用独立现代联赛状态；不改写原 FIFA14 生涯存档或数据库。</div>'+
+   '<div class="startnote">保留经理、阵容、战术、球探、转会、赛季与成长；移除在线对战与充值。v0.2 加入 34 联赛并行、国内杯/欧洲冠军杯、升降级、合同/工资/租借/青训/董事会/停赛、25 项属性逐季成长与 3D 球场。本模式嵌在 FIFA14 的「现代足球」窗口内（ModernActivity）；只读原版球队/日期/资金/阵容快照，不改写原 FIFA14 生涯存档或数据库。</div>'+
    '<div class="featuregrid">'+
     '<div class="feature"><b>号码只开窗时改</b><span>夏窗/冬窗限时开放；支持保留空号 3、6 与锁定 2 号。</span></div>'+
     '<div class="feature"><b>依据表现重算 25 项能力</b><span>赛季末用出场、评分、进球助攻、被换下与伤病，逐项更新全部 32,564 名球员；门将/边后卫等位置按权重分配增长。</span></div>'+
@@ -54,14 +76,14 @@ function showStart(){
     '<div class="feature"><b>3D 球场可看也可操控</b><span>每场结算可用透视 3D 球场回放进球与关键事件；另开 3D 训练赛，用方向盘或键盘带球、传球、射门与抢断，不影响生涯。</span></div>'+
     '<div class="feature"><b>合同 · 工资 · 租借 · 青训 · 董事会 · 停赛</b><span>续约与到期离队、工资预算硬约束、一季租借、每年 6 名青训候选、杯赛/工资董事目标、红牌与累计黄牌停赛全部接入引擎。</span></div>'+
    '</div>'+
-   '<div class="startpanel"><div><h2>选择你的俱乐部</h2>'+savedBlock+
+   '<div class="startpanel"><div><h2>选择你的俱乐部</h2>'+nativeStartBlock()+savedBlock+
      '<label class="fieldlabel" for="startLeague">联赛</label><select id="startLeague" class="field">'+leagueOptions(startLeagueId)+'</select>'+
      '<label class="fieldlabel" for="startTeam">俱乐部</label><select id="startTeam" class="field">'+teamOptions(startLeagueId,startTeamId)+'</select>'+
      '<div class="startbtns"><button class="btn primary" data-act="start-new">开始新生涯</button></div>'+
      '<div class="opened">当前来源：'+esc(D.meta.sourceMainMd5||'')+'（main） / '+(D.meta.players||0)+' 名球员 · '+(D.meta.teams||0)+' 队 · '+(D.meta.leagues||0)+' 联赛。'+(!state?'':'<br>“开始新生涯”会先确认并覆盖上面的旧存档。')+'</div>'+
     '</div><div><h2>数据库快照</h2><div class="startstats"><div><b>'+D.meta.players.toLocaleString('en-US')+'</b><span>球员</span></div><div><b>'+D.meta.leagues+'</b><span>联赛</span></div><div><b>'+D.meta.teams+'</b><span>俱乐部</span></div></div>'+
       '<div class="card"><h3 style="margin-bottom:4px">已有 FIFA14 数据库</h3><p class="small muted" style="margin:0">球员姓名、生日、位置、25 项细项与潜力、俱乐部、联赛、死敌关系均来自现有 <code>main</code> / <code>newdb</code> 两个 <code>fifa.db</code> 的只读导出。</p><div class="divider"></div><p class="tiny muted" style="margin:0">当前能力值是本项目的透明综合模型（非 EA 私有的 overall 公式）；它不改变原数据库。全部数据在本机，无网络请求。</p></div>'
-      +'<p class="tiny dim" style="margin-top:9px">v0.2 · Android WebView · 平板已连接测试 · 3D/联赛/合同大版本</p></div></div>'+
+      +'<p class="tiny dim" style="margin-top:9px">v0.10 · Android WebView · 平板已连接测试 · 3D/联赛/合同/训练/原生存档大版本</p></div></div>'+
    '</div></div>';
 }
 
@@ -431,9 +453,9 @@ function renderNationals(){
 function renderAbout(){
   var rules=E.RULEBOOK.map(function(r){var active=E.currentRulebook(state).from===r.from;return '<div style="padding:6px 0;border-bottom:1px dashed #1f3d2f"><div class="rulename '+(active?'lime':'')+'">'+esc(r.title)+(active?' · 当前':'')+'</div><div class="rulenote">'+esc(r.note)+'</div></div>'}).join('');
   var hist=(state.history||[]).slice(-8).reverse().map(function(h){return '<li>'+h.year+'/'+String((h.year+1)%100).padStart(2,'0')+' · 第 '+h.position+' 位 · 冠军 '+esc(teamOf(h.championId).name)+'</li>'}).join('')||'<li class="muted">还没有完成的赛季。</li>';
-  return '<div class="pagehead"><div><h1>资料 · 数据与规则</h1><p>这是完全离线的独立复刻，不是原 FIFA14 的 mod，也不写入原包的数据目录。</p></div></div>'+
+  return '<div class="pagehead"><div><h1>资料 · 数据与规则</h1><p>现代足球中心与 FIFA14 同包同窗口；只读原版球队/日期/资金/阵容快照，原版 SAVECAREER 与数据库不写入。</p></div></div>'+nativeAboutHtml()+
    '<div class="aboutgrid"><div class="card"><h2>数据来源</h2><p class="small">球员姓名、生日、位置、25 项细项、潜力、国籍码、俱乐部、联赛、死敌关系均从现有 FIFA14 两个数据库只读导出：<code>scout/main_fifa.db</code> 与 <code>scout/newdb_fifa.db</code>。转换时按原 <code>AttrBackend</code> / <code>PlayerIndex</code> 已验证的位偏移解析。</p><div class="valuebox"><div class="vrow"><span>球员</span><b>'+D.meta.players.toLocaleString('en-US')+'</b></div><div class="vrow"><span>俱乐部 / 联赛</span><b>'+D.meta.teams+' / '+D.meta.leagues+'</b></div><div class="vrow"><span>有俱乐部归属</span><b>'+D.meta.linked.toLocaleString('en-US')+'</b></div><div class="vrow"><span>父库 md5（main）</span><b class="hash">'+esc(D.meta.sourceMainMd5||'')+'</b></div><div class="vrow"><span>父库 md5（newdb）</span><b class="hash">'+esc(D.meta.sourceNewMd5||'')+'</b></div></div><p class="tiny muted">当前 OVR 是本项目透明的位置加权合成，不代表 EA 私有 overall 公式。原始 DB 与原始 FIFA14 存档未被本项目写入。</p></div>'+
-    '<div class="card"><h2>隔离与身份</h2><div class="valuebox"><div class="vrow"><span>本 app 包名</span><b>com.xidear.fifa14replica</b></div><div class="vrow"><span>原 FIFA14 包名</span><b>com.ea.game.fifa14_row</b></div><div class="vrow"><span>本 app 存档</span><b>WebView localStorage</b></div><div class="vrow"><span>父目录</span><b>/data/data/com.xidear.fifa14replica</b></div></div><p class="small muted">没有 INTERNET 权限；没有在线对战、充值、广告。原 FIFA14 的 db、save、shared_prefs 全部不共享；原版反编译证据保存在项目 fifa14/ 目录，仅供本地与 docs 说明。</p><p class="tiny muted">版本 0.2 · 2026-12-25 · Android WebView 86。</p></div></div>'+
+    '<div class="card"><h2>同窗口与存档</h2><div class="valuebox"><div class="vrow"><span>FIFA14 包名</span><b>com.ea.game.fifa14_row</b></div><div class="vrow"><span>现代生涯</span><b>WebView localStorage（原版 SAVE 不改写）</b></div><div class="vrow"><span>原生存档</span><b>SAVECAREER.*（只读上下文）</b></div><div class="vrow"><span>FifaNative</span><b>球队 / 日期 / 资金 / 阵容 / 号码</b></div></div><p class="small muted">同包同窗口；Fifa14Activity 的「现代足球」打开 ModernActivity。原版 SAVE 只读，现代进度写 WebView localStorage；FifaNative 桥只读原生存档上下文供合并。</p><p class="tiny muted">版本 0.10 · 2026-12-26 · Android WebView 86。</p></div></div>'+
    '<div class="spacer8"></div><div class="twocol"><div class="card"><h2>按年份生效的规则</h2>'+rules+'</div><div class="card"><h2>历史赛季</h2><ul class="listplain">'+hist+'</ul><div class="divider"></div><h2>本版已知限制</h2><ul class="listplain"><li>3D 回放显示的是本场结算后的关键事件与推进位置，不逐帧复算战术；可操控的 3D 训练赛不计入联赛。</li><li>34 个联赛并行、国内杯/欧洲冠军杯与升降级已接入；杯赛使用简化的单场淘汰制，欧洲冠军杯按上季国内排名取 32 队。</li><li>合同、工资、租借、青训、董事会与停赛已实现；红牌固定停 1 场，累计 5 张黄牌停 1 场，细节比原版简化。</li><li>每季结束逐项更新 25 项属性并存为增量；原始能力保留在基础数据中，OVR 由本项目的透明位置权重模型合成。</li><li>2017 年后的手球/VAR/换人规则由引擎自动切换；真机跨季验证记录见 docs/TEST_LOG.md。</li></ul></div></div>'+
    '<div class="spacer8"></div><div class="card"><div class="rowgap"><button class="btn" data-act="save-now">立即存档</button><button class="btn danger" data-act="reset-career">重置生涯</button><span class="tiny muted push">公开的只有技术资料与文档；源码和 APK 不开源。</span></div></div>';
 }
@@ -474,6 +496,8 @@ function onClick(ev){
     else if(act==='tab'){switchTab(el.getAttribute('data-tab'))}
     else if(act==='resume'){currentTab='overview';refresh(false);switchTab('overview')}
     else if(act==='start-new'){startNewCareer()}
+    else if(act==='start-native'){startNativeCareer()}
+    else if(act==='native-merge'){var nc=readNativeContext(true); if(!nc.ok){toast(nc.error||'原生存档不可用',true);return} if(state.teamId!==nc.teamId){toast('原版执教 '+teamOf(nc.teamId).name+'，现代执教 '+teamLabel(state.teamId)+'；请用原版存档新开。',true);return} confirmBox('合并原版 FIFA14 存档？','原版 '+teamLabel(nc.teamId)+' · '+window.NativeSync.formatSeason(nc.seasonStartYear)+' · 资金 '+money(nc.fundsEuro/1e6)+' · '+nc.rosterCount+' 人。首次会以原版资金设置现代转会预算；以后按原版资金差额并入。赛季 '+seasonLabel()+'、现代赛程和进度保留。原生存档只读。','合并原生存档',function(){var mm=window.NativeSync.merge(state,nc,{world:world,now:Date.now()}); if(!mm.ok){toast(mm.error,true);return} saveState(); refresh(true); toast('已合并原版 FIFA14 存档：预算 '+money(mm.budgetBefore)+' → '+money(mm.budgetAfter));}); }
     else if(act==='advance'){advanceGame()}
     else if(act==='season-review'){showSeasonReview()}
     else if(act==='match3d-play'){openMatch3DTraining()}
