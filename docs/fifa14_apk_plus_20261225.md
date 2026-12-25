@@ -1,63 +1,65 @@
-# FIFA14 内置改号 APK（FIFA14 Plus）实测记录 — 2026-12-25
+# FIFA14 内置改号（v0.2：改在 FIFA14 自己窗口里）实测记录 — 2026-12-25
 
-目标：不再用独立悬浮改号软件，只在 FIFA14 APK 本体里增加改号功能（不悬浮）。
+目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.1.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.1.apk)。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.2.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.2.apk)。v0.1（多了一个桌面入口的过渡版）已被 v0.2 替代。
 
-## 1. 做了什么
+## 1. v0.2 改了什么
 
-- 以原版 1.3.6 `fifa14_base.apk` 为基座，用 apktool 2.11.1 解包。
-- `AndroidManifest.xml` **只加**：`READ_EXTERNAL_STORAGE` 权限、一个 `com.zcode.jersey.JerseyActivity`（MAIN/LAUNCHER，sensorLandscape，`Theme.Material.NoActionBar`，独立 taskAffinity）。原有 `Fifa14Activity`、其余组件、权限、targetSdk 18、versionCode 136、versionName 1.3.6 都没动。
-- APK 加 `classes2.dex`（约 83 KB，未压缩约 117 KB）：7 个旧 `jersey-app` 的存档/索引/规则类原样复用，加一个按 Activity 重写的 `JerseyActivity.java`（普通 View + Dialog，不调用 WindowManager overlay、不注册 Service、不申请悬浮窗权限）。
-- 新入口与游戏同一个包、同一个签名、同一个 UID；桌面会多一个「FIFA14 改号」图标。Activity 内有按钮可显式打开 `com.ea.game.fifa14.Fifa14Activity`；在游戏里则不用切换包，直接同一 APK。
-- 只并入改号：**没有**并入旧 App 的改能力/潜力编辑器；没有改 `libFIFA14.so`，没有改 `fifa.db` 或 OBB。
+- `Fifa14Activity.smali`：在 `onResume()` 的 `invoke-super …MainActivity->onResume()` 之后插入一行 `invoke-static {p0}, Lcom/zcode/jersey/GameEntry;->install(Landroid/app/Activity;)V`。
+- 新 `GameEntry.install(Activity)`：`activity.addContentView(button, params)` 把 `TextView` 直接加入 **Fifa14Activity 自己的 Activity 窗口**。位置 `Gravity.END|CENTER_VERTICAL`、右侧 4dp、圆角绿色「改号」；`setTag("zcode_jersey_entry")`，onResume 重入时复用同一 view，不重复添加。
+- 这是 Activity 的普通子 View，不是 `WindowManager.addView` 的悬浮窗；不需要 `SYSTEM_ALERT_WINDOW` 权限，不启 Service。点它用显式 Intent 开 `JerseyActivity`，同 task、同进程；「返回游戏」`finish()` 回原 `Fifa14Activity` 原画面。
+- `AndroidManifest.xml` 只加 `READ_EXTERNAL_STORAGE` 与 `com.zcode.jersey.JerseyActivity`：**无 intent-filter、`exported=false`、无 taskAffinity**，不是 LAUNCHER。`aapt2 dump badging` 的 launchable-activity 只剩 `com.ea.game.fifa14.Fifa14Activity`（1 个）。
+- APK 加 `classes2.dex`（70,640 B）：7 个旧 `jersey-app` 存档/索引/规则类 + 重写的 `JerseyActivity` + `GameEntry`。没有改 `libFIFA14.so`、`fifa.db`、OBB、资源值。
+- v0.2 相对 v0.1 还改了编辑器：去掉「打开 FIFA14/关闭」，换成「返回游戏」（`finish()`）；完成对话框加「返回游戏」；提示改成从 FIFA14 内按钮打开；不重设 focus 的旧问题已保留修复。
+- v0.1 的实际测试：同签名 install -r → Activity 干净打开不弹键盘 → #1→#2 → md5 `b847…` → 恢复 `07dd…` → 重开 Fifa14Activity 到主菜单（v0.1 的数据和改号功能已验）。v0.2 是同一套代码加新入口，见下面 v0.2 专门回归。
 
-## 2. 功能
+## 2. 功能（改号部分）
 
-1. 打开 `JerseyActivity` 自动读最新 `SAVECAREER.*`，读存档头取当前执教球队（本机为队 47，米兰）。名单按号码排序。
-2. 球队筛选/切换（Teams 全量来自两个 db）；球员模糊搜索跨全存档，结果显示号码、队名；清空回到本队。
-3. 输入新号 1–99；若号已被占用，自动与占有人互换。单次写盘：保存 `.bak_jersey`（若还不存在）→ 重算整档 CRC-32 → 临时文件替换 → 逐字节回读校验。
-4. 「号码规则」保留旧 App 的 `队号|保留空号|号码=球员ID` 格式，调用未改的 `NumberRules.apply` 一次写盘。
-5. 「恢复备份」恢复 `.bak_jersey`；「刷新」重新读取；「打开 FIFA14」回原任务。
-6. 无需 root 即读写；有 root 时「完成并强退游戏」按钮会调用原来的 force-stop 逻辑。没有 root 则显示「完成」，用户回游戏「读取选项」读档即可。
-7. 最终界面另修了两个体验问题：首次打开不再把焦点塞进搜索框导致键盘遮住名单；从游戏切回时自动清焦点并收键盘。
+1. 读最新 `SAVECAREER.*`，从存档头取当前队（本机队 47，米兰）；名单 23 人按号码排序。
+2. 球队筛选/切换；球员模糊搜索跨全存档；清空回到本队。
+3. 输入新号 1–99；被占用自动与对方互换。保存 `.bak_jersey`（若不存在）→ 重算整档 CRC-32 → 临时文件替换 → 逐字节回读校验。
+4. 号码保护规则（旧 App 的 `队号|保留空号|号码=球员ID` 格式）；恢复备份；刷新。
+5. 无需 root 读写；有 root 时「完成」可弹「强退游戏/返回游戏」；无 root 直接完成，回游戏读取生涯。
+6. 只在存档上改号，不改两个 `fifa.db`、不改 .so。
 
-## 3. 签名与数据迁移（重要）
+## 3. 签名与数据迁移（v0.1 首次安装时已做，v0.2 沿用）
 
-原版签名无法保留，本 APK 用改号 App 的本地证书重签（`CN=FIFA14 Jersey`, SHA-256 `04:62:67:E8:34:C6:96:01:02:02:9D:A1:9B:F3:02:C3:77:C2:54:16:10:F2:B6:66:6F:04:06:BD:C0:62:8B:79`）。因此**原版 → 本 APK 不能覆盖安装，必须卸载重装**；直接卸载会删存档、两个 db 与 1.4GB OBB。
+原版签名无法保留，本 APK 用改号 App 的本地证书重签（`CN=FIFA14 Jersey`, SHA-256 `04:62:67:E8:34:C6:96:01:02:02:9D:A1:9B:F3:02:C3:77:C2:54:16:10:F2:B6:66:6F:04:06:BD:C0:62:8B:79`）。**原版 → 本 APK 不能覆盖安装，必须卸载重装**；直接卸载会删存档、两个 db 与 1.4GB OBB，先完整备份。
 
 实测平板 `89e96829`（Android 10 / Mi Pad 4）：
 
-- 先 `am force-stop com.ea.game.fifa14_row` 和旧 `com.zcode.jersey`；备份并停用旧悬浮路径（旧 App `disable-user`，Magisk 模块 `fifa14_jersey_auto/disable` 已建）。
-- 完整 root tar 备份：`/data/local/tmp/fifa14_pre_plus_20261225.tar`，3,378,066,432 B，md5 `665ac066a89ffdf76c3d8725b0902433`，包含 app data、device-protected data、`Android/data`（存档+两个 db+全部备份）、`Android/obb`、旧 base.apk。Mac 副本在 `work/fifa14_apk_patch/fifa14_pre_plus_20261225.tar`（不在 git 中）。
-- 卸载原版（UID 10245）→ `adb install fifa14-plus-v0.1.apk`（新 UID **10249**）→ 恢复 tar 的 data/user_de/Android data/obb 四个路径 → `chown` 到 10249、`restorecon -R`、把 `data/data/…/lib` 符号链接从旧 `/data/app/…-7IJA…==/lib/arm` 改到新 `/data/app/…-ygjIYN…==/lib/arm`。 后来最终版 `adb install -r` 后 Android 又把安装目录换成 `/data/app/com.ea.game.fifa14_row-bair-Dt2qT6KsIbapbU7qA==`，并自动把 data/lib 符号链接指到该目录的 `lib/arm`（`readlink` 已核对）。
-- 恢复后校验：main db `597f52d0883372c636c5328d25eed7cc`，New DB `7a145b18737be40a086405032283253d`，`SAVECAREER.24.12.2026.21.13.51` `07dd4e84751830807b3435291bfbb18c`；与卸载前完全一致。
-- 旧 `.bak_jersey`（`988bd9949676536848fb70ee3f09da7c`）保留为 `…bak_jersey.pre_plus_20261225`；之后测试写的 `.bak_jersey` 是当前存档 `07dd…` 的备份。旧文件没删。
-- Magisk 给新 UID 10249 policy=2（允许 root）；旧 App 的 10246 记录也还在。
-- 恢复后 `am start …Fifa14Activity` 可正常过 logo 到主界面；首次会有旧的 EA 在线 `false/false` 弹窗（既有问题，BACK 可关），再「点击继续」进主菜单。
+- 先 `am force-stop com.ea.game.fifa14_row` 和旧 `com.zcode.jersey`；旧 App `disable-user`，Magisk 模块 `fifa14_jersey_auto/disable` 已建。
+- 完整 root tar 备份：`/data/local/tmp/fifa14_pre_plus_20261225.tar`，3,378,066,432 B，md5 `665ac066a89ffdf76c3d8725b0902433`，含 app data、device-protected data、`Android/data`、`Android/obb`、旧 base.apk。Mac 副本在 `work/fifa14_apk_patch/fifa14_pre_plus_20261225.tar`（不在 git 中）。
+- 原版 UID 10245 → 卸载 → 安装改版（UID **10249**）→ 恢复 tar 的 data/user_de/Android data/obb → `chown 10249`、`restorecon -R`、修 `data/data/…/lib` 符号链接。
+- 恢复后校验：main db `597f52d0883372c636c5328d25eed7cc`，New DB `7a145b18737be40a086405032283253d`，`SAVECAREER.24.12.2026.21.13.51` `07dd4e84751830807b3435291bfbb18c`；与卸载前一致。
+- 旧 `.bak_jersey`（`988bd9949676536848fb70ee3f09da7c`）保留为 `…bak_jersey.pre_plus_20261225`；当前 `.bak_jersey` 是当前 `07dd…`。
+- Magisk 给新 UID 10249 policy=2；旧 UID 10246 记录还在。
+- v0.1 → v0.2：同证书 `adb install -r` 成功，UID 仍 10249。 Android 每次更新仍会换 `/data/app/…==` 路径并自动更新 data/lib 符号链接：之前核对过 `/data/app/…-bair-Dt2qT6KsIbapbU7qA==/lib/arm`，v0.2 现为 `/data/app/com.ea.game.fifa14_row-YnCvV7IDzAFGiu9WkLOS5A==/lib/arm`，`readlink data/data/…/lib` 已确认指对。
 
-## 4. 真机验证
+## 4. v0.2 真机回归（与 v0.1 的差别就是入口）
 
-1. **初始装载**：重签后 `JerseyActivity` 正常打开，队 47 · 23 人 · 存档校验✓；说明新 Owner / 权限 / DB 读取都通。截图 `screenshots/tablet_roster.png`。
-2. **实际改号**：点 Marco Amelia #1 的「改」→ 输入 2 → 确定。日志：
-   `write: direct verified OK in 423ms`，`apply Marco Amelia #1 -> #2 (swap with Mattia De Sciglio) ok=true`。
-   存档 md5：`07dd4e84…` → `b8470c4b`（完整 `b8470c4ba4dce826e5af61e8ada95055`）；自动生成 `.bak_jersey` 正好是改前 `07dd…`。
-3. **回到游戏**：在 Activity 点「打开 FIFA14」回到原 `读取选项` 画面 →「继续职业生涯」→ 阵型设置 → 球队管理，看到 De Sciglio 的蓝衣号为 **1**（原为 #2），见 `screenshots/ingame_desciglio_1.png`。
-4. **恢复**：在 Activity 点「恢复备份」，存档 md5 回 `07dd…`；名单回 #1 Amelia、#2 De Sciglio；pending 按钮消失。随后 `am force-stop` 再核对，md5 仍为 `07dd…`，没有游戏写回覆盖。
-5. **最终版回归**：修完焦点后 `adb install -r`（同签名，数据保留）→ Activity 正常打开且不再弹键盘 → 再做一次 #1→#2 交换，出现「完成并强退游戏（已改 1 处）」，md5 又变 `b8470…` →「恢复备份」回 `07dd…`。最终截图：`screenshots/tablet_swap_done.png`。随后重新启动原 `Fifa14Activity`，经过开头已知的 `false/false` 弹窗与标题页后进入主菜单（`screenshots/tablet_final_game_mainmenu.png`），确认最终安装目录下原生库仍可加载；主菜单时存档 md5 仍为 `07dd…`。
-6. **字节级核对（同逻辑的 Android 14 模拟器样本，非平板存档）**：`save_after_rules.bin` → 交换 #1/#2 后恰改 2 个 roster flags：`0x8b0c 01→02`、`0x8bdc 03→00`；尾部 4B CRC 从 `4ad87779` 变为 `30cd33fc`（非反射 CRC-32，poly 04C11DB7，按小端存），其余 3,423,794 B 全同；回读=内存期望。模拟器样本备份与原件逐字节相同。
-7. `/sdcard/Android/data/.../files/jersey.log` 里保留了本次实际日志：[`fifa14-apk-plus/evidence/jersey_tablet.log`](../fifa14-apk-plus/evidence/jersey_tablet.log)。
+1. `adb install -r fifa14-plus-v0.2.apk` 成功；当前安装 APK sha256 = `58d7ec2f…`，存档 md5 仍 `07dd…`。`aapt2 dump badging`：launchable-activity **只剩** Fifa14Activity。
+2. 启动原 `Fifa14Activity`（过已知 `false/false` 弹窗 & 标题继续）→ 主菜单**右侧中部出现「改号」**（控件 bounds `[1815,568][1913,631]`，分辨率 1920×1200）。截图 `screenshots/v02_mainmenu_button.png`。
+3. 点该「改号」→ 进入 `JerseyActivity`（`mResumedActivity` 同一 task `t1207`、同一进程 pid 1722）；列表队 47 · 23 人 · 校验✓；界面顶部只留 球队/刷新/号码规则/恢复备份/返回游戏。截图 `screenshots/tablet_roster.png`。
+4. 点 Marco Amelia #1 的「改」→ 输入 2 → 确定：`write: direct verified OK in 224ms`，`apply … #1 -> #2 (swap with Mattia De Sciglio) ok=true`。md5 `07dd4e84…` → `b8470c4b…`；名单变 #1 De Sciglio / #2 Amelia。截图 `screenshots/tablet_swap_done.png`。
+5. 点编辑器「返回游戏」→ `mResumedActivity` 回 `Fifa14Activity`（同一 task、原主菜单画面），「改号」仍只有一个（uiautomator 计数=1）——没有重复视图。
+6. 从主菜单：进行游戏 → 经理模式 → 读取选项 → 继续职业生涯 → 阵型设置 → 球队管理。**De Sciglio 球衣号码显示 1**（`screenshots/ingame_desciglio_1.png`，同时能看到右侧「改号」控件）。
+7. 在阵型设置里再点「改号」→「恢复备份」→ md5 回到 `07dd…`；「返回游戏」回到原阵型画面；`am force-stop com.ea.game.fifa14_row` 后 md5 仍 `07dd…`（避免旧内存状态写回）。两个 db 仍 `597f…` / `7a14…`。截图 `screenshots/v02_restored_after_swap.png`。
+8. 最终在平板：v0.2 哈希与安装 base.apk 哈希一致；存档 md5 07dd、被 force-stop，无进程处于会重写的中间态。
+9. 同逻辑的字节级样本（Android 14 模拟器，非平板档）：`save_after_rules.bin` → 交换 #1/#2 后恰改 2 个 roster flags：`0x8b0c 01→02`、`0x8bdc 03→00`；尾部 4B CRC 从 `4ad87779` 变 `30cd33fc`（非反射 CRC-32，poly 04C11DB7，小端存），其余 3,423,794 B 全同。
+10. 当前设备日志在 [`fifa14-apk-plus/evidence/jersey_tablet.log`](../fifa14-apk-plus/evidence/jersey_tablet.log)（看到 23:45:59 的 direct verified OK / apply ok=true 与 23:48:37 restore ok=true）。
 
 ## 5. APK 与构建
 
-- 最终测试成品：16,362,425 B，SHA-256 `810363c5190c1b7defb30776eb81a6000ac9f85815b4e694724374f5b09830f9`。
+- 最终测试成品：**16,362,401 B，SHA-256 `58d7ec2fe4d5f721575e68cbdb193fbc318e8d7bb8cab0b5c7d01bf63fceb202`**。
 - 基座：16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636`。
-- `apksigner verify`：v1/v2/v3 true，1 signer。`aapt2 dump badging`：同包名，targetSdk 18，2 个 launchable activity：`Fifa14Activity` 与 `JerseyActivity`。
-- 脚本重建 `build_apk.py` 的产物是 16,362,401 B，SHA-256 `b7c287ac9efd24ce410338615860c376f715e2c8a9e5fa6626aed4752412aa09`；与已测成品**130 个 zip 条目逐项内容哈希完全相同**，仅 zip 时间戳/签名块造成整体 SHA 不同。
+- `apksigner verify`：v1/v2/v3 true，1 signer。`aapt2 dump badging`：同包名，targetSdk 18，**1 个 launchable activity** `com.ea.game.fifa14.Fifa14Activity`。
+- `build_apk.py` 现在会：apktool 解码 → 改 manifest（非 launcher JerseyActivity）→ 用 `patch_smali()` 给 `Fifa14Activity.onResume` 插 `GameEntry.install` → javac+d8 → apktool 打包 → 加入 `classes2.dex` → zipalign → apksigner。本次产出的 v0.2 即上机测试的文件。构建日志 `evidence/build_v02.log`。
 
 ## 6. 边界
 
-- 入口是新增 launcher Activity，不是在 EA 的 Apt 菜单里加按钮；但都在同一个 APK/同一个包里，且完全非悬浮。
-- 只改存档；不改变游戏转会时 EA 的自动选号逻辑，所以转会/新签约后还可能要先手动改/应用“号码规则”。
-- 改能力编辑器没有并进来；原悬浮 App 仍在旧项目里，可随时重建。
-- 只验证了这台 Android 10 平板和 1.3.6 原版；其他设备 / OBB / targetSdk 行为未验证。
+- 改号入口是 `Fifa14Activity` 自己窗口里追加的普通 TextView，**不是** EA `.apt` 脚本里的 Native 菜单项；但已无第二桌面入口/第二 app，不申请悬浮窗，不走 WindowManager overlay。
+- 只改存档；不改变游戏转会时 EA 的自动选号逻辑；转会/新签约后还可能需手动改或应用「号码规则」。
+- 改能力编辑器未并入；原独立改号 App 仍在旧项目里。
+- 只在 Mi Pad 4 / Android 10 / 原版 1.3.6 验证；其他设备/OBB/targetSdk 未验证。

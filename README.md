@@ -2,7 +2,7 @@
 
 **语言：** 中文 · [English](README.en.md) · [Español](README.es.md) · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
-**2026-12-25 新增：** [FIFA14 Plus：把改号功能并入原版 FIFA14 APK（非悬浮、只并入改号）](fifa14-apk-plus/README.md)。成品：`fifa14-apk-plus/apk/fifa14-plus-v0.1.apk`。签名变了，安装前先读 README。
+**2026-12-25 新增：** [FIFA14 Plus：改号做进 FIFA14 自己的窗口（v0.2，无第二个桌面图标，只并入改号）](fifa14-apk-plus/README.md)。成品：`fifa14-apk-plus/apk/fifa14-plus-v0.2.apk`。签名变了，安装前先读 README。
 
 两个互相独立的部分：
 

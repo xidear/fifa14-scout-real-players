@@ -133,7 +133,7 @@ public class JerseyActivity extends Activity {
 
         TextView intro = new TextView(this);
         intro.setText("内置改号 · 不悬浮。改存档里的球员号码；被占用的号码会自动与对方交换。" + NL
-                + "修改前请退出 FIFA14；改完回游戏「读取选项」重新载入生涯。");
+                + "从 FIFA14 游戏内「改号」按钮打开；改完返回游戏，在「读取选项」重新载入生涯。");
         intro.setTextColor(0xFFB0BEC5);
         intro.setTextSize(13);
         intro.setPadding(0, dp(4), 0, dp(6));
@@ -146,8 +146,7 @@ public class JerseyActivity extends Activity {
         head.addView(btn("刷新", v -> loadSave()));
         head.addView(btn("号码规则", v -> showRulesDialog()));
         head.addView(btn("恢复备份", v -> restoreBackup()));
-        head.addView(btn("打开 FIFA14", v -> openGame()));
-        head.addView(btn("关闭", v -> finish()));
+        head.addView(btn("返回游戏", v -> finish()));
         root.addView(head);
 
         statusView = new TextView(this);
@@ -569,10 +568,11 @@ public class JerseyActivity extends Activity {
         t.setTextSize(15);
         t.setPadding(dp(4), 0, dp(4), dp(8));
         t.setText("改号已写入并校验（本次 " + pending + " 处）。" + NL + NL
-                + "现在强退 FIFA14 吗？未保存的比赛进度会丢失，号码修改会保留。");
+                + "返回游戏后请到「读取选项」继续职业生涯重读；如果已在生涯里，建议强退 FIFA14 再打开并读取（会丢失未保存的比赛进度，号码修改保留）。");
         box.addView(t);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.addView(btn("返回游戏", v -> { closeModal(); finish(); }));
         bar.addView(btn("强退游戏", v -> { closeModal(); forceStopGame(); }));
         bar.addView(btn("取消", v -> closeModal()));
         box.addView(bar);

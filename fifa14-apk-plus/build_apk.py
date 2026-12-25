@@ -15,11 +15,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src" / "java"
 
 PERMISSION = '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>'
-ACTIVITY = '''        <activity android:label="FIFA14 改号" android:name="com.zcode.jersey.JerseyActivity" android:screenOrientation="sensorLandscape" android:taskAffinity="com.ea.game.fifa14_row.jersey" android:theme="@android:style/Theme.Material.NoActionBar">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
+ACTIVITY = '''        <activity android:label="FIFA14 改号" android:name="com.zcode.jersey.JerseyActivity" android:screenOrientation="sensorLandscape" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar">
         </activity>
 '''
 
@@ -45,10 +41,23 @@ def patch_manifest(path: Path):
     path.write_text(s, encoding='utf-8')
 
 
+def patch_smali(dec: Path):
+    '''Call GameEntry.install() from Fifa14Activity.onResume.'''
+    p = dec / 'smali' / 'com' / 'ea' / 'game' / 'fifa14' / 'Fifa14Activity.smali'
+    s = p.read_text(encoding='utf-8')
+    lines = s.splitlines()
+    i = lines.index('.method public onResume()V')
+    j = next(k for k in range(i, len(lines)) if lines[k].strip() == 'invoke-super {p0}, Lcom/ea/blast/MainActivity;->onResume()V')
+    if 'Lcom/zcode/jersey/GameEntry;' in s:
+        raise SystemExit('Fifa14Activity already patched for GameEntry')
+    lines.insert(j + 1, '    invoke-static {p0}, Lcom/zcode/jersey/GameEntry;->install(Landroid/app/Activity;)V')
+    p.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--base', default=str(ROOT / 'base' / 'fifa14_base.apk'))
-    ap.add_argument('--out', default=str(ROOT / 'apk' / 'fifa14-plus-v0.1.apk'))
+    ap.add_argument('--out', default=str(ROOT / 'apk' / 'fifa14-plus-v0.2.apk'))
     ap.add_argument('--apktool-jar', default=os.environ.get('APKTOOL_JAR'))
     ap.add_argument('--android-home', default=os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT'))
     ap.add_argument('--build-tools', default=os.environ.get('BUILD_TOOLS'))
@@ -73,6 +82,7 @@ def main():
         dec = td / 'dec'
         run(['java', '-jar', a.apktool_jar, 'd', '-f', '-o', str(dec), str(base)])
         patch_manifest(dec / 'AndroidManifest.xml')
+        patch_smali(dec)
         cls = td / 'classes'
         dex = td / 'dex'
         cls.mkdir(); dex.mkdir()
