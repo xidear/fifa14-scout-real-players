@@ -57,6 +57,7 @@ public class JerseyActivity extends Activity {
     private boolean saveChecksumOk;
     private String query = "";
     private int pending;
+    private boolean openEmptyOnLoad;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -65,6 +66,7 @@ public class JerseyActivity extends Activity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        openEmptyOnLoad = getIntent() != null && getIntent().getBooleanExtra("open_empty", false);
         buildUi();
         if (Build.VERSION.SDK_INT >= 23 && !hasStoragePermission()) {
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE,
@@ -478,6 +480,10 @@ public class JerseyActivity extends Activity {
                 blocks = bs;
                 teamBlock = tb;
                 render();
+                if (openEmptyOnLoad && teamBlock != null) {
+                    openEmptyOnLoad = false;
+                    showRulesDialog();
+                }
             });
         }).start();
     }

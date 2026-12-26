@@ -1,0 +1,10 @@
+v0.21: PLUS scope split into two top tabs - tablet 89e96829 Android 10; 2026-12-27
+APK: fifa14-plus-v0.21.apk; 16,538,922 B; sha256 880fc9f4ef66ba0146ee6815c2a8b4a6ce33400048197ebf5b96539eae25bd84; javac/build/apksigner PASS.
+Scope truth: all current save-modifying features (jersey, vacant numbers, training prefs) use the current manager career SAVECAREER only. The Settings global tab describes the all-game original FIFA14 engine / no 2D or 3D replacement; it does not claim to modify career numbers.
+v0.20 bug: old bottom-right FIFA14 PLUS tile was visible in both top-level Settings and career 生涯 because isSettingsTab matched both. Unclear global/career scope; old tile removed.
+v0.21 final UI: Settings top bar after 设置 = [全游戏 PLUS]. Manager career top bar (after back arrow, before 主界面) = [PLUS], visible on career 主界面 / 阵型设置 / 生涯.
+Tap Settings 全游戏 PLUS -> dialog title FIFA14 PLUS · 全游戏; explains all-game scope; included cross-reference to manager mode PLUS.
+Tap manager PLUS -> dialog FIFA14 PLUS · 当前生涯, 当前球队 Milan, three explicit buttons: 球员号码增强 -> JerseyActivity; 保留空号 -> 1-99 tap grid directly (已选 3、6); 每周训练专项与强度 -> training specialty/intensity panel. All three opened on tablet.
+After label polish (全游戏 PLUS / PLUS moved left), both tabs were tapped again and both dialogs opened. Career tab hidden in Settings; Settings-only tab hidden in career pages.
+Save md5 after round: b21ee002851acec0a433c7c46e375ec7 unchanged; stored number_rules 47|3,6 unchanged.
+Evidence: screenshots/v021_settings_plus_tab.png, v021_career_plus_tab.png, v021_global_plus_scope.png, v021_career_plus_scope.png, v021_career_plus_empty_grid.png, v021_career_plus_training.png, v021_career_plus_jersey.png; evidence/build_v021.log.

@@ -1,6 +1,6 @@
-# FIFA14 Plus：FIFA14 原版内增强（v0.20，保留空号可点选号码格）
+# FIFA14 Plus：FIFA14 原版内增强（v0.21，全游戏 / 当前生涯两个 Plus tab 明确拆分）
 
-v0.14 按用户要求把自研 UI 从产品里删掉：ModernActivity、assets/modern 全部、2D 现代经理模式与 3D 训练赛均不再包含在 APK。增强直接长在 FIFA14 原版画面上：设置页 FIFA14 PLUS 卡片、原版阵型设置的球队管理/训练页各有情境增强入口。操作、返回与赛事流程都走原版 FIFA14。
+v0.14 按用户要求把自研 UI 从产品里删掉：ModernActivity、assets/modern 全部、2D 现代经理模式与 3D 训练赛均不再包含在 APK。增强直接长在 FIFA14 原版画面上：设置页顶栏「全游戏 PLUS」tab、经理生涯顶栏「PLUS」tab，原版阵型设置的球队管理/训练页另有情境入口。操作、返回与赛事流程都走原版 FIFA14。
 
 > v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎；v0.6 又把它里的死敌转会改成可配置的「永不交易 / 自定义溢价 xx%」；v0.7 再增加国家队模式、欧洲杯/美洲杯/亚洲杯与 64 队世界杯；v0.8 加入其他俱乐部之间的频繁转会与全俱乐部青训；v0.9 加入每周训练专项、按训练质量/年龄/伤病调整成长曲线，并把 3D 训练赛上滑射门与左右/下滑传球拆开；v0.10 通过 FifaNative 桥只读原版 SAVECAREER，把球队/日期→赛季/资金/阵容上下文与现代状态合并；v0.11 加入俱乐部永久空缺号码设置（默认 AC 米兰 3/6 等）、新援手动选号/老将让号/新援抢号与全队号码编辑；v0.12 将入口并入 FIFA14 原版设置页的 FIFA14 PLUS 卡片（不再有三颗悬浮胶囊），现代页改 FIFA14 银白蓝皮肤并直达号码设置。v0.13 纠正入口流程：打开 FIFA14 PLUS 先到分类增强首页，不再强制弹号码设置；“继续经理生涯”回到原版而不是现代模拟；训练增强只在原版「阵型设置 → 训练」出现。请用 v0.13。
 
@@ -8,8 +8,8 @@ v0.14 按用户要求把自研 UI 从产品里删掉：ModernActivity、assets/m
 
 | 文件 | 值 |
 |---|---|
-| APK | [`apk/fifa14-plus-v0.20.apk`](apk/fifa14-plus-v0.20.apk) |
-| 大小 / SHA-256 | 16,694,641 B / `2fed48d7dd2244f7144a0b3449dee1e91f1d9ed5c26a61cce19ccaeea3b15bc5` |
+| APK | [`apk/fifa14-plus-v0.21.apk`](apk/fifa14-plus-v0.21.apk) |
+| 大小 / SHA-256 | 16,538,922 B / `880fc9f4ef66ba0146ee6815c2a8b4a6ce33400048197ebf5b96539eae25bd84` |
 | 原始基座 | [`base/fifa14_base.apk`](base/fifa14_base.apk)，16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636` |
 | 包名 / 版本 | `com.ea.game.fifa14_row` / 1.3.6（versionCode 136，未改；OBB 仍是 `main.136…obb`） |
 | 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity`、`ModernActivity` 均 `exported=false`、无 intent-filter |
@@ -33,6 +33,14 @@ v0.14 按用户要求把自研 UI 从产品里删掉：ModernActivity、assets/m
 - **锁定号码**：在「号码保护」弹窗底部新增「锁定号码…」。点它 → 列出本队球员（`#号码  姓名 (pid)`）→ 选人 → 确认 1–99 号 → 把 `号码=球员ID` 写进同一条 `number_rules` 并立即 `NumberRules.apply`。实测选 Mattia De Sciglio（#2，pid 206058）输入 2 保存，保存 `47||2=206058`，提示「规则已满足」。
 - **锁定的自动恢复**：规则存好后在「换号」把 Marco Amelia #1→#2，和 De Sciglio 交换（De Sciglio #1、Amelia #2）。点「返回游戏」后无操作，日志自动 `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`；名单回到 #2 De Sciglio、#3 Amelia。
 - 截图：`screenshots/v04_number_window_status.png`、`v04_protect_dialog_lock_button.png`、`v04_lock_player_picker.png`、`v04_lock_number_dialog.png`、`v04_lock_enforce_roster.png`、`v04_window_closed_status.png`、`v04_window_closed_toast.png`。
+
+## v0.21：全游戏 / 当前生涯 明拆成两个 Plus tab（已实测）
+
+- 用户问「Plus 是对经理职业生涯有效还是全游戏有效？位置不对」，要求全游戏生效的放设置里加 tab，针对当前生涯生效的放经理模式里加 tab。
+- 实测根本原因：v0.20 的 `isSettingsTab` 同时命中「设置」与生涯页「生涯」深色标签，旧 FIFA14 PLUS 大卡片两处都出现，作用域不清。
+- v0.21：移除旧右下卡片；设置页顶栏 「全游戏 PLUS」 tab（全游戏说明：原版引擎、原版脸/球场/对抗、2D/3D 已移除），经理模式顶栏 (返回箭头与主界面间) 「PLUS」 tab（只对当前经理生涯 SAVECAREER 生效）。经理 PLUS 弹窗显示当前球队 Milan 与三个明确按钮：球员号码增强 / 保留空号 / 每周训练专项与强度。
+- 实测：设置点击「全游戏 PLUS」→ 全游戏对话框；经理 PLUS 出现于 主界面 / 阵型设置 / 生涯 等经理顶栏页；三按钮分别开 JerseyActivity、直达 1–99 保留空号网格、开训练专项面板。存档 md5 b21ee002… 与规则 47|3,6 未变。
+- APK 16,538,922 B，sha256 880fc9f4…。证据：`screenshots/v021_*.png`、`evidence/plus_scope_v021.log`、`evidence/check_plus_scope.py`。
 
 ## v0.20：号码保护文本框改成「保留空号」点选方格（已实测）
 
@@ -225,14 +233,15 @@ ANDROID_HOME=/path/to/android-sdk \
 FIFA14_PLUS_KEYSTORE=/path/to/release.keystore \
 FIFA14_PLUS_KS_PASS=file:/path/to/password.txt \
 FIFA14_PLUS_KEY_ALIAS=jersey \
-python3 build_apk.py --out apk/fifa14-plus-v0.20.apk
+python3 build_apk.py --out apk/fifa14-plus-v0.21.apk
 ```
 
-脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.20 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
+脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.21 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
 
 完整实测记录见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。
 
-## 验证摘要（v0.20）
+## 验证摘要（v0.21）
+- v0.21：全游戏/当前生涯明确拆成设置页「全游戏 PLUS」tab 与经理模式顶栏「PLUS」tab；卡片退出，三种生涯入口实测；APK sha 880fc9f4…。
 - v0.20：保留空号从助记符文本框改成 1–99 点选方格（深色已穿/白空/蓝选中），显示已选空号，实测选择 + 重开回显 + 恢复；内部仍自动存文本；APK sha 2fed48d7…。
 - v0.19：按实测 142px 顶栏/161px 行/#E6E6E6/#D0D4D7 颜色/左缩进把号码编辑器对齐原版「显示」页；全屏；便签弹窗；md5 不变；APK sha e47dc077…。
 - v0.18：号码编辑器改用 FIFA14 真正「显示」表单解剖（横排标签 + 隔行浅灰双栏 + 深蓝文字），弹窗改浅色；平板测；APK sha d83de154…。

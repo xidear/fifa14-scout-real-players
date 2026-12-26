@@ -46,6 +46,7 @@ public final class GameEntry {
     private static final String TAG_PLUS = "zcode_jersey_plus_entry";
     private static final String TAG_TRAINING = "zcode_jersey_training_entry";
     private static final String TAG_LINEUP = "zcode_jersey_lineup_entry";
+    private static final String TAG_CAREER_PLUS = "zcode_jersey_career_plus_tab";
     private static final String PREFS = "jersey";
     private static final String KEY_TEAM = "team_id";
     private static long lastEnforce;
@@ -54,10 +55,12 @@ public final class GameEntry {
     private static WeakReference<View> watchTile;
     private static WeakReference<View> watchTrainingTile;
     private static WeakReference<View> watchLineupTile;
+    private static WeakReference<View> watchCareerTab;
     private static boolean watchRunning;
     private static boolean lastSettingsVisible;
     private static boolean lastTrainingVisible;
     private static boolean lastLineupVisible;
+    private static boolean lastCareerVisible;
     private static int[] trainingTemplate;
     private static int[] lineupTemplate;
     private static final Runnable SETTINGS_WATCH = new Runnable() {
@@ -68,34 +71,58 @@ public final class GameEntry {
 
     public static void install(final Activity activity) {
         try {
+            int sw0 = activity.getResources().getDisplayMetrics().widthPixels;
+            int sh0 = activity.getResources().getDisplayMetrics().heightPixels;
             View old = activity.getWindow().getDecorView().findViewWithTag(TAG_PLUS);
             if (old == null) {
-                ImageView tile = new ImageView(activity);
-                tile.setTag(TAG_PLUS);
-                tile.setScaleType(ImageView.ScaleType.FIT_XY);
-                tile.setImageBitmap(loadPlusTile(activity));
-                tile.setContentDescription("FIFA14 PLUS：原版内号码增强、训练增强");
-                tile.setClickable(true);
-                tile.setFocusable(true);
-                tile.setVisibility(View.GONE);
-                tile.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        activity.startActivity(new Intent(activity, JerseyActivity.class));
-                    }
-                });
-                // Native Settings bottom-right tile rectangle on the 1920x1200 tablet.
-                // It sits over the now-offline 球队更新 tile, keeping the original grid otherwise intact.
-                int sw = activity.getResources().getDisplayMetrics().widthPixels;
-                int sh = activity.getResources().getDisplayMetrics().heightPixels;
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                        Math.round(466f * sw / 1920f), Math.round(282f * sh / 1200f),
+                TextView gTab = new TextView(activity);
+                gTab.setTag(TAG_PLUS);
+                gTab.setText("全游戏 PLUS");
+                gTab.setTextColor(0xFF0B2B40);
+                gTab.setTextSize(22);
+                gTab.setTypeface(null, android.graphics.Typeface.BOLD);
+                gTab.setGravity(Gravity.CENTER);
+                gTab.setSingleLine(true);
+                gTab.setContentDescription("FIFA14 PLUS 全游戏增强");
+                gTab.setClickable(true);
+                gTab.setFocusable(true);
+                gTab.setVisibility(View.GONE);
+                gTab.setOnClickListener(v -> showGlobalPlusDialog(activity));
+                FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
+                        Math.round(250f * sw0 / 1920f), Math.round(92f * sh0 / 1200f),
                         Gravity.TOP | Gravity.END);
-                lp.topMargin = Math.round(893f * sh / 1200f);
-                lp.rightMargin = Math.round(24f * sw / 1920f);
-                activity.addContentView(tile, lp);
-                old = tile;
+                glp.topMargin = Math.round(183f * sh0 / 1200f);
+                glp.rightMargin = Math.round(18f * sw0 / 1920f);
+                activity.addContentView(gTab, glp);
+                old = gTab;
             } else {
                 old.bringToFront();
+            }
+
+            View oldCareer = activity.getWindow().getDecorView().findViewWithTag(TAG_CAREER_PLUS);
+            if (oldCareer == null) {
+                TextView cTab = new TextView(activity);
+                cTab.setTag(TAG_CAREER_PLUS);
+                cTab.setText("PLUS");
+                cTab.setTextColor(0xFF0B2B40);
+                cTab.setTextSize(20);
+                cTab.setTypeface(null, android.graphics.Typeface.BOLD);
+                cTab.setGravity(Gravity.CENTER);
+                cTab.setSingleLine(true);
+                cTab.setContentDescription("FIFA14 PLUS 当前生涯增强");
+                cTab.setClickable(true);
+                cTab.setFocusable(true);
+                cTab.setVisibility(View.GONE);
+                cTab.setOnClickListener(v -> showCareerPlusDialog(activity));
+                FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
+                        Math.round(82f * sw0 / 1920f), Math.round(89f * sh0 / 1200f),
+                        Gravity.TOP | Gravity.START);
+                clp.topMargin = Math.round(184f * sh0 / 1200f);
+                clp.leftMargin = Math.round(164f * sw0 / 1920f);
+                activity.addContentView(cTab, clp);
+                oldCareer = cTab;
+            } else {
+                oldCareer.bringToFront();
             }
             View oldTraining = activity.getWindow().getDecorView().findViewWithTag(TAG_TRAINING);
             if (oldTraining == null) {
@@ -155,6 +182,7 @@ public final class GameEntry {
             watchTile = new WeakReference<View>(old);
             watchTrainingTile = new WeakReference<View>(oldTraining);
             watchLineupTile = new WeakReference<View>(oldLineup);
+            watchCareerTab = new WeakReference<View>(oldCareer);
             if (Build.VERSION.SDK_INT < 26) {
                 old.setVisibility(View.VISIBLE);
             } else if (!watchRunning) {
@@ -167,10 +195,6 @@ public final class GameEntry {
         } catch (Throwable ignored) {
             // Never let the optional entry button stop the actual game from starting.
         }
-    }
-
-    private static Bitmap loadPlusTile(Activity activity) throws Exception {
-        return BitmapFactory.decodeStream(activity.getAssets().open("plus/plus_tile.png"));
     }
 
     private static Bitmap loadTrainingTile(Activity activity) throws Exception {
@@ -208,7 +232,8 @@ public final class GameEntry {
             PixelCopy.request(surface, new Rect(0, 0, sw, sh), shot,
                     new PixelCopy.OnPixelCopyFinishedListener() {
                         @Override public void onPixelCopyFinished(int result) {
-                            boolean visible = result == PixelCopy.SUCCESS && isSettingsTab(shot);
+                            boolean careerBar = result == PixelCopy.SUCCESS && isCareerTopBar(shot);
+                            boolean visible = result == PixelCopy.SUCCESS && isSettingsTab(shot) && !careerBar;
                             boolean training = result == PixelCopy.SUCCESS && isTrainingScreen(activity, shot);
                             boolean lineup = result == PixelCopy.SUCCESS && isLineupScreen(activity, shot);
                             if (visible != lastSettingsVisible) {
@@ -223,7 +248,13 @@ public final class GameEntry {
                                 Log.i("plus lineup number tile visible=" + lineup);
                                 lastLineupVisible = lineup;
                             }
+                            if (careerBar != lastCareerVisible) {
+                                Log.i("plus career tab visible=" + careerBar);
+                                lastCareerVisible = careerBar;
+                            }
                             entry.setVisibility(visible ? View.VISIBLE : View.GONE);
+                            View careerEntry = watchCareerTab == null ? null : watchCareerTab.get();
+                            if (careerEntry != null) careerEntry.setVisibility(careerBar ? View.VISIBLE : View.GONE);
                             View trainEntry = watchTrainingTile == null ? null : watchTrainingTile.get();
                             if (trainEntry != null) trainEntry.setVisibility(training ? View.VISIBLE : View.GONE);
                             View lineupEntry = watchLineupTile == null ? null : watchLineupTile.get();
@@ -276,6 +307,89 @@ public final class GameEntry {
         // At the 384x240 PixelCopy resolution, screens without the four native top tabs (e.g. 读取选项)
         // can look like a dark Settings label. Requiring the other three labels to be bright avoids it.
         return best == 3 && bestMin < 85 && minima[0] > 90 && minima[1] > 90 && minima[2] > 90;
+    }
+
+    /** Both the manager-career back-arrow block and right checkmark block are dark on top-bar career pages. */
+    private static boolean isCareerTopBar(Bitmap shot) {
+        int w = shot.getWidth(), h = shot.getHeight();
+        int x1 = (int) (0.014 * w), x2 = (int) (0.080 * w);
+        int x3 = (int) (0.918 * w), x4 = (int) (0.987 * w);
+        int y1 = (int) (0.153 * h), y2 = (int) (0.230 * h);
+        int lc = 0, n = 0, rc = 0;
+        for (int y = y1; y < y2; y++) for (int x = x1; x < x2; x++) {
+            int p = shot.getPixel(x, y);
+            int l = ((p >> 16 & 255) * 299 + (p >> 8 & 255) * 587 + (p & 255) * 114) / 1000;
+            if (l < 85) lc++; n++;
+        }
+        for (int y = y1; y < y2; y++) for (int x = x3; x < x4; x++) {
+            int p = shot.getPixel(x, y);
+            int l = ((p >> 16 & 255) * 299 + (p >> 8 & 255) * 587 + (p & 255) * 114) / 1000;
+            if (l < 85) rc++;
+        }
+        return lc > n * 0.18 && rc > (x4 - x3) * (y2 - y1) * 0.18;
+    }
+
+    /** Whole-game scope tab (top-level Settings only). */
+    private static void showGlobalPlusDialog(final Activity a) {
+        AlertDialog.Builder b = new AlertDialog.Builder(a, android.R.style.Theme_Material_Light_Dialog_Alert);
+        b.setTitle("FIFA14 PLUS · 全游戏");
+        b.setMessage("作用范围：全游戏，所有模式。\n\n"
+                + "比赛：FIFA14 原版引擎，11 对 11。\n"
+                + "球员脸、球场、激烈对抗：EA 原版。\n"
+                + "自研 2D / 3D 画面：已移除。\n\n"
+                + "只对当前生涯生效的号码与训练增强，请到「经理模式 → 生涯」顶部 PLUS 标签。");
+        b.setPositiveButton("关闭", null);
+        b.show();
+    }
+
+    /** Current-career-only scope tab (top tab bar of manager-career hub pages). */
+    private static void showCareerPlusDialog(final Activity a) {
+        String teamName = "当前球队";
+        try {
+            PlayerIndex ix = PlayerIndex.get(a);
+            PlayerIndex.Team t = ix == null ? null : ix.team(prefs(a).getInt(KEY_TEAM, -1));
+            if (t != null) teamName = t.name;
+        } catch (Throwable ignored) {}
+        String[] items = {"球员号码增强", "保留空号", "每周训练专项与强度"};
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(48, 8, 48, 4);
+        TextView scope = new TextView(a);
+        scope.setText("只对当前经理生涯存档生效，不改其它模式。\n当前球队：" + teamName);
+        scope.setTextSize(15);
+        scope.setTextColor(0xFF4B6575);
+        scope.setPadding(0, 0, 0, 20);
+        box.addView(scope, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final AlertDialog[] dlg = {null};
+        for (int i = 0; i < items.length; i++) {
+            final int which = i;
+            Button row = new Button(a);
+            row.setText(items[i]);
+            row.setAllCaps(false);
+            row.setTextSize(19);
+            row.setOnClickListener(v -> {
+                if (dlg[0] != null) dlg[0].dismiss();
+                if (which == 0) {
+                    a.startActivity(new Intent(a, JerseyActivity.class));
+                } else if (which == 1) {
+                    Intent j = new Intent(a, JerseyActivity.class);
+                    j.putExtra("open_empty", true);
+                    a.startActivity(j);
+                } else {
+                    showTrainingPlusDialog(a);
+                }
+            });
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rp.setMargins(0, 0, 0, 10);
+            box.addView(row, rp);
+        }
+        AlertDialog.Builder b = new AlertDialog.Builder(a, android.R.style.Theme_Material_Light_Dialog_Alert);
+        b.setTitle("FIFA14 PLUS · 当前生涯");
+        b.setView(box);
+        b.setNegativeButton("关闭", null);
+        dlg[0] = b.show();
     }
 
     /** True only on FIFA14's GL-rendered manager career 训练 -> 日历 page. */
