@@ -1,4 +1,4 @@
-# FIFA14 Plus：FIFA14 原版内增强（v0.14，已删除 WebView）
+# FIFA14 Plus：FIFA14 原版内增强（v0.15，原生号码编辑器已按原版风格重做）
 
 v0.14 按用户要求把自研 UI 从产品里删掉：ModernActivity、assets/modern 全部、2D 现代经理模式与 3D 训练赛均不再包含在 APK。增强直接长在 FIFA14 原版画面上：设置页 FIFA14 PLUS 卡片、原版阵型设置的球队管理/训练页各有情境增强入口。操作、返回与赛事流程都走原版 FIFA14。
 
@@ -8,8 +8,8 @@ v0.14 按用户要求把自研 UI 从产品里删掉：ModernActivity、assets/m
 
 | 文件 | 值 |
 |---|---|
-| APK | [`apk/fifa14-plus-v0.14.apk`](apk/fifa14-plus-v0.14.apk) |
-| 大小 / SHA-256 | 16,559,393 B / `5038fc16e8af482ecb44a8a87695af809946634d8814aa90db8b8b6c95afc06a` |
+| APK | [`apk/fifa14-plus-v0.15.apk`](apk/fifa14-plus-v0.15.apk) |
+| 大小 / SHA-256 | 16,559,393 B / `b1ed380459ec37335dc53871b342ede2d4809eaf3d4700be1e7a828054137d35` |
 | 原始基座 | [`base/fifa14_base.apk`](base/fifa14_base.apk)，16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636` |
 | 包名 / 版本 | `com.ea.game.fifa14_row` / 1.3.6（versionCode 136，未改；OBB 仍是 `main.136…obb`） |
 | 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity`、`ModernActivity` 均 `exported=false`、无 intent-filter |
@@ -33,6 +33,14 @@ v0.14 按用户要求把自研 UI 从产品里删掉：ModernActivity、assets/m
 - **锁定号码**：在「号码保护」弹窗底部新增「锁定号码…」。点它 → 列出本队球员（`#号码  姓名 (pid)`）→ 选人 → 确认 1–99 号 → 把 `号码=球员ID` 写进同一条 `number_rules` 并立即 `NumberRules.apply`。实测选 Mattia De Sciglio（#2，pid 206058）输入 2 保存，保存 `47||2=206058`，提示「规则已满足」。
 - **锁定的自动恢复**：规则存好后在「换号」把 Marco Amelia #1→#2，和 De Sciglio 交换（De Sciglio #1、Amelia #2）。点「返回游戏」后无操作，日志自动 `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`；名单回到 #2 De Sciglio、#3 Amelia。
 - 截图：`screenshots/v04_number_window_status.png`、`v04_protect_dialog_lock_button.png`、`v04_lock_player_picker.png`、`v04_lock_number_dialog.png`、`v04_lock_enforce_roster.png`、`v04_window_closed_status.png`、`v04_window_closed_toast.png`。
+
+## v0.15：原生号码编辑器改为 FIFA14 银白深蓝风格（已实测）
+
+- 仍是原生 `JerseyActivity`，不新增页面，不改号码写入/校验逻辑。
+- 全屏由黑绿改为 FIFA14 银白渐变菜单底：居中大标题「FIFA14 PLUS · 号码增强」、深蓝灰列表卡、蓝色 `改`/`完成` 强调按钮、浅色说明字；顶栏操作仍是 球队/刷新/号码规则/恢复备份/返回游戏。
+- 号码输入弹窗保留在同一套深蓝底色（原版白+深蓝），取消、确定、返回原版设置实测正常。
+- v0.15 APK sha256 `b1ed380459ec37335dc53871b342ede2d4809eaf3d4700be1e7a828054137d35`，16,559,393 B。
+- 证据：`screenshots/v015_jersey_restyled.png`、`v015_number_dialog.png`、`v015_returned_to_settings.png`、`evidence/build_v015.log`、`evidence/number_tablet_v015.log`。
 
 ## v0.14：删除自研 WebView 与现代经理，只留原版内增强（已实测）
 
@@ -175,14 +183,15 @@ ANDROID_HOME=/path/to/android-sdk \
 FIFA14_PLUS_KEYSTORE=/path/to/release.keystore \
 FIFA14_PLUS_KS_PASS=file:/path/to/password.txt \
 FIFA14_PLUS_KEY_ALIAS=jersey \
-python3 build_apk.py --out apk/fifa14-plus-v0.14.apk
+python3 build_apk.py --out apk/fifa14-plus-v0.15.apk
 ```
 
-脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.14 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
+脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.15 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
 
 完整实测记录见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。
 
-## 验证摘要（v0.14）
+## 验证摘要（v0.15）
+- v0.15：原生 JerseyActivity 改为 FIFA14 银白标题、深蓝列表与蓝色按钮，实测号码弹窗/取消/返回；APK sha b1ed3804…。
 - v0.14：`ModernActivity`/`assets/modern`/WebView/2D 现代经理与 3D 训练赛全部删除；设置卡→原生 JerseyActivity；原版阵型设置→球队管理/训练有情境入口；APK 16,559,393 B，sha 5038fc16…；javac+apksigner+平板实测通过。
 - v0.13：打开 FIFA14 PLUS 是分类增强首页（无号码弹窗）；「继续经理生涯」退回原版 FIFA14（非现代模拟，无自动比赛）；原版阵型设置→训练日历出现「FIFA14 PLUS 训练增强」并可返回；读取选项不再被设置卡遮挡；原生存档 07dd 未变；number_ui 47 项、其余全过。
 - v0.12：主界面三颗悬浮胶囊移除；设置页出现同格 FIFA14 PLUS 卡片，点它直达号码设置；回主界面卡片隐藏、再进设置复现；原版换号桥可用且返回现代窗口；原生存档 07dd 未变。全引擎 242 项 + 5 UI smoke（number_ui 41）PASS。

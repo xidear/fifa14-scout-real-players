@@ -96,23 +96,32 @@ public class JerseyActivity extends Activity {
     private Button btn(String text, View.OnClickListener l) {
         Button b = new Button(this);
         b.setText(text);
-        b.setTextSize(13);
+        b.setTextSize(14);
         b.setAllCaps(false);
         b.setMinHeight(0);
         b.setMinimumHeight(0);
-        b.setPadding(dp(8), dp(2), dp(8), dp(2));
+        b.setPadding(dp(13), dp(7), dp(13), dp(7));
         b.setTextColor(Color.WHITE);
-        b.setBackgroundColor(0xFF2D4A3A);
+        b.setTypeface(null, android.graphics.Typeface.BOLD);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF12384D);
+        bg.setCornerRadius(dp(2));
+        bg.setStroke(dp(1), 0xFF5D93AC);
+        b.setBackground(bg);
         b.setOnClickListener(l);
         return b;
     }
 
     private EditText edit(boolean numeric) {
         EditText e = new EditText(this);
-        e.setTextColor(Color.WHITE);
-        e.setHintTextColor(0xFF9E9E9E);
-        e.setBackgroundColor(0xFF333333);
-        e.setPadding(dp(8), dp(6), dp(8), dp(6));
+        e.setTextColor(0xFFF2F8FC);
+        e.setHintTextColor(0xFFA5C1D1);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF103042);
+        bg.setCornerRadius(dp(2));
+        bg.setStroke(dp(1), 0xFF5B92AC);
+        e.setBackground(bg);
+        e.setPadding(dp(12), dp(8), dp(12), dp(8));
         if (numeric) e.setInputType(InputType.TYPE_CLASS_NUMBER);
         return e;
     }
@@ -121,20 +130,23 @@ public class JerseyActivity extends Activity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF121212);
-        root.setPadding(dp(20), dp(10), dp(20), dp(10));
+        GradientDrawable page = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFFF7FBFD, 0xFFE2EDF3, 0xFFCDDBE5});
+        root.setBackground(page);
+        root.setPadding(dp(28), dp(12), dp(28), dp(10));
 
         TextView title = new TextView(this);
-        title.setText("FIFA14 改号");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(24);
+        title.setText("FIFA14 PLUS · 号码增强");
+        title.setTextColor(0xFF0D2C40);
+        title.setTextSize(29);
+        title.setGravity(Gravity.CENTER_HORIZONTAL);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(title);
 
         TextView intro = new TextView(this);
-        intro.setText("内置改号 · 不悬浮。改存档里的球员号码；被占用的号码会自动与对方交换。" + NL
-                + "从 FIFA14 游戏内「改号」按钮打开；改完返回游戏，在「读取选项」重新载入生涯。");
-        intro.setTextColor(0xFFB0BEC5);
+        intro.setText("FIFA14 原版内改号 · 不悬浮。改存档里的球员号码；被占用的号码会自动与对方交换。" + NL
+                + "返回游戏后，在「读取选项」重新载入生涯。");
+        intro.setTextColor(0xFF294E63);
         intro.setTextSize(13);
         intro.setPadding(0, dp(4), 0, dp(6));
         root.addView(intro);
@@ -150,7 +162,7 @@ public class JerseyActivity extends Activity {
         root.addView(head);
 
         statusView = new TextView(this);
-        statusView.setTextColor(0xFFB0BEC5);
+        statusView.setTextColor(0xFF16485F);
         statusView.setTextSize(13);
         statusView.setPadding(dp(2), dp(4), dp(2), dp(4));
         root.addView(statusView);
@@ -180,12 +192,17 @@ public class JerseyActivity extends Activity {
         listScroll = sc;
 
         doneBtn = btn("完成", v -> confirmForceStop());
+        GradientDrawable accent = new GradientDrawable();
+        accent.setColor(0xFF1C96CE);
+        accent.setCornerRadius(dp(2));
+        accent.setStroke(dp(1), 0xFFFFFFFF);
+        doneBtn.setBackground(accent);
         doneBtn.setVisibility(pending > 0 ? View.VISIBLE : View.GONE);
         root.addView(doneBtn);
 
         TextView foot = new TextView(this);
         foot.setText("写入存档时自动备份为 .bak_jersey、重算 CRC，并逐字节回读校验。");
-        foot.setTextColor(0xFF9E9E9E);
+        foot.setTextColor(0xFF31546A);
         foot.setTextSize(11);
         root.addView(foot);
 
@@ -251,7 +268,7 @@ public class JerseyActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad / 2, pad, 0);
         TextView help = new TextView(this);
-        help.setText("每行：队号|永久空缺号码（可在现代足球中心的号码设置里勾选/删除）" + NL
+        help.setText("每行：队号|永久空缺号码（例：47|3,6）；修改后保存并应用" + NL
                 + "例：47|3,6 → 空 3、6；481|16 → 塞维利亚空 16" + NL
                 + "取消勾选或删除规则后即可重新使用；清空本队号码后保存也可解除。" + NL
                 + "保存并应用后回 FIFA14「读取选项」。转会 / 球探签约后请再点一次。");
@@ -436,15 +453,31 @@ public class JerseyActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable rowBg = new GradientDrawable();
+        rowBg.setColor(0xFF12384D);
+        rowBg.setCornerRadius(dp(2));
+        rowBg.setStroke(dp(1), 0xFF3B6A83);
+        row.setBackground(rowBg);
+        row.setPadding(dp(14), dp(1), dp(8), dp(1));
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.setMargins(0, 0, 0, dp(5));
+        row.setLayoutParams(rowLp);
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(Color.WHITE);
-        tv.setTextSize(15);
-        tv.setPadding(dp(4), dp(6), dp(4), dp(6));
+        tv.setTextColor(0xFFF5FAFD);
+        tv.setTextSize(17);
+        tv.setPadding(dp(4), dp(8), dp(4), dp(8));
         tv.setSingleLine(true);
         row.addView(tv, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(btn("改", v -> askNumber(r)));
+        Button change = btn("改", v -> askNumber(r));
+        GradientDrawable accent = new GradientDrawable();
+        accent.setColor(0xFF1C96CE);
+        accent.setCornerRadius(dp(2));
+        accent.setStroke(dp(1), 0xFFBEE4F6);
+        change.setBackground(accent);
+        row.addView(change);
         return row;
     }
 
@@ -601,9 +634,9 @@ public class JerseyActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF202020);
-        bg.setCornerRadius(dp(10));
-        bg.setStroke(dp(1), 0xFF4CAF50);
+        bg.setColor(0xFF0E2C3E);
+        bg.setCornerRadius(dp(2));
+        bg.setStroke(dp(1), 0xFF4C8FAB);
         box.setBackground(bg);
         box.setPadding(dp(12), dp(10), dp(12), dp(10));
         return box;

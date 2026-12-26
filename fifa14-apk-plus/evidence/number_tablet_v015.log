@@ -1,0 +1,5 @@
+v0.15 native editor restyle - 2026-12-27
+APK sha b1ed380459ec37335dc53871b342ede2d4809eaf3d4700be1e7a828054137d35
+javac all: PASS; build_apk.py + apksigner: PASS
+Tablet 89e96829: settings tile -> JerseyActivity silver/deep-blue restyle; first 改 opens number dialog; cancel; 返回游戏 returns to original FIFA14 Settings. No save write in dialog test.
+original save md5 before and after: b21ee002851acec0a433c7c46e375ec7

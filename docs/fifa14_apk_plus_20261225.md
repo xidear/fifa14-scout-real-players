@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.14.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.14.apk)；v0.13 及更早被 v0.14 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.15.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.15.apk)；v0.14 及更早被 v0.15 替代。
 
 ## 1. v0.2 改了什么
 
@@ -179,7 +179,7 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 修正设置 tile 误显：384×240 PixelCopy 下 `读取选项` 四栏全暗时旧检测会把“设置”误判为当前 tab，卡片盖住原「继续其他职业生涯」。现要求其余三个 tab 暗像素亮度 >90；修复后 `读取选项` 无卡片。
 - 防手滑：`推进一周 · 模拟比赛…` 先弹确认框，确认前 `state.week` 不变。
 - 测试：242 引擎 + 5 UI PASS；number_ui 47（+6），training_ui 适应迁移后的 3D 入口。平板 89e96829 完成上述设置卡/首页/返回/原版继续生涯/训练入口/返回原日历的最终 APK 实测；原生存档 md5 `07dd4e84…` 未变。
-- 成品 `fifa14-plus-v0.14.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
+- 成品 `fifa14-plus-v0.15.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
 - 边界：旧 2D 现代模拟仍保留在增强首页作为可选工具；训练增强页仍是现代 WebView 页面，尚未完成逐像素原生重绘。
 
 ## 18. v0.14：删除自研 WebView/现代经理/3D，原版内增强（2026-12-26）
@@ -189,3 +189,9 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 设置卡副标题改「原版增强 · 号码设置 · 训练增强」，训练条去掉 3D 字样。
 - 验证：javac 全通过；apksigner verify；aapt2 只列 Fifa14Activity launcher 与 JerseyActivity；APK 无 assets/modern 和 ModernActivity；平板 89e96829：设置卡打开 JerseyActivity；训练条打开原生训练选择框；阵型页号码增强按钮打开 JerseyActivity。新 APK 16,559,393 B sha256 `5038fc16e8af482ecb44a8a87695af809946634d8814aa90db8b8b6c95afc06a`。
 - 注意：原生存档 md5 在测试期间由 FIFA14 自己 autosave 为 `b21ee002…`（JerseyActivity 日志：规则已满足无需改写）；非增强写入。
+
+## 19. v0.15：原生 JerseyActivity 按 FIFA14 风格重做（2026-12-27）
+
+- 只改 `JerseyActivity` 的原生配色与排版，不新增页面、不改存档读写：银白渐变菜单底、居中大标题、深蓝灰列表卡、蓝色 改/完成 按钮，深蓝号码弹窗。
+- 平板 89e96829：设置卡→原生编辑器；第一行改→号码弹窗；取消；返回游戏→FIFA14 Settings。弹窗测试未写存档，md5 仍 `b21ee002…`。APK sha256 `b1ed380459ec37335dc53871b342ede2d4809eaf3d4700be1e7a828054137d35`，16,559,393 B。
+- 证据：`screenshots/v015_*`、`evidence/build_v015.log`、`evidence/number_tablet_v015.log`。
