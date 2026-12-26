@@ -1,0 +1,6 @@
+v0.20 保留空号 point-and-click grid - 2026-12-27
+APK sha 2fed48d7dd2244f7144a0b3449dee1e91f1d9ed5c26a61cce19ccaeea3b15bc5
+Replaced 号码保护规则 textarea (47|3,6 syntax) with 保留空号: tap grid 1..99, 3 current/used states, plain-language explanation; tab renamed 保留空号.
+First attempt clipped bottom buttons: fixed tile height 38dp ->34dp, margin 2->1dp; buttons now visible.
+Tablet 89e96829: selected #99 -> 已选 3、6、99 -> 保存并应用 -> 规则已满足 -> reopen persisted -> unselect #99 -> reopen 3、6. Stored internal text: # FIFA14 PLUS 保留空号 · 由界面自动保存 / 47|3,6. Save md5 b21ee002851acec0a433c7c46e375ec7 unchanged.
+javac PASS; build_apk.py + apksigner PASS.

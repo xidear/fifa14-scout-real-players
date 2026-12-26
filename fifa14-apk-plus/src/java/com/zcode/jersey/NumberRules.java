@@ -67,6 +67,29 @@ final class NumberRules {
         return out;
     }
 
+    /** Opposite of parse; keeps every team's vacant list and locked player numbers. */
+    static String serialize(Map<Integer, Rule> rules) {
+        StringBuilder out = new StringBuilder("# FIFA14 PLUS 保留空号 · 由界面自动保存\n");
+        for (Rule r : new TreeMap<>(rules).values()) {
+            if (r.vacant.isEmpty() && r.locked.isEmpty()) continue;
+            out.append(r.team).append('|');
+            for (int i = 0; i < r.vacant.size(); i++) {
+                if (i > 0) out.append(',');
+                out.append(r.vacant.get(i));
+            }
+            if (!r.locked.isEmpty()) {
+                out.append('|');
+                int i = 0;
+                for (Map.Entry<Integer, Integer> e : r.locked.entrySet()) {
+                    if (i++ > 0) out.append(',');
+                    out.append(e.getKey()).append('=').append(e.getValue());
+                }
+            }
+            out.append('\n');
+        }
+        return out.toString();
+    }
+
     private static SaveBackend.Row holder(SaveBackend.Block b, int n, SaveBackend.Row except) {
         for (SaveBackend.Row r : b.list) if (r != except && r.jersey() == n) return r;
         return null;

@@ -30,6 +30,7 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Non-floating jersey editor embedded in the FIFA14 APK.
@@ -174,7 +175,7 @@ public class JerseyActivity extends Activity {
         head.addView(tab("号码增强", true, null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.35f));
         head.addView(tab("球队", false, v -> pickTeam()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         head.addView(tab("刷新", false, v -> loadSave()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        head.addView(tab("号码规则", false, v -> showRulesDialog()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.2f));
+        head.addView(tab("保留空号", false, v -> showRulesDialog()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.2f));
         head.addView(tab("恢复备份", false, v -> restoreBackup()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.2f));
         root.addView(head, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(80)));
 
@@ -281,47 +282,159 @@ public class JerseyActivity extends Activity {
         }).start();
     }
 
+    /** Tap-based 保留空号 editor; the old pipe/comma syntax is an implementation detail only. */
     private void showRulesDialog() {
+        if (teamBlock == null) { toast("先刷新，让球队名单读取完成"); return; }
         SharedPreferences sp = prefs();
         String text = sp.getString(NumberRules.KEY, null);
         if (text == null) text = NumberRules.initialText(this);
-        final EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setSingleLine(false);
-        input.setMinLines(5);
-        input.setGravity(Gravity.TOP | Gravity.START);
-        input.setText(text);
-        input.setTextSize(15);
-        int pad = dp(16);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, pad / 2, pad, 0);
-        TextView help = new TextView(this);
-        help.setText("每行：队号|永久空缺号码（例：47|3,6）；修改后保存并应用" + NL
-                + "例：47|3,6 → 空 3、6；481|16 → 塞维利亚空 16" + NL
-                + "取消勾选或删除规则后即可重新使用；清空本队号码后保存也可解除。" + NL
-                + "保存并应用后回 FIFA14「读取选项」。转会 / 球探签约后请再点一次。");
-        help.setTextSize(13);
-        box.addView(help);
-        box.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final SharedPreferences fsp = sp;
-        new AlertDialog.Builder(this)
-                .setTitle("号码保护规则")
-                .setView(box)
-                .setPositiveButton("保存并应用", (d, w) -> {
-                    String t = input.getText().toString();
-                    fsp.edit().putString(NumberRules.KEY, t).apply();
-                    String msg = NumberRules.apply(this, t);
-                    Log.i("number rules applied: " + msg);
-                    if (msg.startsWith("已应用并校验")) pending++;
-                    updateDone();
-                    new AlertDialog.Builder(this).setTitle("号码保护").setMessage(msg)
-                            .setPositiveButton("好", null).show();
-                    loadSave();
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        final Map<Integer, NumberRules.Rule> all;
+        try { all = NumberRules.parse(text); } catch (Exception e) { toast("已有设置读取失败：" + e.getMessage()); return; }
+        final int team = teamBlock.team;
+        NumberRules.Rule r = all.get(team);
+        if (r == null) { r = new NumberRules.Rule(); r.team = team; all.put(team, r); }
+        final NumberRules.Rule rule = r;
+        final boolean[] chosen = new boolean[100];
+        for (int n : rule.vacant) if (n >= 1 && n <= 99) chosen[n] = true;
+        final boolean[] used = new boolean[100];
+        for (SaveBackend.Row row : teamBlock.list) {
+            int n = row.jersey();
+            if (n >= 1 && n <= 99) used[n] = true;
+        }
+        PlayerIndex ix = PlayerIndex.get(this);
+        PlayerIndex.Team ti = ix == null ? null : ix.team(team);
+        String teamName = ti == null ? ("球队 " + team) : ti.name;
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(0xFFE6EEF2);
+        panel.setPadding(dp(24), dp(14), dp(24), dp(12));
+
+        TextView title = new TextView(this);
+        title.setText("保留空号");
+        title.setTextColor(0xFF0B2B40);
+        title.setTextSize(30);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        panel.addView(title);
+
+        TextView explain = new TextView(this);
+        explain.setText("点一下球衣号，选中后这个号以后一直空着。\n现在有人穿着它？保存后会被改到别的空号。");
+        explain.setTextColor(0xFF23465A);
+        explain.setTextSize(17);
+        explain.setPadding(0, dp(2), 0, dp(6));
+        panel.addView(explain);
+
+        TextView who = new TextView(this);
+        who.setText("当前球队：" + teamName + "　·　只修改这一队的空号，别队设置保留");
+        who.setTextColor(0xFF0B2B40);
+        who.setTextSize(18);
+        who.setTypeface(null, android.graphics.Typeface.BOLD);
+        panel.addView(who);
+
+        final TextView picked = new TextView(this);
+        picked.setTextColor(0xFF0B2B40);
+        picked.setTextSize(18);
+        picked.setPadding(0, dp(4), 0, 0);
+        panel.addView(picked);
+
+        TextView legend = new TextView(this);
+        legend.setText("深色＝现在有球员穿　白＝现在空着　蓝＝设成保留空号");
+        legend.setTextColor(0xFF3D5B6B);
+        legend.setTextSize(15);
+        legend.setPadding(0, dp(2), 0, dp(5));
+        panel.addView(legend);
+
+        final TextView[] tiles = new TextView[100];
+        final Runnable paint = new Runnable() {
+            @Override public void run() {
+                StringBuilder list = new StringBuilder();
+                for (int n = 1; n <= 99; n++) {
+                    TextView t = tiles[n];
+                    if (t == null) continue;
+                    GradientDrawable g = new GradientDrawable();
+                    if (chosen[n]) { g.setColor(0xFF1387B6); g.setStroke(dp(1), 0xFFFFFFFF); }
+                    else if (used[n]) { g.setColor(0xFF163B50); g.setStroke(dp(1), 0xFF163B50); }
+                    else { g.setColor(0xFFF8FBFC); g.setStroke(dp(1), 0xFF91A8B5); }
+                    g.setCornerRadius(dp(1));
+                    t.setBackground(g);
+                    t.setTextColor(chosen[n] || used[n] ? 0xFFFFFFFF : 0xFF0B2B40);
+                    if (chosen[n]) { if (list.length() > 0) list.append("、"); list.append(n); }
+                }
+                picked.setText(list.length() == 0 ? "已选空号：无" : "已选空号：" + list);
+            }
+        };
+
+        for (int rowStart = 1; rowStart <= 99; rowStart += 10) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            for (int n = rowStart; n < rowStart + 10 && n <= 99; n++) {
+                final int num = n;
+                TextView t = new TextView(this);
+                t.setText(String.valueOf(n));
+                t.setTextSize(19);
+                t.setGravity(Gravity.CENTER);
+                t.setClickable(true);
+                t.setFocusable(true);
+                t.setOnClickListener(v -> { chosen[num] = !chosen[num]; paint.run(); });
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+                tp.setMargins(dp(1), dp(1), dp(1), dp(1));
+                line.addView(t, tp);
+                tiles[n] = t;
+            }
+            if (rowStart + 10 > 100) {
+                for (int g = rowStart + 9; g > 99; g--) {
+                    View gap = new View(this);
+                    line.addView(gap, new LinearLayout.LayoutParams(0, dp(34), 1f));
+                }
+            }
+            panel.addView(line);
+        }
+        paint.run();
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        Button clear = btn("全部清空", v -> {
+            for (int n = 1; n <= 99; n++) chosen[n] = false;
+            paint.run();
+        });
+        Button cancel = btn("取消", v -> { if (modal != null) modal.dismiss(); modal = null; });
+        Button save = btn("保存并应用", v -> {
+            rule.vacant.clear();
+            for (int n = 1; n <= 99; n++) if (chosen[n]) rule.vacant.add(n);
+            java.util.Collections.sort(rule.vacant);
+            String t = NumberRules.serialize(all);
+            sp.edit().putString(NumberRules.KEY, t).apply();
+            if (modal != null) modal.dismiss(); modal = null;
+            String msg = NumberRules.apply(this, t);
+            Log.i("retained-empty numbers applied: " + msg);
+            if (msg.startsWith("已应用并校验")) pending++;
+            updateDone();
+            new AlertDialog.Builder(this).setTitle("保留空号").setMessage(msg)
+                    .setPositiveButton("好", null).show();
+            loadSave();
+        });
+        LinearLayout.LayoutParams bp1 = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        bp1.setMargins(0, dp(10), dp(4), 0);
+        bar.addView(clear, bp1);
+        LinearLayout.LayoutParams bp2 = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        bp2.setMargins(dp(4), dp(10), dp(4), 0);
+        bar.addView(cancel, bp2);
+        LinearLayout.LayoutParams bp3 = new LinearLayout.LayoutParams(0, dp(48), 1.4f);
+        bp3.setMargins(dp(4), dp(10), 0, 0);
+        bar.addView(save, bp3);
+        panel.addView(bar);
+
+        final Dialog d = new Dialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setContentView(panel);
+        d.setOnDismissListener(di -> { if (modal == d) modal = null; });
+        d.show();
+        Window w = d.getWindow();
+        if (w != null) {
+            int sw = getResources().getDisplayMetrics().widthPixels;
+            w.setLayout(Math.min(dp(1000), sw - dp(20)), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        modal = d;
     }
 
     private void loadSave() {
