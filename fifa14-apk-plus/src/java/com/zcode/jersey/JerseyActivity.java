@@ -114,63 +114,91 @@ public class JerseyActivity extends Activity {
 
     private EditText edit(boolean numeric) {
         EditText e = new EditText(this);
-        e.setTextColor(0xFFF2F8FC);
-        e.setHintTextColor(0xFFA5C1D1);
+        e.setTextColor(0xFF0D2C40);
+        e.setHintTextColor(0xFF8296A2);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF103042);
-        bg.setCornerRadius(dp(2));
-        bg.setStroke(dp(1), 0xFF5B92AC);
+        bg.setColor(0xFFF7FBFD);
+        bg.setCornerRadius(dp(1));
+        bg.setStroke(dp(1), 0xFF7B96A5);
         e.setBackground(bg);
         e.setPadding(dp(12), dp(8), dp(12), dp(8));
         if (numeric) e.setInputType(InputType.TYPE_CLASS_NUMBER);
         return e;
     }
 
-    /** A normal Activity view instead of the old floating WindowManager panel. */
+    /** One label of the FIFA14-style top tab strip. */
+    private TextView tab(String text, boolean active, View.OnClickListener l) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(22);
+        t.setTextColor(active ? 0xFF0B2B40 : 0xFF6F8595);
+        t.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setPadding(dp(3), 0, dp(3), 0);
+        if (l != null) { t.setOnClickListener(l); t.setClickable(true); t.setFocusable(true); }
+        return t;
+    }
+
+    /** A normal Activity view; its light alternating form rows mirror FIFA14's own 显示 options page. */
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable page = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFFF7FBFD, 0xFFE2EDF3, 0xFFCDDBE5});
+                new int[]{0xFFF2F8FB, 0xFFDDEAF0, 0xFFD0DFE7, 0xFFC6D8D9});
         root.setBackground(page);
-        root.setPadding(dp(28), dp(12), dp(28), dp(10));
-
-        TextView title = new TextView(this);
-        title.setText("FIFA14 PLUS · 号码增强");
-        title.setTextColor(0xFF0D2C40);
-        title.setTextSize(29);
-        title.setGravity(Gravity.CENTER_HORIZONTAL);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        root.addView(title);
-
-        TextView intro = new TextView(this);
-        intro.setText("FIFA14 原版内改号 · 不悬浮。改存档里的球员号码；被占用的号码会自动与对方交换。" + NL
-                + "返回游戏后，在「读取选项」重新载入生涯。");
-        intro.setTextColor(0xFF294E63);
-        intro.setTextSize(13);
-        intro.setPadding(0, dp(4), 0, dp(6));
-        root.addView(intro);
+        root.setPadding(dp(12), 0, dp(12), dp(8));
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(btn("球队", v -> pickTeam()));
-        head.addView(btn("刷新", v -> loadSave()));
-        head.addView(btn("号码规则", v -> showRulesDialog()));
-        head.addView(btn("恢复备份", v -> restoreBackup()));
-        head.addView(btn("返回游戏", v -> finish()));
-        root.addView(head);
+        TextView back = new TextView(this);
+        back.setText("←");
+        back.setTextColor(0xFF0D2C40);
+        back.setTextSize(34);
+        back.setGravity(Gravity.CENTER);
+        back.setContentDescription("返回游戏");
+        back.setOnClickListener(v -> finish());
+        head.addView(back, new LinearLayout.LayoutParams(dp(44), dp(62)));
+        head.addView(tab("号码增强", true, null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.35f));
+        head.addView(tab("球队", false, v -> pickTeam()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        head.addView(tab("刷新", false, v -> loadSave()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        head.addView(tab("号码规则", false, v -> showRulesDialog()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.2f));
+        head.addView(tab("恢复备份", false, v -> restoreBackup()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.2f));
+        root.addView(head, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(62)));
+
+        View rule = new View(this);
+        rule.setBackgroundColor(0xFFFFFFFF);
+        root.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
+
+        TextView intro = new TextView(this);
+        intro.setText("FIFA14 PLUS 号码增强 · 被占用的号码自动与对方交换 · 返回游戏后在「读取选项」重载生涯");
+        intro.setTextColor(0xFF294E63);
+        intro.setTextSize(13);
+        intro.setPadding(dp(10), dp(6), dp(10), dp(4));
+        root.addView(intro);
 
         statusView = new TextView(this);
-        statusView.setTextColor(0xFF16485F);
-        statusView.setTextSize(13);
-        statusView.setPadding(dp(2), dp(4), dp(2), dp(4));
+        statusView.setTextColor(0xFF0B2B40);
+        statusView.setTextSize(14);
+        statusView.setPadding(dp(10), dp(4), dp(10), dp(6));
         root.addView(statusView);
 
+        LinearLayout searchRow = new LinearLayout(this);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        searchRow.setBackgroundColor(0xFFE3EBEF);
+        TextView searchLabel = new TextView(this);
+        searchLabel.setText("搜索球员");
+        searchLabel.setTextColor(0xFF0B2B40);
+        searchLabel.setTextSize(20);
+        searchLabel.setGravity(Gravity.CENTER_VERTICAL);
+        searchLabel.setPadding(dp(14), dp(9), dp(8), dp(9));
+        searchRow.addView(searchLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.45f));
         searchBox = edit(false);
-        searchBox.setHint("搜索球员（模糊，如 raya）；清空回到当前球队");
+        searchBox.setHint("输入姓名片段，例如 raya");
         searchBox.setSingleLine(true);
-        searchBox.setTextSize(16);
+        searchBox.setTextSize(17);
         searchBox.setText(query);
         searchBox.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
@@ -180,23 +208,20 @@ public class JerseyActivity extends Activity {
                 render();
             }
         });
-        root.addView(searchBox, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        searchRow.addView(searchBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.55f));
+        root.addView(searchRow);
 
         ScrollView sc = new ScrollView(this);
         listView = new LinearLayout(this);
         listView.setOrientation(LinearLayout.VERTICAL);
+        listView.setBackgroundColor(0xFFF5FAFC);
         sc.addView(listView);
         root.addView(sc, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         listScroll = sc;
 
         doneBtn = btn("完成", v -> confirmForceStop());
-        GradientDrawable accent = new GradientDrawable();
-        accent.setColor(0xFF1C96CE);
-        accent.setCornerRadius(dp(2));
-        accent.setStroke(dp(1), 0xFFFFFFFF);
-        doneBtn.setBackground(accent);
+        doneBtn.setTextSize(18);
         doneBtn.setVisibility(pending > 0 ? View.VISIBLE : View.GONE);
         root.addView(doneBtn);
 
@@ -204,6 +229,7 @@ public class JerseyActivity extends Activity {
         foot.setText("写入存档时自动备份为 .bak_jersey、重算 CRC，并逐字节回读校验。");
         foot.setTextColor(0xFF31546A);
         foot.setTextSize(11);
+        foot.setPadding(dp(10), dp(4), dp(10), 0);
         root.addView(foot);
 
         setContentView(root);
@@ -361,8 +387,8 @@ public class JerseyActivity extends Activity {
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
         title.setText("选择球队（当前 id " + current + "）");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(16);
+        title.setTextColor(0xFF0B2B40);
+        title.setTextSize(19);
         title.setPadding(dp(4), 0, dp(4), dp(6));
         head.addView(title, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -404,7 +430,7 @@ public class JerseyActivity extends Activity {
             if (shown == 0) {
                 TextView none = new TextView(this);
                 none.setText("没有匹配的球队");
-                none.setTextColor(0xFFB0BEC5);
+                none.setTextColor(0xFF4B6575);
                 none.setPadding(dp(6), dp(8), 0, 0);
                 list.addView(none);
             }
@@ -453,31 +479,29 @@ public class JerseyActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable rowBg = new GradientDrawable();
-        rowBg.setColor(0xFF12384D);
-        rowBg.setCornerRadius(dp(2));
-        rowBg.setStroke(dp(1), 0xFF3B6A83);
-        row.setBackground(rowBg);
-        row.setPadding(dp(14), dp(1), dp(8), dp(1));
+        row.setBackgroundColor(listView.getChildCount() % 2 == 0 ? 0xFFE9EFF2 : 0xFFD8E2E8);
+        row.setPadding(dp(16), 0, dp(14), 0);
         LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rowLp.setMargins(0, 0, 0, dp(5));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+        rowLp.setMargins(0, 0, 0, dp(2));
         row.setLayoutParams(rowLp);
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(0xFFF5FAFD);
-        tv.setTextSize(17);
-        tv.setPadding(dp(4), dp(8), dp(4), dp(8));
+        tv.setTextColor(0xFF0B2B40);
+        tv.setTextSize(20);
+        tv.setPadding(dp(4), 0, dp(8), 0);
         tv.setSingleLine(true);
-        row.addView(tv, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        Button change = btn("改", v -> askNumber(r));
-        GradientDrawable accent = new GradientDrawable();
-        accent.setColor(0xFF1C96CE);
-        accent.setCornerRadius(dp(2));
-        accent.setStroke(dp(1), 0xFFBEE4F6);
-        change.setBackground(accent);
-        row.addView(change);
+        tv.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        TextView change = new TextView(this);
+        change.setText("改号  ›");
+        change.setTextColor(0xFF0B2B40);
+        change.setTextSize(20);
+        change.setGravity(Gravity.CENTER);
+        change.setClickable(true);
+        change.setFocusable(true);
+        change.setOnClickListener(v -> askNumber(r));
+        row.addView(change, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         return row;
     }
 
@@ -514,8 +538,8 @@ public class JerseyActivity extends Activity {
         LinearLayout box = newModalBox();
         TextView title = new TextView(this);
         title.setText("新号码 · " + nm0 + "（当前 #" + row.jersey() + "）");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(16);
+        title.setTextColor(0xFF0B2B40);
+        title.setTextSize(19);
         title.setPadding(dp(4), 0, 0, dp(6));
         box.addView(title);
 
@@ -603,8 +627,8 @@ public class JerseyActivity extends Activity {
         }
         LinearLayout box = newModalBox();
         TextView t = new TextView(this);
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(15);
+        t.setTextColor(0xFF0B2B40);
+        t.setTextSize(16);
         t.setPadding(dp(4), 0, dp(4), dp(8));
         t.setText("改号已写入并校验（本次 " + pending + " 处）。" + NL + NL
                 + "返回游戏后请到「读取选项」继续职业生涯重读；如果已在生涯里，建议强退 FIFA14 再打开并读取（会丢失未保存的比赛进度，号码修改保留）。");
@@ -634,9 +658,9 @@ public class JerseyActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF0E2C3E);
-        bg.setCornerRadius(dp(2));
-        bg.setStroke(dp(1), 0xFF4C8FAB);
+        bg.setColor(0xFFE5EDF1);
+        bg.setCornerRadius(dp(1));
+        bg.setStroke(dp(2), 0xFFFFFFFF);
         box.setBackground(bg);
         box.setPadding(dp(12), dp(10), dp(12), dp(10));
         return box;

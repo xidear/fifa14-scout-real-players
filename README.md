@@ -2,7 +2,7 @@
 
 **语言：** 中文 · [English](README.en.md) · [Español](README.es.md) · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
-**2026-12-26 新增：** [FIFA14 Plus v0.17：自研 WebView 已删；原生号码编辑器与训练增强面板都改为 FIFA14 银白/深蓝原生样式；仍只在原版设置、球队管理与训练页原位增强](fifa14-apk-plus/README.md)。成品：`fifa14-apk-plus/apk/fifa14-plus-v0.17.apk`。签名变了，安装前先读 README。
+**2026-12-26 新增：** [FIFA14 Plus v0.18：自研 WebView 已删；原生号码编辑器按 FIFA14 真正「显示」表单结构重做（浅灰隔行双栏、横排标签），训练增强仍是原生银白/深蓝面板；只在原版设置、球队管理与训练页原位增强](fifa14-apk-plus/README.md)。成品：`fifa14-apk-plus/apk/fifa14-plus-v0.18.apk`。签名变了，安装前先读 README。
 
 两个互相独立的部分：
 

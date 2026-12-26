@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.17.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.17.apk)；v0.16 及更早被 v0.17 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.18.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.18.apk)；v0.17 及更早被 v0.18 替代。
 
 ## 1. v0.2 改了什么
 
@@ -179,7 +179,7 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 修正设置 tile 误显：384×240 PixelCopy 下 `读取选项` 四栏全暗时旧检测会把“设置”误判为当前 tab，卡片盖住原「继续其他职业生涯」。现要求其余三个 tab 暗像素亮度 >90；修复后 `读取选项` 无卡片。
 - 防手滑：`推进一周 · 模拟比赛…` 先弹确认框，确认前 `state.week` 不变。
 - 测试：242 引擎 + 5 UI PASS；number_ui 47（+6），training_ui 适应迁移后的 3D 入口。平板 89e96829 完成上述设置卡/首页/返回/原版继续生涯/训练入口/返回原日历的最终 APK 实测；原生存档 md5 `07dd4e84…` 未变。
-- 成品 `fifa14-plus-v0.17.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
+- 成品 `fifa14-plus-v0.18.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
 - 边界：旧 2D 现代模拟仍保留在增强首页作为可选工具；训练增强页仍是现代 WebView 页面，尚未完成逐像素原生重绘。
 
 ## 18. v0.14：删除自研 WebView/现代经理/3D，原版内增强（2026-12-26）
@@ -207,3 +207,10 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 设置页 tile 的 contentDescription「号码设置、3D 训练、现代足球」改为「原版内号码增强、训练增强」；训练 tile 去掉「3D 训练赛」。
 - 平板冷启后 uiautomator 验到新文案；布局同 v0.16。APK 16,563,489 B sha256 fba3d1b3d3f5707511db4cf52f23c62c2818d8b6ee3c8ff0d1877b594590bc34。
 - 证据：evidence/build_v017.log、evidence/number_tablet_v017.log。
+
+## 22. v0.18：号码编辑器按 FIFA14 真正「显示」表单重做（2026-12-27）
+
+- 先实机拍原版设置→显示上/下半屏作参照：顶部 4 个横向标签，主区浅灰两栏隔行条带，左行名深色字，右控件（toogle/箭头/数值），底部深蓝矩形按钮。
+- JerseyActivity 按此改：顶部返回箭头+5个文字标签；每行浅灰 #E9EFF2/#D8E2E8 交替、白缝、深色 #0B2B40、右半栏 改号 ›；搜索行左「搜索球员」右输入；号码弹窗、球队选择、完成确认都改浅色表单+深蓝按钮。
+- 平板 89e96829：设置卡→新表单；改号弹窗浅色；取消；箭头→FIFA14 Settings；md5 b21ee002… 未变。APK sha256 d83de154860d65f21045b3a2ccb182c706762249d2af0261bad1dbbbb73c1810, 16,563,489 B。
+- 对照证据：screenshots/v018_reference_fifa14_display_form*.png；结果：v018_number_editor_native_form.png 等。

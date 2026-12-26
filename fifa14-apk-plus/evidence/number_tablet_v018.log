@@ -1,0 +1,5 @@
+v0.18 FIFA14 real-form restyle - 2026-12-27
+APK sha d83de154860d65f21045b3a2ccb182c706762249d2af0261bad1dbbbb73c1810 / 16,563,489 B
+Reference: genuine FIFA14 设置→显示 captured from tablet (v018_reference_fifa14_display_form*.png).
+New JerseyActivity uses same anatomy: 62dp top tab strip (back arrow + 号码增强/球队/刷新/号码规则/恢复备份), light 2-column rows with alternating #E9EFF2/#D8E2E8, dark #0B2B40 text, #FFFFFF row gaps, right-half 改号 › action; light form dialog; light team picker.
+Verified on tablet 89e96829: settings tile->new form; 改号 opens light dialog; 取消; top-left arrow returns to FIFA14 Settings. Save md5 still b21ee002851acec0a433c7c46e375ec7. javac PASS, apksigner PASS.

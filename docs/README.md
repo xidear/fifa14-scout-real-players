@@ -4,7 +4,7 @@
 
 ## 当前有效（以这些为准）
 
-- [fifa14_apk_plus_20261225.md](fifa14_apk_plus_20261225.md) — v0.17：自研 WebView 已删；原生号码编辑器与训练增强面板按 FIFA14 银白/深蓝重做；原版设置/阵型设置→球队管理/训练三处情境入口；含此前号码、训练、存档等需求记录。
+- [fifa14_apk_plus_20261225.md](fifa14_apk_plus_20261225.md) — v0.18：自研 WebView 已删；号码编辑器按 FIFA14 真正「显示」表单（浅灰隔行双栏、横排标签）重做，训练增强是 FIFA14 银白/深蓝面板；原版设置/阵型设置→球队管理/训练三处情境入口；含此前号码、训练、存档等需求记录。
 - [jersey_rules_20261225.md](jersey_rules_20261225.md) — 2.6：号码保护规则（保留空号 / 锁定 #2）、死敌转会解禁、REA+Ghidra 证据与真机验证。
 - [nonroot_jersey_20261225.md](nonroot_jersey_20261225.md) — 2.5：非 root 改号研究（Android CLI 实测、FIFA14 内看到 #99、git 存档与恢复）。
 - [attr_editor_2_4_20261225.md](attr_editor_2_4_20261225.md) — 改能力编辑器 2.4：易用性（触控、未保存确认、还原、状态、清空）与 Android CLI 实测。
@@ -28,6 +28,6 @@
 
 - `scout/main_fifa.db` — md5 `dfa2df76162b8fa0221b0bc727e758e8`，4,141,385 B
 - `scout/newdb_fifa.db` — md5 `11e2438f72f1c5966f26dc4033a29a6f`，4,742,345 B
-- `fifa14-apk-plus/apk/fifa14-plus-v0.17.apk` — SHA-256 `fba3d1b3d3f5707511db4cf52f23c62c2818d8b6ee3c8ff0d1877b594590bc34`
+- `fifa14-apk-plus/apk/fifa14-plus-v0.18.apk` — SHA-256 `d83de154860d65f21045b3a2ccb182c706762249d2af0261bad1dbbbb73c1810`
 - `jersey-app/apk/jersey-app.apk` — 2.6 / versionCode 8，SHA-256 `8cf7cbdfa2c44dca9ae1e93433a999619ff928620a2288a47b0f7a69c1759a47`
 - GitHub 提交：`aba9f93`（数据修复）+ 本次文档更新
