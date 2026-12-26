@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.12.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.12.apk)；v0.11 及更早被 v0.12 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.13.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.13.apk)；v0.12 及更早被 v0.13 替代。
 
 ## 1. v0.2 改了什么
 
