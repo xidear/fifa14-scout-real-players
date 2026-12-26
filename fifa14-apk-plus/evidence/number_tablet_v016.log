@@ -1,0 +1,7 @@
+v0.16 FIFA14-style native training panel - 2026-12-27
+APK sha 74841ee1e38f655e86b2ca59dfcd7d4aaf3e4cab2ec3a520ff58b5af6bc4ec0b
+javac all: PASS; apksigner verify: PASS
+Tablet 89e96829: original 阵型设置→训练 calendar → FIFA14 PLUS 训练增强 → custom silver/deep-blue dialog with 8 weekly drills + 轻量/标准/高强度
+Selected 配合 + 高强度 → 保存; reopened → both selections highlighted (persisted plus_training_drill / plus_training_intensity prefs).
+Original save md5 unchanged during this test: b21ee002851acec0a433c7c46e375ec7
+Note: selection is still only stored in prefs, not yet applied to original FIFA14 training effects.

@@ -2,6 +2,7 @@ package com.zcode.jersey;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -20,6 +21,7 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -342,19 +344,145 @@ public final class GameEntry {
 
     /** Native 球队管理/训练 enhancement choice; the rejected WebView trainer is gone. */
     private static void showTrainingPlusDialog(final Activity a) {
-        final String[] opts = {"均衡", "跑位", "配合", "套边", "无球跑位", "阵型保持", "主动逼抢", "主动收缩"};
+        final String[] drills = {"均衡", "跑位", "配合", "套边", "无球跑位", "阵型保持", "主动逼抢", "主动收缩"};
+        final String[] levels = {"轻量", "标准", "高强度"};
         final SharedPreferences p = prefs(a);
-        String cur = p.getString("plus_training_drill", "均衡");
-        int checked = 0;
-        for (int i = 0; i < opts.length; i++) if (opts[i].equals(cur)) checked = i;
-        final int[] choice = {checked};
-        new AlertDialog.Builder(a).setTitle("FIFA14 PLUS · 每周训练专项")
-                .setSingleChoiceItems(opts, checked, (d, which) -> { choice[0] = which; })
-                .setPositiveButton("确定", (d, w) -> {
-                    p.edit().putString("plus_training_drill", opts[choice[0]]).apply();
-                    Toast.makeText(a, "训练专项：" + opts[choice[0]], Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("取消", null).show();
+        int di = 0, li = 1;
+        for (int i = 0; i < drills.length; i++) if (drills[i].equals(p.getString("plus_training_drill", "均衡"))) di = i;
+        for (int i = 0; i < levels.length; i++) if (levels[i].equals(p.getString("plus_training_intensity", "标准"))) li = i;
+        final int[] choice = {di}, level = {li};
+
+        LinearLayout panel = new LinearLayout(a);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFFF7FBFD, 0xFFDCE8EF, 0xFFC8D8E3});
+        bg.setStroke(dp(a, 1), 0xFF4F8098);
+        panel.setBackground(bg);
+        panel.setPadding(dp(a, 24), dp(a, 16), dp(a, 24), dp(a, 16));
+
+        TextView title = new TextView(a);
+        title.setText("FIFA14 PLUS · 训练增强");
+        title.setTextColor(0xFF0D2C40);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        title.setGravity(Gravity.CENTER_HORIZONTAL);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        panel.addView(title);
+        TextView note = new TextView(a);
+        note.setText("每周训练专项 · 训练强度 — 原版经理模式 → 阵型设置 → 训练");
+        note.setTextColor(0xFF31546A);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        note.setGravity(Gravity.CENTER_HORIZONTAL);
+        note.setPadding(0, dp(a, 2), 0, dp(a, 12));
+        panel.addView(note);
+
+        TextView dlab = new TextView(a);
+        dlab.setText("每周训练专项");
+        dlab.setTextColor(0xFF0D2C40);
+        dlab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        dlab.setTypeface(null, android.graphics.Typeface.BOLD);
+        panel.addView(dlab);
+        final Button[] db = new Button[drills.length];
+        final Runnable paintDrills = new Runnable() {
+            @Override public void run() {
+                for (int i = 0; i < db.length; i++) paintTrainingChoice(db[i], i == choice[0]);
+            }
+        };
+        LinearLayout drow = null;
+        for (int i = 0; i < drills.length; i++) {
+            if (i % 4 == 0) {
+                drow = new LinearLayout(a); drow.setOrientation(LinearLayout.HORIZONTAL);
+                panel.addView(drow, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            final int idx = i;
+            Button b = trainingChoice(a, drills[i]);
+            b.setOnClickListener(v -> { choice[0] = idx; paintDrills.run(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(a, 58), 1f);
+            lp.setMargins(i % 4 == 0 ? 0 : dp(a, 4), 0, i % 4 == 3 ? 0 : dp(a, 4), dp(a, 4));
+            drow.addView(b, lp);
+            db[i] = b;
+        }
+        paintDrills.run();
+
+        TextView llab = new TextView(a);
+        llab.setText("训练强度");
+        llab.setTextColor(0xFF0D2C40);
+        llab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        llab.setTypeface(null, android.graphics.Typeface.BOLD);
+        llab.setPadding(0, dp(a, 8), 0, 0);
+        panel.addView(llab);
+        LinearLayout lrow = new LinearLayout(a);
+        lrow.setOrientation(LinearLayout.HORIZONTAL);
+        final Button[] lb = new Button[levels.length];
+        final Runnable paintLevels = new Runnable() {
+            @Override public void run() {
+                for (int i = 0; i < lb.length; i++) paintTrainingChoice(lb[i], i == level[0]);
+            }
+        };
+        for (int i = 0; i < levels.length; i++) {
+            final int idx = i;
+            Button b = trainingChoice(a, levels[i]);
+            b.setOnClickListener(v -> { level[0] = idx; paintLevels.run(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(a, 54), 1f);
+            lp.setMargins(i == 0 ? 0 : dp(a, 4), 0, i == 2 ? 0 : dp(a, 4), dp(a, 4));
+            lrow.addView(b, lp);
+            lb[i] = b;
+        }
+        paintLevels.run();
+        panel.addView(lrow);
+
+        LinearLayout foot = new LinearLayout(a);
+        foot.setOrientation(LinearLayout.HORIZONTAL);
+        final Dialog d = new Dialog(a);
+        Button save = trainingChoice(a, "保存");
+        paintTrainingChoice(save, true);
+        save.setOnClickListener(v -> {
+            p.edit().putString("plus_training_drill", drills[choice[0]])
+                    .putString("plus_training_intensity", levels[level[0]]).apply();
+            Toast.makeText(a, "训练专项：" + drills[choice[0]] + " · " + levels[level[0]], Toast.LENGTH_SHORT).show();
+            d.dismiss();
+        });
+        Button cancel = trainingChoice(a, "取消");
+        paintTrainingChoice(cancel, false);
+        cancel.setOnClickListener(v -> d.dismiss());
+        LinearLayout.LayoutParams fp1 = new LinearLayout.LayoutParams(0, dp(a, 54), 1f);
+        fp1.setMargins(dp(a, 0), dp(a, 10), dp(a, 4), 0);
+        foot.addView(save, fp1);
+        LinearLayout.LayoutParams fp2 = new LinearLayout.LayoutParams(0, dp(a, 54), 1f);
+        fp2.setMargins(dp(a, 4), dp(a, 10), 0, 0);
+        foot.addView(cancel, fp2);
+        panel.addView(foot);
+
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setContentView(panel);
+        d.show();
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF0E2C3E));
+            int screen = a.getResources().getDisplayMetrics().widthPixels;
+            w.setLayout(Math.min(dp(a, 1000), screen - dp(a, 16)), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    private static Button trainingChoice(Activity a, String label) {
+        Button b = new Button(a);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        b.setPadding(dp(a, 4), 0, dp(a, 4), 0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        return b;
+    }
+
+    private static void paintTrainingChoice(Button b, boolean selected) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(selected ? 0xFF1C96CE : 0xFF12384D);
+        g.setCornerRadius(2);
+        g.setStroke(Math.round(b.getResources().getDisplayMetrics().density), selected ? 0xFFFFFFFF : 0xFF4C7D95);
+        b.setBackground(g);
+        b.setTextColor(Color.WHITE);
     }
 
     private static TextView button(Activity a, String label) {
