@@ -62,6 +62,8 @@ public class JerseyActivity extends Activity {
         Log.init(this);
         Log.i("JerseyActivity.onCreate");
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                WindowManager.LayoutParams.FLAG_FULLSCREEN);
         buildUi();
         if (Build.VERSION.SDK_INT >= 23 && !hasStoragePermission()) {
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE,
@@ -130,7 +132,7 @@ public class JerseyActivity extends Activity {
     private TextView tab(String text, boolean active, View.OnClickListener l) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextSize(22);
+        t.setTextSize(24);
         t.setTextColor(active ? 0xFF0B2B40 : 0xFF6F8595);
         t.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         t.setGravity(Gravity.CENTER);
@@ -152,53 +154,54 @@ public class JerseyActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
+        try {
+            android.graphics.Bitmap hb = android.graphics.BitmapFactory.decodeStream(
+                    getAssets().open("plus/native_form_header.png"));
+            head.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), hb));
+        } catch (Exception ignored) {}
         TextView back = new TextView(this);
         back.setText("←");
-        back.setTextColor(0xFF0D2C40);
-        back.setTextSize(34);
+        back.setTextColor(Color.WHITE);
+        back.setTextSize(36);
         back.setGravity(Gravity.CENTER);
+        GradientDrawable backBg = new GradientDrawable();
+        backBg.setColor(0xFF1D394A);
+        backBg.setCornerRadius(dp(1));
+        back.setBackground(backBg);
         back.setContentDescription("返回游戏");
         back.setOnClickListener(v -> finish());
-        head.addView(back, new LinearLayout.LayoutParams(dp(44), dp(62)));
+        head.addView(back, new LinearLayout.LayoutParams(dp(68), dp(52)));
         head.addView(tab("号码增强", true, null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.35f));
         head.addView(tab("球队", false, v -> pickTeam()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         head.addView(tab("刷新", false, v -> loadSave()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         head.addView(tab("号码规则", false, v -> showRulesDialog()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.2f));
         head.addView(tab("恢复备份", false, v -> restoreBackup()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.2f));
-        root.addView(head, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(62)));
-
-        View rule = new View(this);
-        rule.setBackgroundColor(0xFFFFFFFF);
-        root.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
-
-        TextView intro = new TextView(this);
-        intro.setText("FIFA14 PLUS 号码增强 · 被占用的号码自动与对方交换 · 返回游戏后在「读取选项」重载生涯");
-        intro.setTextColor(0xFF294E63);
-        intro.setTextSize(13);
-        intro.setPadding(dp(10), dp(6), dp(10), dp(4));
-        root.addView(intro);
+        root.addView(head, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(80)));
 
         statusView = new TextView(this);
         statusView.setTextColor(0xFF0B2B40);
         statusView.setTextSize(14);
-        statusView.setPadding(dp(10), dp(4), dp(10), dp(6));
+        statusView.setPadding(dp(18), dp(5), dp(18), dp(4));
         root.addView(statusView);
 
         LinearLayout searchRow = new LinearLayout(this);
         searchRow.setOrientation(LinearLayout.HORIZONTAL);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchRow.setBackgroundColor(0xFFE3EBEF);
+        searchRow.setBackgroundColor(0xFFE6E6E6);
         TextView searchLabel = new TextView(this);
         searchLabel.setText("搜索球员");
         searchLabel.setTextColor(0xFF0B2B40);
-        searchLabel.setTextSize(20);
+        searchLabel.setTextSize(23);
         searchLabel.setGravity(Gravity.CENTER_VERTICAL);
-        searchLabel.setPadding(dp(14), dp(9), dp(8), dp(9));
-        searchRow.addView(searchLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.45f));
+        searchLabel.setPadding(dp(54), 0, 0, 0);
+        searchRow.addView(searchLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        View searchSplit = new View(this);
+        searchSplit.setBackgroundColor(0xFFFFFFFF);
+        searchRow.addView(searchSplit, new LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT));
         searchBox = edit(false);
         searchBox.setHint("输入姓名片段，例如 raya");
         searchBox.setSingleLine(true);
-        searchBox.setTextSize(17);
+        searchBox.setTextSize(22);
         searchBox.setText(query);
         searchBox.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
@@ -208,8 +211,8 @@ public class JerseyActivity extends Activity {
                 render();
             }
         });
-        searchRow.addView(searchBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.55f));
-        root.addView(searchRow);
+        searchRow.addView(searchBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(searchRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90)));
 
         ScrollView sc = new ScrollView(this);
         listView = new LinearLayout(this);
@@ -479,24 +482,26 @@ public class JerseyActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundColor(listView.getChildCount() % 2 == 0 ? 0xFFE9EFF2 : 0xFFD8E2E8);
-        row.setPadding(dp(16), 0, dp(14), 0);
+        row.setBackgroundColor(listView.getChildCount() % 2 == 0 ? 0xFFE6E6E6 : 0xFFD0D4D7);
+        row.setPadding(dp(54), 0, dp(12), 0);
         LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
-        rowLp.setMargins(0, 0, 0, dp(2));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(90));
         row.setLayoutParams(rowLp);
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextColor(0xFF0B2B40);
-        tv.setTextSize(20);
+        tv.setTextSize(23);
         tv.setPadding(dp(4), 0, dp(8), 0);
         tv.setSingleLine(true);
         tv.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        View split = new View(this);
+        split.setBackgroundColor(0xFFFFFFFF);
+        row.addView(split, new LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT));
         TextView change = new TextView(this);
         change.setText("改号  ›");
         change.setTextColor(0xFF0B2B40);
-        change.setTextSize(20);
+        change.setTextSize(23);
         change.setGravity(Gravity.CENTER);
         change.setClickable(true);
         change.setFocusable(true);

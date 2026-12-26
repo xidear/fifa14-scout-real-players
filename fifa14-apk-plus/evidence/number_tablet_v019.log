@@ -1,0 +1,6 @@
+v0.19 measured FIFA14 form geometry - 2026-12-27
+APK 16,694,641 B sha e47dc077a9de0503d9e04d9063b02c427fde08f8de1f99d3f9737fdec3d0bbf9
+Measured from screenshots/v018_reference_fifa14_display_form.png: header 0..141px, rows 161px, fills 230/230/230 and 208/212/215, left text x~122, 2px center white divide; fullscreen (no Android status bar).
+v0.19: FLAG_FULLSCREEN; 80dp=142px head with inpainted FIFA14 sky texture assets/plus/native_form_header.png; 68x52dp dark back; 24sp tabs; 90dp rows; #E6E6E6/#D0D4D7; left inset 54+4dp; 1dp white column divider; 23sp labels; search row same anatomy.
+Tablet 89e96829: 改号 control at [998,353][1878,513] opened light number dialog; 取消 worked; back desc [21,25][142,118] returned FIFA14 Settings; save md5 b21ee002851acec0a433c7c46e375ec7 unchanged. javac PASS; apksigner PASS.
+Unrelated com.xidear.fifa14replica stole foreground mid-test; force-stopped and re-ran current-control test via uiautomator bounds.

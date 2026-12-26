@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.18.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.18.apk)；v0.17 及更早被 v0.18 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.19.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.19.apk)；v0.18 及更早被 v0.19 替代。
 
 ## 1. v0.2 改了什么
 
@@ -179,7 +179,7 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 修正设置 tile 误显：384×240 PixelCopy 下 `读取选项` 四栏全暗时旧检测会把“设置”误判为当前 tab，卡片盖住原「继续其他职业生涯」。现要求其余三个 tab 暗像素亮度 >90；修复后 `读取选项` 无卡片。
 - 防手滑：`推进一周 · 模拟比赛…` 先弹确认框，确认前 `state.week` 不变。
 - 测试：242 引擎 + 5 UI PASS；number_ui 47（+6），training_ui 适应迁移后的 3D 入口。平板 89e96829 完成上述设置卡/首页/返回/原版继续生涯/训练入口/返回原日历的最终 APK 实测；原生存档 md5 `07dd4e84…` 未变。
-- 成品 `fifa14-plus-v0.18.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
+- 成品 `fifa14-plus-v0.19.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
 - 边界：旧 2D 现代模拟仍保留在增强首页作为可选工具；训练增强页仍是现代 WebView 页面，尚未完成逐像素原生重绘。
 
 ## 18. v0.14：删除自研 WebView/现代经理/3D，原版内增强（2026-12-26）
@@ -214,3 +214,8 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - JerseyActivity 按此改：顶部返回箭头+5个文字标签；每行浅灰 #E9EFF2/#D8E2E8 交替、白缝、深色 #0B2B40、右半栏 改号 ›；搜索行左「搜索球员」右输入；号码弹窗、球队选择、完成确认都改浅色表单+深蓝按钮。
 - 平板 89e96829：设置卡→新表单；改号弹窗浅色；取消；箭头→FIFA14 Settings；md5 b21ee002… 未变。APK sha256 d83de154860d65f21045b3a2ccb182c706762249d2af0261bad1dbbbb73c1810, 16,563,489 B。
 - 对照证据：screenshots/v018_reference_fifa14_display_form*.png；结果：v018_number_editor_native_form.png 等。
+
+## 23. v0.19：按原版实测尺寸对齐「显示」表单（2026-12-27）
+
+- 量 v0.18 vs 原版：去状态栏；顶部 142px；行 161px（v0.18 100px）；行色 #E6E6E6 / #D0D4D7；左缩进 122px；中心白线；字 23sp。已全量应用。header 用 inpaint 掉原标签的 FIFA14 天空纹理截图，后缀 assets/plus/native_form_header.png。
+- 平板 89e96829：改号 [998,353][1878,513] → 浅色弹窗 → 取消；back [21,25][142,118] → FIFA14 Settings；存档 md5 b21ee002… 未变。APK 16,694,641 B sha256 e47dc077a9de0503d9e04d9063b02c427fde08f8de1f99d3f9737fdec3d0bbf9。
