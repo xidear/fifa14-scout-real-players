@@ -42,14 +42,18 @@ import java.util.TreeMap;
 public final class GameEntry {
     private static final String TAG = "zcode_jersey_entry";
     private static final String TAG_PLUS = "zcode_jersey_plus_entry";
+    private static final String TAG_TRAINING = "zcode_jersey_training_entry";
     private static final String PREFS = "jersey";
     private static final String KEY_TEAM = "team_id";
     private static long lastEnforce;
     private static final Handler WATCH_HANDLER = new Handler(Looper.getMainLooper());
     private static WeakReference<Activity> watchActivity;
     private static WeakReference<View> watchTile;
+    private static WeakReference<View> watchTrainingTile;
     private static boolean watchRunning;
     private static boolean lastSettingsVisible;
+    private static boolean lastTrainingVisible;
+    private static int[] trainingTemplate;
     private static final Runnable SETTINGS_WATCH = new Runnable() {
         @Override public void run() { pollSettingsPage(); }
     };
@@ -70,9 +74,7 @@ public final class GameEntry {
                 tile.setVisibility(View.GONE);
                 tile.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        Intent i = new Intent(activity, ModernActivity.class);
-                        i.putExtra(ModernActivity.EXTRA_OPEN, ModernActivity.OPEN_NUMBERS);
-                        activity.startActivity(i);
+                        activity.startActivity(new Intent(activity, ModernActivity.class));
                     }
                 });
                 // Native Settings bottom-right tile rectangle on the 1920x1200 tablet.
@@ -89,8 +91,38 @@ public final class GameEntry {
             } else {
                 old.bringToFront();
             }
+            View oldTraining = activity.getWindow().getDecorView().findViewWithTag(TAG_TRAINING);
+            if (oldTraining == null) {
+                ImageView trainTile = new ImageView(activity);
+                trainTile.setTag(TAG_TRAINING);
+                trainTile.setScaleType(ImageView.ScaleType.FIT_XY);
+                trainTile.setImageBitmap(loadTrainingTile(activity));
+                trainTile.setContentDescription("FIFA14 PLUS：训练增强，每周训练专项、强度与 3D 训练赛");
+                trainTile.setClickable(true);
+                trainTile.setFocusable(true);
+                trainTile.setVisibility(View.GONE);
+                trainTile.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        Intent i = new Intent(activity, ModernActivity.class);
+                        i.putExtra(ModernActivity.EXTRA_OPEN, ModernActivity.OPEN_TRAINING);
+                        activity.startActivity(i);
+                    }
+                });
+                int sw = activity.getResources().getDisplayMetrics().widthPixels;
+                int sh = activity.getResources().getDisplayMetrics().heightPixels;
+                FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
+                        Math.round(800f * sw / 1920f), Math.round(128f * sh / 1200f),
+                        Gravity.TOP | Gravity.END);
+                tlp.topMargin = Math.round(946f * sh / 1200f);
+                tlp.rightMargin = Math.round(24f * sw / 1920f);
+                activity.addContentView(trainTile, tlp);
+                oldTraining = trainTile;
+            } else {
+                oldTraining.bringToFront();
+            }
             watchActivity = new WeakReference<Activity>(activity);
             watchTile = new WeakReference<View>(old);
+            watchTrainingTile = new WeakReference<View>(oldTraining);
             if (Build.VERSION.SDK_INT < 26) {
                 old.setVisibility(View.VISIBLE);
             } else if (!watchRunning) {
@@ -107,6 +139,10 @@ public final class GameEntry {
 
     private static Bitmap loadPlusTile(Activity activity) throws Exception {
         return BitmapFactory.decodeStream(activity.getAssets().open("modern/plus_tile.png"));
+    }
+
+    private static Bitmap loadTrainingTile(Activity activity) throws Exception {
+        return BitmapFactory.decodeStream(activity.getAssets().open("modern/plus_training_tile.png"));
     }
 
     /** Poll the GL-rendered top tabs at a tiny scale; show the entry only on Settings. */
@@ -137,11 +173,18 @@ public final class GameEntry {
                     new PixelCopy.OnPixelCopyFinishedListener() {
                         @Override public void onPixelCopyFinished(int result) {
                             boolean visible = result == PixelCopy.SUCCESS && isSettingsTab(shot);
+                            boolean training = result == PixelCopy.SUCCESS && isTrainingScreen(activity, shot);
                             if (visible != lastSettingsVisible) {
                                 Log.i("plus settings tile visible=" + visible);
                                 lastSettingsVisible = visible;
                             }
+                            if (training != lastTrainingVisible) {
+                                Log.i("plus training tile visible=" + training);
+                                lastTrainingVisible = training;
+                            }
                             entry.setVisibility(visible ? View.VISIBLE : View.GONE);
+                            View trainEntry = watchTrainingTile == null ? null : watchTrainingTile.get();
+                            if (trainEntry != null) trainEntry.setVisibility(training ? View.VISIBLE : View.GONE);
                             shot.recycle();
                             if (watchRunning) WATCH_HANDLER.postDelayed(SETTINGS_WATCH, 500);
                         }
@@ -170,7 +213,7 @@ public final class GameEntry {
         int w = shot.getWidth(), h = shot.getHeight();
         int[] x0 = {0, 0, 0, 0};
         double[][] spans = {{.1719, .2760}, {.3646, .4896}, {.5729, .6875}, {.7500, .8438}};
-        int best = 0, bestMin = 255;
+        int best = 0, bestMin = 255; int[] minima = new int[spans.length];
         for (int i = 0; i < spans.length; i++) {
             int fromX = (int) Math.floor(spans[i][0] * w);
             int toX = (int) Math.ceil(spans[i][1] * w);
@@ -184,9 +227,45 @@ public final class GameEntry {
                     if (luma < min) min = luma;
                 }
             }
+            minima[i] = min;
             if (min < bestMin) { bestMin = min; best = i; }
         }
-        return best == 3 && bestMin < 85;
+        // At the 384x240 PixelCopy resolution, screens without the four native top tabs (e.g. 读取选项)
+        // can look like a dark Settings label. Requiring the other three labels to be bright avoids it.
+        return best == 3 && bestMin < 85 && minima[0] > 90 && minima[1] > 90 && minima[2] > 90;
+    }
+
+    /** True only on FIFA14's GL-rendered manager career 训练 -> 日历 page. */
+    private static boolean isTrainingScreen(Activity a, Bitmap shot) {
+        int[] tpl = trainingTemplate;
+        if (tpl == null) {
+            Bitmap t = null;
+            try {
+                t = BitmapFactory.decodeStream(a.getAssets().open("modern/detect_training.png"));
+                if (t == null || t.getWidth() != 96 || t.getHeight() != 60) return false;
+                tpl = new int[96 * 60];
+                for (int y = 0; y < 60; y++) for (int x = 0; x < 96; x++) {
+                    int p = t.getPixel(x, y);
+                    tpl[y * 96 + x] = ((p >> 16 & 255) * 299 + (p >> 8 & 255) * 587 + (p & 255) * 114) / 1000;
+                }
+                trainingTemplate = tpl;
+            } catch (Throwable ignored) {
+                return false;
+            } finally { if (t != null) t.recycle(); }
+        }
+        Bitmap small = null;
+        try {
+            small = Bitmap.createScaledBitmap(shot, 96, 60, false);
+            long diff = 0;
+            for (int y = 0; y < 60; y++) for (int x = 0; x < 96; x++) {
+                int p = small.getPixel(x, y);
+                int l = ((p >> 16 & 255) * 299 + (p >> 8 & 255) * 587 + (p & 255) * 114) / 1000;
+                diff += Math.abs(l - tpl[y * 96 + x]);
+            }
+            return diff / (96.0 * 60.0) < 24.0;
+        } catch (Throwable ignored) {
+            return false;
+        } finally { if (small != null) small.recycle(); }
     }
 
     private static TextView button(Activity a, String label) {

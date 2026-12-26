@@ -34,3 +34,33 @@ html,body{background:#081a25}
 .dialog-card,dialog,.modal-head{background:#102d3d}dialog{border-color:#42748d}
 dialog::backdrop{background:rgba(2,10,16,.72)}
 #toast{background:#f0f7fa;color:#0a2230}
+
+/* v0.13: FIFA14 PLUS enhancement home — light silver native menu surface, deep blue FIFA tiles */
+.plus-home{margin:-16px -22px -34px;padding:18px 22px 30px;min-height:calc(100% + 50px);box-sizing:border-box;
+  color:#102b3c;background:linear-gradient(180deg,#eef4f8 0%,#d4e0e8 50%,#b9cbd6 100%);box-shadow:inset 0 -70px 90px rgba(8,29,42,.12)}
+.plus-hero{display:flex;align-items:stretch;gap:18px;min-height:208px;padding:18px 22px;box-sizing:border-box;overflow:hidden;
+  border:1px solid #173445;border-radius:2px;color:#fff;background:linear-gradient(90deg,#061a28 0%,#0a2636 33%,rgba(10,35,51,.78) 54%,rgba(8,28,42,.10) 83%),#0a2536 url('f14_hero.png') right center/auto 128% no-repeat;
+  box-shadow:0 3px 0 rgba(25,49,64,.28)}
+.plus-hero-copy{position:relative;z-index:1;max-width:550px}
+.plus-kicker{font-size:15px;letter-spacing:1.1px;font-weight:800;color:#b8e7ff}
+.plus-hero h1{margin:1px 0 2px;font-size:49px;line-height:1.03;letter-spacing:-1.2px;font-weight:900;font-family:'Arial Narrow','Roboto Condensed',sans-serif}
+.plus-hero p{margin:2px 0 12px;font-size:15px;color:#d4e7f2}
+.plus-continue-btn{min-height:42px;padding:10px 19px;background:#f2f8fb;border:1px solid #fff;border-radius:2px;color:#0c2a3d;font-size:16px;font-weight:900}
+.plus-continue-btn:hover{background:#d4ecfa;color:#082031}
+.plus-caption{display:inline-block;margin-left:11px;font-size:12px;color:#bcd6e4}
+.plus-hero-next{margin-left:auto;align-self:flex-end;text-align:right;padding:11px 15px;background:rgba(4,18,27,.82);border-left:2px solid #53c5f4}
+.plus-hero-next span{display:block;font-size:11px;color:#8bb5cb;letter-spacing:1px}.plus-hero-next b{display:block;margin:3px 0;font-size:21px}.plus-hero-next small{color:#b6cddb}
+.plus-category{margin-top:13px}
+.plus-cat-head{display:flex;align-items:baseline;gap:15px;border-bottom:1px solid #7e9cab;padding:0 0 3px;margin-bottom:8px}
+.plus-cat-head h2{margin:0;font-size:26px;line-height:1.1;font-weight:900;letter-spacing:-.4px;color:#0d2b3d}
+.plus-cat-head span{font-size:12px;color:#45677b}
+.plus-tile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.plus-actiongrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.plus-tile{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;min-height:80px;padding:11px 14px;box-sizing:border-box;
+  border:1px solid #315267;border-radius:1px;background:linear-gradient(145deg,#174259 0%,#0e2b3d 62%,#0b2333 100%);color:#fff;cursor:pointer;box-shadow:0 2px 0 rgba(22,47,62,.32)}
+.plus-tile:hover{border-color:#5aa4c5;background:linear-gradient(145deg,#1d526d,#123448)}
+.plus-tile b{font-size:22px;font-weight:850;line-height:1.15}.plus-tile span{margin-top:4px;font-size:12px;line-height:1.35;color:#accbd9}
+.plus-tile.action b{font-size:24px}
+.plus-foot{margin:12px 0 0;font-size:13px;color:#29495c}
+.plus-foot .linkbtn{padding:0;border:0;background:none;color:#075d82;font:inherit;font-weight:850;text-decoration:underline;cursor:pointer}
+@media(max-width:1100px){.plus-hero{min-height:170px}.plus-hero h1{font-size:38px}.plus-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.plus-actiongrid{grid-template-columns:repeat(2,minmax(0,1fr))}}

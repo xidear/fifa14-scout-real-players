@@ -29,6 +29,7 @@ public final class ModernActivity extends Activity {
     private static final String TAG = "FifaModern";
     public static final String EXTRA_OPEN = "open";
     public static final String OPEN_NUMBERS = "numbers";
+    public static final String OPEN_TRAINING = "training";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -43,7 +44,7 @@ public final class ModernActivity extends Activity {
         bar.setPadding(dp(18), dp(6), dp(10), dp(6));
 
         TextView title = new TextView(this);
-        title.setText("FIFA14 PLUS · 号码与足球中心");
+        title.setText("FIFA14 PLUS · 原版增强");
         title.setTextColor(0xFF102C3D);
         title.setTextSize(17);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -77,12 +78,11 @@ public final class ModernActivity extends Activity {
         ws.setLoadWithOverviewMode(true);
         ws.setBuiltInZoomControls(false);
         ws.setDisplayZoomControls(false);
-        final boolean openNumbers = OPEN_NUMBERS.equals(getIntent().getStringExtra(EXTRA_OPEN));
+        final String openMode = getIntent().getStringExtra(EXTRA_OPEN);
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
-                if (openNumbers) {
-                    view.evaluateJavascript("window.__openPlusNumbers ? window.__openPlusNumbers() : false", null);
-                }
+                String call = OPEN_NUMBERS.equals(openMode) ? "__openPlusNumbers" : (OPEN_TRAINING.equals(openMode) ? "__openPlusTraining" : "__openPlusHome");
+                view.evaluateJavascript("window." + call + " ? window." + call + "() : false", null);
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -165,6 +165,12 @@ public final class ModernActivity extends Activity {
             a.runOnUiThread(new Runnable() { @Override public void run() {
                 GameEntry.showPermanentProtect(a);
             }});
+        }
+
+        @JavascriptInterface
+        public void leave() {
+            final Activity a = (Activity) ctx;
+            a.runOnUiThread(new Runnable() { @Override public void run() { a.finish(); }});
         }
     }
 

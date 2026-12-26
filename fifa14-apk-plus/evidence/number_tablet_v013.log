@@ -1,0 +1,10 @@
+v0.13 tablet verification (89e96829, 1920x1200, Android 10)
+APK sha 6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28
+cold start: no floating pills on main; only Settings shows FIFA14 PLUS tile
+opening PLUS: categorized home, no 俱乐部永久空缺 dialog, page not auto match
+继续经理生涯 -> FifaNative.leave() -> original FIFA14 Settings
+original 进行游戏 -> 经理模式 -> 继续职业生涯 -> original manager sink/preview; no simulation
+original 阵型设置 -> 训练 -> calendar: context tile FIFA14 PLUS 训练增强 visible
+click training tile -> ModernActivity 经理模式 · 训练 with 3D entry; topbar 返回游戏 -> same original calendar
+reading options page: Settings tile now hidden after minima>90 fix; original 继续其他职业生涯 tile visible
+save md5: 07dd4e84751830807b3435291bfbb18c  /sdcard/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51

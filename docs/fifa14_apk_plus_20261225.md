@@ -170,3 +170,14 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - Theme：`assets/modern/fifa14plus.css` 覆盖为 FIFA14 银白 topbar/nav、FIFA14 蓝 accent 与深蓝灰卡片；`ModernActivity` 顶栏银白；文件名为 `FIFA14 PLUS`。3D 训练仍是项目简化画布。
 - 测试与实测：`number_ui` 41 项 PASS（新增深链和 bridge 断言）；其余引擎 242 项 + 4 个 UI smoke PASS。89e96829 平板：主界面无悬浮按钮；设置页 tile 出现，点它直达号码设置；返回设置 tile 仍在；回主界面 tile 消失（log `visible=false`）；再进设置恢复（`visible=true`）；原生存档 md5 `07dd4e84…` 未变；原版换号可打开并返回 ModernActivity。
 - 证据：`screenshots/v012_*.png`、`evidence/number_tablet_v012.log`、`evidence/v012_test_summary.txt`、`evidence/build_v012.log`。
+
+## 17. v0.13：回到“增强原版”的定位与情境入口（2026-12-26）
+
+- 用户连续反馈：打开 PLUS 强弹「俱乐部永久空缺」、想继续经理生涯却进了自动比赛、现代 2D 界面割裂、整体像接管 FIFA14。v0.13 主流程改为：设置卡片不再传 `OPEN_NUMBERS`，默认 `__openPlusHome()` 分类增强首页（无弹窗）；首页「回到 FIFA14 继续经理生涯」走 `FifaNative.leave()` 回原版设置页；原版「继续职业生涯」进入原版经理主页（Torino vs Milan），无自动比赛。
+- 增强首页重做为 FIFA14 银白菜单底 + 原版主菜单球员照；分组 经理模式 / 球探、俱乐部与数据 / 球衣号码。训练相关群组写明在经理模式 → 训练。
+- 情境训练入口：原版「阵型设置 → 训练」日历的空白右下角新增 `FIFA14 PLUS 训练增强` 卡（800×128），以 96×60 原版画面模板识别，仅训练日历显示；点击 `open=training` 打开 `经理模式 · 训练` 增强页（含每周训练专项、强度、3D 训练赛），点「返回游戏」回原训练日历；3D 训练按钮从总览移入该页。
+- 修正设置 tile 误显：384×240 PixelCopy 下 `读取选项` 四栏全暗时旧检测会把“设置”误判为当前 tab，卡片盖住原「继续其他职业生涯」。现要求其余三个 tab 暗像素亮度 >90；修复后 `读取选项` 无卡片。
+- 防手滑：`推进一周 · 模拟比赛…` 先弹确认框，确认前 `state.week` 不变。
+- 测试：242 引擎 + 5 UI PASS；number_ui 47（+6），training_ui 适应迁移后的 3D 入口。平板 89e96829 完成上述设置卡/首页/返回/原版继续生涯/训练入口/返回原日历的最终 APK 实测；原生存档 md5 `07dd4e84…` 未变。
+- 成品 `fifa14-plus-v0.13.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
+- 边界：旧 2D 现代模拟仍保留在增强首页作为可选工具；训练增强页仍是现代 WebView 页面，尚未完成逐像素原生重绘。

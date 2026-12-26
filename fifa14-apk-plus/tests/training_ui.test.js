@@ -13,11 +13,11 @@ const doc=w.document,q=s=>doc.querySelector(s),tick=()=>new Promise(r=>setTimeou
  q('[data-act=training-drill][data-drill=linkup]').click(); await tick();
  assert.equal(q('[data-act=training-drill][data-drill=linkup]').getAttribute('aria-pressed'),'true','selected 配合 button becomes pressed');
  let saved=JSON.parse(w.localStorage.getItem('fifa14replica.career.v1')); assert.equal(saved.trainingDrill,'linkup','selection persisted'); assert.ok(q('#screen').textContent.includes('本季已累计 0 周'),'no weeks counted before advancing');
- q('[data-act=tab][data-tab=overview]').click(); await tick(); const adv=q('[data-act=advance]'); assert.ok(adv,'overview has advance button'); adv.click(); await tick(); let guard=0;
+ q('[data-act=tab][data-tab=overview]').click(); await tick(); const adv=q('[data-act=advance]'); assert.ok(adv,'overview has advance button'); assert.ok(!q('[data-act=match3d-play]'),'3D training moved out of overview into manager-mode training'); adv.click(); await tick(); let guard=0;
  while(q('#modal').open&&guard<5){ const f=q('#modalForm'); assert.ok(f,'modal has form'); f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await tick(); guard++; }
  assert.ok(!q('#modal').open,'advance/report dialog flow closed'); saved=JSON.parse(w.localStorage.getItem('fifa14replica.career.v1')); assert.equal(saved.trainingWeeks.linkup,1,'one UI advance credited one 配合 training week');
  q('[data-act=tab][data-tab=medical]').click(); await tick(); assert.ok(q('#screen').textContent.includes('本季已累计 1 周'),'medical page reflects the accumulated week');
- q('[data-act=tab][data-tab=overview]').click(); await tick(); q('[data-act=match3d-play]').click(); await tick(); assert.ok(w.Match3D.isOpen(),'3D training dialog opened');
+ q('[data-act=tab][data-tab=medical]').click(); await tick(); assert.ok(q('[data-act=match3d-play]'),'3D training entry sits inside manager-mode 训练'); q('[data-act=match3d-play]').click(); await tick(); assert.ok(w.Match3D.isOpen(),'3D training dialog opened');
  assert.ok(q('#match3dHint').textContent.includes('手势区上滑射门'),'training instructions explain the gesture pad'); const pad=q('#match3dSwipe'); assert.ok(pad,'dedicated swipe pad exists'); assert.ok(pad.textContent.includes('上滑 射门')&&pad.textContent.includes('左右 / 下 滑 = 传球'),'pad clearly separates shot and pass gestures');
  let active=w.Match3D.active; assert.ok(active.training,'fallback active context is a training session'); let calls=[]; active.action=function(a){calls.push(a)};
  function swipe(dx,dy,id){let a=new w.Event('pointerdown');a.clientX=600;a.clientY=500;a.pointerId=id||11;pad.dispatchEvent(a);let b=new w.Event('pointerup');b.clientX=600+dx;b.clientY=500+dy;b.pointerId=id||11;pad.dispatchEvent(b);} 

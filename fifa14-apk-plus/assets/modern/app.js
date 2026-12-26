@@ -2,7 +2,7 @@
 'use strict';
 const E=window.Engine, D=window.REPLICA_DATA;
 const SAVE_KEY='fifa14replica.career.v1';
-const TABS=[['overview','总览'],['squad','阵容'],['tactics','战术'],['transfers','转会'],['scouts','球探'],['medical','训练医疗'],['fixtures','赛程'],['table','积分榜'],['competitions','赛事'],['nationals','国家队'],['club','俱乐部'],['about','资料']];
+const TABS=[['home','主页'],['overview','总览'],['squad','阵容'],['tactics','战术'],['transfers','转会'],['scouts','球探'],['medical','训练'],['fixtures','赛程'],['table','积分榜'],['competitions','赛事'],['nationals','国家队'],['club','俱乐部'],['about','资料']];
 let world=null,state=null,currentTab='overview',transferTab='buy',squadQuery='',transferQuery='',transferPos='ALL',transferSort='ovr',fixtureRound=-1;
 let startLeagueId=31,startTeamId=47,modalCtx=null,modalAfterClose=null,toastTimer=0,nationalQuery='',nativeContext=null;
 
@@ -83,7 +83,7 @@ function showStart(){
      '<div class="opened">当前来源：'+esc(D.meta.sourceMainMd5||'')+'（main） / '+(D.meta.players||0)+' 名球员 · '+(D.meta.teams||0)+' 队 · '+(D.meta.leagues||0)+' 联赛。'+(!state?'':'<br>“开始新生涯”会先确认并覆盖上面的旧存档。')+'</div>'+
     '</div><div><h2>数据库快照</h2><div class="startstats"><div><b>'+D.meta.players.toLocaleString('en-US')+'</b><span>球员</span></div><div><b>'+D.meta.leagues+'</b><span>联赛</span></div><div><b>'+D.meta.teams+'</b><span>俱乐部</span></div></div>'+
       '<div class="card"><h3 style="margin-bottom:4px">已有 FIFA14 数据库</h3><p class="small muted" style="margin:0">球员姓名、生日、位置、25 项细项与潜力、俱乐部、联赛、死敌关系均来自现有 <code>main</code> / <code>newdb</code> 两个 <code>fifa.db</code> 的只读导出。</p><div class="divider"></div><p class="tiny muted" style="margin:0">当前能力值是本项目的透明综合模型（非 EA 私有的 overall 公式）；它不改变原数据库。全部数据在本机，无网络请求。</p></div>'
-      +'<p class="tiny dim" style="margin-top:9px">v0.12 · Android WebView · 从 FIFA14「设置」入口进入最新号码与足球工具</p></div></div>'+
+      +'<p class="tiny dim" style="margin-top:9px">v0.13 · FIFA14 原版增强 · 不改 FIFA14 操作</p></div></div>'+
    '</div></div>';
 }
 
@@ -106,7 +106,7 @@ function refresh(keepScroll){
   if(!keepScroll) sc.scrollTop=0; else sc.scrollTop=top;
 }
 function renderScreen(){
-  switch(currentTab){case 'squad':return renderSquad();case 'tactics':return renderTactics();case 'transfers':return renderTransfers();case 'scouts':return renderScouts();case 'medical':return renderMedical();case 'fixtures':return renderFixtures();case 'table':return renderTable();case 'competitions':return renderCompetitions();case 'nationals':return renderNationals();case 'club':return renderClub();case 'about':return renderAbout();default:return renderOverview()}
+  switch(currentTab){case 'home':return renderPlusHome();case 'squad':return renderSquad();case 'tactics':return renderTactics();case 'transfers':return renderTransfers();case 'scouts':return renderScouts();case 'medical':return renderMedical();case 'fixtures':return renderFixtures();case 'table':return renderTable();case 'competitions':return renderCompetitions();case 'nationals':return renderNationals();case 'club':return renderClub();case 'about':return renderAbout();default:return renderOverview()}
 }
 function switchTab(tab){currentTab=tab;refresh(false);var s=$('screen');if(s&&s.focus)s.focus({preventScroll:true})}
 
@@ -114,9 +114,27 @@ function nextUserFixture(){if(!state.fixtures||state.week>=state.fixtures.length
 function pendingOffers(){return (state.offers||[]).filter(function(o){return o.status==='pending'})}
 function injuredSquad(){var arr=[];for(var id of state.squads[state.teamId]||[]){var w=state.injuries[id]||0;if(w>0)arr.push([id,w])}arr.sort(function(a,b){return b[1]-a[1]});return arr}
 function topUserScorer(){var best=null;for(var id of state.squads[state.teamId]||[]){var s=state.stats[id];if(s&&(s.goals+s.assists)>0&&(!best||s.goals*2+s.assists>best.score))best={id:id,s:s,score:s.goals*2+s.assists}}return best}
+function plusTile(tab,label,desc){return '<button type="button" class="plus-tile" data-act="tab" data-tab="'+tab+'"><b>'+label+'</b><span>'+desc+'</span></button>'}
+function renderPlusHome(){
+  var t=teamOf(state.teamId),l=leagueOf(state.leagueId),total=state.fixtures.length,fx=nextUserFixture();
+  var oppId=fx?(fx[0]===state.teamId?fx[1]:fx[0]):null,home=fx&&fx[0]===state.teamId;
+  var nextText=state.seasonEnd?'赛季结束':(fx?((home?'主场':'客场')+' vs '+esc(teamOf(oppId).name)):'无下一场');
+  var mgr=[['squad','阵容','球员 · 号码 · 体能'],['tactics','战术','阵型 · 首发 · 逼抢'],['transfers','转会','引援 · 出售 · 报价'],['medical','训练','每周专项 · 强度 · 3D 训练赛'],['fixtures','赛程','下一轮 · 赛果'],['table','积分榜','排名 · 积分'],['competitions','赛事','国内杯 · 欧战']];
+  var other=[['scouts','球探','考察 · 签约'],['club','俱乐部','合同 · 财务 · 青训'],['nationals','国家队','大名单 · 杯赛'],['about','资料','规则 · 数据 · 版本']];
+  var mgrHtml=mgr.map(function(x){return plusTile(x[0],x[1],x[2])}).join('');
+  var otherHtml=other.map(function(x){return plusTile(x[0],x[1],x[2])}).join('');
+  return '<div class="plus-home">'+
+   '<section class="plus-hero"><div class="plus-hero-copy"><div class="plus-kicker">原版 FIFA14 增强 · 不改原版操作</div><h1>FIFA14 PLUS</h1><p>'+esc(t.name)+' · '+esc(l.name)+' · '+seasonLabel()+' · 第 '+Math.min(total,state.week+1)+' / '+total+' 轮</p>'+
+    '<button type="button" class="btn primary plus-continue-btn" data-act="plus-continue">回到 FIFA14 继续经理生涯 →</button><span class="plus-caption">不接管 FIFA14 · 未确认前不结算任何比赛</span></div>'+
+    '<div class="plus-hero-next"><span>'+(state.seasonEnd?'赛季':'下一场')+'</span><b>'+nextText+'</b><small>'+Math.min(total,state.week+1)+' / '+total+' 轮</small></div></section>'+
+   '<section class="plus-category"><div class="plus-cat-head"><h2>经理模式</h2><span>比赛 · 阵容 · 转会 · 训练 · 赛程</span></div><div class="plus-tile-grid">'+mgrHtml+'</div></section>'+
+   '<section class="plus-category"><div class="plus-cat-head"><h2>球探、俱乐部与数据</h2><span>经理模式的场外事务</span></div><div class="plus-tile-grid">'+otherHtml+'</div></section>'+
+   '<section class="plus-category"><div class="plus-cat-head"><h2>球衣号码</h2><span>球队管理 · 号码</span></div><div class="plus-actiongrid"><button type="button" class="plus-tile action" data-act="number-rules"><b>号码设置</b><span>俱乐部永久空缺 · 停用 / 删除 / 新增</span></button><button type="button" class="plus-tile action" data-act="team-numbers"><b>全队号码</b><span>一次手动修改全队 1–99</span></button></div></section>'+
+   '<p class="plus-foot">训练相关全部在 <button type="button" class="linkbtn" data-act="tab" data-tab="medical">经理模式 → 训练</button>：每周训练专项、强度、训练场 3D 训练赛。</p></div>';
+}
 function renderOverview(){
   var t=teamOf(state.teamId),l=leagueOf(state.leagueId);var total=state.fixtures.length;var pos=(state.week===0&&!state.seasonEnd)?'—':E.teamPosition(state,state.teamId);var row=state.table[state.teamId]||{gf:0,ga:0,pts:0,w:0,d:0,l:0};var fx=nextUserFixture();var oppId=fx?(fx[0]===state.teamId?fx[1]:fx[0]):null;var home=fx&&fx[0]===state.teamId;var win=E.transferWindow(state),nwin=E.numberWindow(state),rb=E.currentRulebook(state);var inj=injuredSquad();var offers=pendingOffers();
-  var next='<div class="card nextmatch"><h2>'+(state.seasonEnd?'赛季结束':'下一场')+' <span class="sub">第 '+Math.min(total,state.week+1)+' / '+total+' 轮</span></h2>'+(fx?'<div><div class="matchmeta">'+esc(l.name)+'</div><div class="matchteams"><div class="side">'+(home?esc(t.name):esc(teamOf(oppId).name))+'<div class="tiny muted">'+(home?'主场':'客场')+'</div></div><div class="vs">VS</div><div class="side">'+(home?esc(teamOf(oppId).name):esc(t.name))+'<div class="tiny muted">实力 '+teamOf(oppId).rating+'</div></div></div></div>':'<div class="muted">赛季已全部结束。</div>')+'<div style="margin-top:11px">'+(state.seasonEnd?'<button class="btn primary block" data-act="season-review">查看赛季总结 →</button>':'<button class="btn primary block" data-act="advance">推进一周 · 模拟比赛 →</button><button class="btn block" style="margin-top:7px" data-act="match3d-play">🎮 进入 3D 训练赛（可操控）</button>')+'</div></div>';
+  var next='<div class="card nextmatch"><h2>'+(state.seasonEnd?'赛季结束':'下一场')+' <span class="sub">第 '+Math.min(total,state.week+1)+' / '+total+' 轮</span></h2>'+(fx?'<div><div class="matchmeta">'+esc(l.name)+'</div><div class="matchteams"><div class="side">'+(home?esc(t.name):esc(teamOf(oppId).name))+'<div class="tiny muted">'+(home?'主场':'客场')+'</div></div><div class="vs">VS</div><div class="side">'+(home?esc(teamOf(oppId).name):esc(t.name))+'<div class="tiny muted">实力 '+teamOf(oppId).rating+'</div></div></div></div>':'<div class="muted">赛季已全部结束。</div>')+'<div style="margin-top:11px">'+(state.seasonEnd?'<button class="btn primary block" data-act="season-review">查看赛季总结 →</button>':'<button class="btn primary block" data-act="advance">推进一周 · 模拟比赛…</button>')+'</div></div>';
   var news=(state.news||[]).filter(function(n){return n.type!=='ai-transfer'}).slice(-7).reverse().map(function(n){return '<li><span class="ntime">W'+(n.week||0)+'</span><div><div class="ntype">'+(n.type==='injury'?'医疗':n.type==='offer'?'报价':n.type==='transfer'?'转会':n.type==='scout'?'球探':n.type==='cup'?'杯赛':n.type==='loan'?'租借':n.type==='contract'?'合同':n.type==='youth'?'青训':n.type==='discipline'?'纪律':'俱乐部')+'</div><p>'+esc(n.text)+'</p></div></li>'}).join('')||'<li><p class="muted">还没有新闻。</p></li>';
   var injuredRows=inj.slice(0,6).map(function(x){return '<div class="injrow"><span>'+esc(pname(x[0]))+'</span><b>缺 '+x[1]+' 周</b></div>'}).join('')||'<div class="muted small">全员健康。</div>';
   var offerRows=offers.slice(0,3).map(function(o){return '<div class="injrow"><span>'+esc(teamOf(o.fromTeam).name)+' → '+esc(pname(o.playerId))+'</span><b>'+money(o.amount)+'</b></div>'}).join('')||'<div class="muted small">暂无报价。</div>';
@@ -388,12 +406,12 @@ function renderMedical(){
   var drillBtns=Object.keys(TD).map(function(id){var d=TD[id],w=Number(tw[id])||0;return '<button class="formbtn" type="button" data-act="training-drill" data-drill="'+id+'" aria-pressed="'+(state.trainingDrill===id?'true':'false')+'"><b>'+esc(d.label)+(w?' · '+w+'周':'')+'</b><span>'+esc(d.desc)+'</span></button>'}).join('');
   var usedWeeks=Object.keys(tw).reduce(function(s,k){return s+(Number(tw[k])||0)},0);
   var drillHtml='<div class="card" style="margin-top:9px"><div class="rowgap"><h2 style="margin:0">每周训练专项</h2><span class="chip info push">本季已累计 '+usedWeeks+' 周</span><span class="chip">训练质量 ×'+tq.toFixed(2)+'</span></div><p class="small muted">每周推进时，按当前专项累计 1 周。赛季末除了年龄曲线和表现，还会给该专项对应的属性小额成长；训练质量由训练强度 × 体能教练系数构成，并乘以年龄系数与伤病出勤影响。年龄曲线已经从 ≤18 的 +2.85 到 ≥37 的 −3.8 OVR/季。</p><div class="formationgrid">'+drillBtns+'</div><p class="tiny muted">专项成长是定向属性加成，不覆盖年龄/表现/伤病造成的总体 OVR 变化；本周更换后从下一次推进开始累计。</p></div>';
-  return '<div class="pagehead"><div><h1>训练医疗</h1><p>一支球队的队医配置、体能教练和训练负荷会直接影响伤病频率。FIFA14 原版伤病偏少；这里每周按年龄、疲劳、体能、训练强度、队医/体能教练和运气滚动风险。</p></div><div class="headright"><span class="chip '+(inj.length?'bad':'ok')+'">当前伤病 '+inj.length+' 人</span><span class="chip info">全队平均疲劳 '+avgFat+' / 100</span></div></div>'+
+  return '<div class="pagehead"><div><h1>经理模式 · 训练</h1><p>一支球队的队医配置、体能教练和训练负荷会直接影响伤病频率。FIFA14 原版伤病偏少；这里每周按年龄、疲劳、体能、训练强度、队医/体能教练和运气滚动风险。</p></div><div class="headright"><span class="chip '+(inj.length?'bad':'ok')+'">当前伤病 '+inj.length+' 人</span><span class="chip info">全队平均疲劳 '+avgFat+' / 100</span></div></div>'+
    '<div class="threecol"><div class="card"><div class="rowgap"><div class="kpi" style="flex:1"><div class="klabel">队医</div><div class="kval">'+state.medical+'<span class="muted" style="font-size:13px"> / 20</span></div><div class="ksub">风险系数 '+medFactor().toFixed(2)+'×</div></div></div><p class="small muted" style="margin:8px 0">队医每升 1 级，伤病风险下降约 3.5%；低配队医会放大风险。</p><button class="btn block" data-act="upgrade-medical"'+(state.medical>=20||state.budgetM<mc?' disabled':'')+'>升级队医 · '+money(mc)+'</button></div>'+
     '<div class="card"><div class="kpi"><div class="klabel">体能教练</div><div class="kval">'+state.fitnessCoach+'<span class="muted" style="font-size:13px"> / 20</span></div><div class="ksub">风险系数 '+Math.max(.8,Math.min(1.24,1+(12-state.fitnessCoach)*.02)).toFixed(2)+'×</div></div><p class="small muted" style="margin:8px 0">体能教练影响训练恢复和疲劳控制；低配教练带来的风险会与训练强度相乘。</p><button class="btn block" data-act="upgrade-fitness"'+(state.fitnessCoach>=20||state.budgetM<fc?' disabled':'')+'>升级体能教练 · '+money(fc)+'</button></div>'+
     '<div class="card"><h2>本周训练强度</h2><div class="formationgrid">'+levelBtns+'</div><p class="small muted" style="margin:8px 0 0">高强度：风险 ×1.50，轻量 ×0.72。你的选择每周与队医、体能教练、球员年龄、体能与疲劳相乘。</p></div></div>'+
    '<div class="spacer8"></div><div class="twocol"><div class="card"><h2>当前伤病名单</h2>'+injRows+'</div><div class="card"><h2>赛季累计 · 伤病榜</h2>'+histHtml+'</div></div>'+
-   '<div class="card" style="margin-top:9px"><h3>伤病模型（每周每名球员）</h3><p class="small muted">基础风险 0.42% × 年龄系数（34+ 为 1.9×，32+ 为 1.6×，≤20 为 0.82×） × 训练强度（0.72 / 1 / 1.5） × 队医系数 × 体能教练系数 × 疲劳系数（1 + 疲劳×0.008） × 体能属性系数。命中后按概率得到 1–2 周、3–5 周、6–10 周或 11–24 周缺阵。</p><p class="tiny muted">基准上，一支 20 队联赛一个赛季大约会出现 6–10 次/队的伤病；不好的队医/高强度/高疲劳会进一步推高。数值不是医学预测，只是可解释的游戏模型。</p></div>'+drillHtml;
+   '<div class="card" style="margin-top:9px"><div class="rowgap"><div><h2>3D 训练赛 <span class="sub">经理模式 → 训练 → 训练场</span></h2><p class="small muted" style="margin:0">可操控的 3D 训练场；用方向键/方向盘带球，上滑射门，左右或下滑传球。训练赛不计入生涯。</p></div><button type="button" class="btn primary push" data-act="match3d-play">进入 3D 训练赛</button></div></div>'+'<div class="card" style="margin-top:9px"><h3>伤病模型（每周每名球员）</h3><p class="small muted">基础风险 0.42% × 年龄系数（34+ 为 1.9×，32+ 为 1.6×，≤20 为 0.82×） × 训练强度（0.72 / 1 / 1.5） × 队医系数 × 体能教练系数 × 疲劳系数（1 + 疲劳×0.008） × 体能属性系数。命中后按概率得到 1–2 周、3–5 周、6–10 周或 11–24 周缺阵。</p><p class="tiny muted">基准上，一支 20 队联赛一个赛季大约会出现 6–10 次/队的伤病；不好的队医/高强度/高疲劳会进一步推高。数值不是医学预测，只是可解释的游戏模型。</p></div>'+drillHtml;
 }
 function cupBlock(cup){
   if(!cup)return '';
@@ -521,11 +539,12 @@ function onClick(ev){
     else if(act==='nat-cup-start'){var ck=el.getAttribute('data-cup');var cr=Nations.startTournament(state,ck,Date.now());if(cr.ok){saveState();refresh(true);toast(cr.msg)}else toast(cr.msg,true)}
     else if(act==='nat-cup-next'){var nr=Nations.playNext(state,Date.now());if(nr.ok){saveState();refresh(true);toast(nr.finished?'杯赛冠军：'+Nations.name(nr.champion):'本轮模拟完成')}else toast(nr.msg,true)}
     else if(act==='tab'){switchTab(el.getAttribute('data-tab'))}
+    else if(act==='plus-continue'){if(window.FifaNative&&typeof FifaNative.leave==='function'){FifaNative.leave()}else{switchTab('overview')}}
     else if(act==='resume'){currentTab='overview';refresh(false);switchTab('overview')}
     else if(act==='start-new'){startNewCareer()}
     else if(act==='start-native'){startNativeCareer()}
     else if(act==='native-merge'){var nc=readNativeContext(true); if(!nc.ok){toast(nc.error||'原生存档不可用',true);return} if(state.teamId!==nc.teamId){toast('原版执教 '+teamOf(nc.teamId).name+'，现代执教 '+teamLabel(state.teamId)+'；请用原版存档新开。',true);return} confirmBox('合并原版 FIFA14 存档？','原版 '+teamLabel(nc.teamId)+' · '+window.NativeSync.formatSeason(nc.seasonStartYear)+' · 资金 '+money(nc.fundsEuro/1e6)+' · '+nc.rosterCount+' 人。首次会以原版资金设置现代转会预算；以后按原版资金差额并入。赛季 '+seasonLabel()+'、现代赛程和进度保留。原生存档只读。','合并原生存档',function(){var mm=window.NativeSync.merge(state,nc,{world:world,now:Date.now()}); if(!mm.ok){toast(mm.error,true);return} saveState(); refresh(true); toast('已合并原版 FIFA14 存档：预算 '+money(mm.budgetBefore)+' → '+money(mm.budgetAfter));}); }
-    else if(act==='advance'){advanceGame()}
+    else if(act==='advance'){var znext=nextUserFixture();confirmBox('推进一周并模拟比赛？','将推进到第 '+Math.min(state.fixtures.length,state.week+1)+' / '+state.fixtures.length+' 轮。只有点「开始模拟」才会结算比赛；退出此窗不会模拟。','开始模拟',function(){advanceGame()})}
     else if(act==='season-review'){showSeasonReview()}
     else if(act==='match3d-play'){openMatch3DTraining()}
     else if(act==='match3d-replay'){openMatch3DReplay()}
@@ -584,6 +603,8 @@ function onChange(ev){
   else if(t.getAttribute&&t.getAttribute('data-tactic')){var k=t.getAttribute('data-tactic');state.tactics[k]=Number(t.value);saveState()}
 }
 
+window.__openPlusTraining=function(){try{if(!state){toast('请先开始生涯',true);return false}switchTab('medical');return true}catch(e){log('openPlusTraining failed',e);return false}};
+window.__openPlusHome=function(){try{if(!state){toast('请先开始生涯',true);return false}switchTab('home');return true}catch(e){log('openPlusHome failed',e);return false}};
 window.__openPlusNumbers=function(){try{if(!state){toast('请先开始生涯',true);return false}switchTab('about');openNumberRules();return true}catch(e){log('openPlusNumbers failed',e);return false}};
 window.__replicaBack=function(){try{if(window.Match3D&&window.Match3D.isOpen&&window.Match3D.isOpen()){window.Match3D.close();return true}if($('modal').open){$('modal').close();return true}if(state&&$('start').hidden){if(currentTab!=='overview'){switchTab('overview');return true}return false}}catch(e){}return false};
 init();
