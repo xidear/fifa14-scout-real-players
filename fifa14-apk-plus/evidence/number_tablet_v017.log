@@ -1,0 +1,5 @@
+v0.17 accessibility text cleanup - 2026-12-27
+APK sha fba3d1b3d3f5707511db4cf52f23c62c2818d8b6ee3c8ff0d1877b594590bc34
+Fixed two live contentDescription strings that still advertised 3D training and 现代足球: settings tile -> FIFA14 PLUS：原版内号码增强、训练增强
+Tablet 89e96829 uiautomator dump after install confirms the new contentDescription on the Settings tile.
+Screen layout unchanged from v0.16; v0.16 training screenshots remain valid.

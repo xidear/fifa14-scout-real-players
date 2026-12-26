@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.16.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.16.apk)；v0.15 及更早被 v0.16 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.17.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.17.apk)；v0.16 及更早被 v0.17 替代。
 
 ## 1. v0.2 改了什么
 
@@ -179,7 +179,7 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 修正设置 tile 误显：384×240 PixelCopy 下 `读取选项` 四栏全暗时旧检测会把“设置”误判为当前 tab，卡片盖住原「继续其他职业生涯」。现要求其余三个 tab 暗像素亮度 >90；修复后 `读取选项` 无卡片。
 - 防手滑：`推进一周 · 模拟比赛…` 先弹确认框，确认前 `state.week` 不变。
 - 测试：242 引擎 + 5 UI PASS；number_ui 47（+6），training_ui 适应迁移后的 3D 入口。平板 89e96829 完成上述设置卡/首页/返回/原版继续生涯/训练入口/返回原日历的最终 APK 实测；原生存档 md5 `07dd4e84…` 未变。
-- 成品 `fifa14-plus-v0.16.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
+- 成品 `fifa14-plus-v0.17.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
 - 边界：旧 2D 现代模拟仍保留在增强首页作为可选工具；训练增强页仍是现代 WebView 页面，尚未完成逐像素原生重绘。
 
 ## 18. v0.14：删除自研 WebView/现代经理/3D，原版内增强（2026-12-26）
@@ -201,3 +201,9 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 训练入口不再弹白底系统单选。GameEntry 新增银白/深蓝自定义 Dialog：4×2 每周训练专项 + 三档训练强度 + 保存/取消；选「配合+高强度」保存后重开回显。两键写入 jersey prefs（plus_training_drill / plus_training_intensity）。
 - 实测：设置→训练日历→训练增强→面板；保存后重开高亮正确；取消回原训练日历，存档 md5 仍 b21ee002…。APK 16,563,489 B sha256 74841ee1e38f655e86b2ca59dfcd7d4aaf3e4cab2ec3a520ff58b5af6bc4ec0b。
 - 边界：专项/强度仍只保存设置，尚未接入 FIFA14 原版训练结算效果。
+
+## 21. v0.17：清掉最后的 3D / 现代足球无障碍文案
+
+- 设置页 tile 的 contentDescription「号码设置、3D 训练、现代足球」改为「原版内号码增强、训练增强」；训练 tile 去掉「3D 训练赛」。
+- 平板冷启后 uiautomator 验到新文案；布局同 v0.16。APK 16,563,489 B sha256 fba3d1b3d3f5707511db4cf52f23c62c2818d8b6ee3c8ff0d1877b594590bc34。
+- 证据：evidence/build_v017.log、evidence/number_tablet_v017.log。

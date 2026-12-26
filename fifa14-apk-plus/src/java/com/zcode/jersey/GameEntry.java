@@ -74,7 +74,7 @@ public final class GameEntry {
                 tile.setTag(TAG_PLUS);
                 tile.setScaleType(ImageView.ScaleType.FIT_XY);
                 tile.setImageBitmap(loadPlusTile(activity));
-                tile.setContentDescription("FIFA14 PLUS：号码设置、3D 训练、现代足球");
+                tile.setContentDescription("FIFA14 PLUS：原版内号码增强、训练增强");
                 tile.setClickable(true);
                 tile.setFocusable(true);
                 tile.setVisibility(View.GONE);
@@ -103,7 +103,7 @@ public final class GameEntry {
                 trainTile.setTag(TAG_TRAINING);
                 trainTile.setScaleType(ImageView.ScaleType.FIT_XY);
                 trainTile.setImageBitmap(loadTrainingTile(activity));
-                trainTile.setContentDescription("FIFA14 PLUS：训练增强，每周训练专项、强度与 3D 训练赛");
+                trainTile.setContentDescription("FIFA14 PLUS：训练增强，每周训练专项与强度");
                 trainTile.setClickable(true);
                 trainTile.setFocusable(true);
                 trainTile.setVisibility(View.GONE);
