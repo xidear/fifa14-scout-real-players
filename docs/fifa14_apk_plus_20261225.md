@@ -30,7 +30,7 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 实测平板 `89e96829`（Android 10 / Mi Pad 4）：
 
 - 先 `am force-stop com.ea.game.fifa14_row` 和旧 `com.zcode.jersey`；旧 App `disable-user`，Magisk 模块 `fifa14_jersey_auto/disable` 已建。
-- 完整 root tar 备份：`/data/local/tmp/fifa14_pre_plus_20261225.tar`，3,378,066,432 B，md5 `665ac066a89ffdf76c3d8725b0902433`，含 app data、device-protected data、`Android/data`、`Android/obb`、旧 base.apk。Mac 副本在 `work/fifa14_apk_patch/fifa14_pre_plus_20261225.tar`（不在 git 中）。
+- 完整 root tar 备份：`/data/local/tmp/fifa14_pre_plus_20261225.tar`，3,378,066,432 B，md5 `665ac066a89ffdf76c3d8725b0902433`，含 app data、device-protected data、`Android/data`、`Android/obb`、旧 base.apk。Mac 副本在 `work/fifa14_apk_patch/fifa14_pre_plus_20261225.tar`（不在 git 中；2026-12-27 清理已删，设备上的 tar 仍在）。
 - 原版 UID 10245 → 卸载 → 安装改版（UID **10249**）→ 恢复 tar 的 data/user_de/Android data/obb → `chown 10249`、`restorecon -R`、修 `data/data/…/lib` 符号链接。
 - 恢复后校验：main db `597f52d0883372c636c5328d25eed7cc`，New DB `7a145b18737be40a086405032283253d`，`SAVECAREER.24.12.2026.21.13.51` `07dd4e84751830807b3435291bfbb18c`；与卸载前一致。
 - 旧 `.bak_jersey`（`988bd9949676536848fb70ee3f09da7c`）保留为 `…bak_jersey.pre_plus_20261225`；当前 `.bak_jersey` 是当前 `07dd…`。
@@ -219,3 +219,10 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 
 - 量 v0.18 vs 原版：去状态栏；顶部 142px；行 161px（v0.18 100px）；行色 #E6E6E6 / #D0D4D7；左缩进 122px；中心白线；字 23sp。已全量应用。header 用 inpaint 掉原标签的 FIFA14 天空纹理截图，后缀 assets/plus/native_form_header.png。
 - 平板 89e96829：改号 [998,353][1878,513] → 浅色弹窗 → 取消；back [21,25][142,118] → FIFA14 Settings；存档 md5 b21ee002… 未变。APK 16,694,641 B sha256 e47dc077a9de0503d9e04d9063b02c427fde08f8de1f99d3f9737fdec3d0bbf9。
+
+## 24. 2026-12-27 收尾清理（用户明确要求）
+
+- 用户要求及时清掉自己废文件、写进约束。新项目约束 `AGENTS.md` 的「收尾清理」；全局 `~/.dsh/AGENTS.md` §14 同步写入。
+- 清掉的全是本项目自己的东西：`work/` 里 3.1GB `fifa14_pre_plus_20261225.tar`、1.3GB `main.obb`、152MB `disasm.txt`，以及旧迭代 APK (17个) 371MB、apktool 解码目录/旧 tablet_shots 等；`work/` 5.2GB → 260MB，仓库 5.5GB → 573MB。设备上的 pre-plus tar 仍在 `/data/local/tmp/…`。
+- 清 `/private/tmp` 中自己项目前缀的临时文件 168 个（`v0*`/`FIFA14*`/`fifa*`），199MB；`/private/tmp` 2.4GB → 2.2GB，未清空、未动其它项目或系统文件。
+- 实测 df 可用空间 43Gi → 62Gi（清理前后同一台机）。

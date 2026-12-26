@@ -204,7 +204,7 @@ invoke-static {p0}, Lcom/zcode/jersey/GameEntry;->install(Landroid/app/Activity;
 
 原版 EA 的签名无法保留，所以本 APK 用改号 App 的本地证书重签。**从原版升级会因签名不一致失败；必须先卸载原版，再安装本 APK。** 卸载会清 `/sdcard/Android/data/com.ea.game.fifa14_row`（两份 `fifa.db`、全部生涯存档和 `.bak_jersey`）和 `/sdcard/Android/obb/com.ea.game.fifa14_row`，务必先完整备份，安装后再恢复，并修正文件 owner/SELinux 以及 `data/data/com.ea.game.fifa14_row/lib` 指向新安装路径的符号链接。
 
-这台 Mi Pad 4 的实际迁移（UID 10245→10249）与全部 md5 见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。备份 tar 留在设备 `/data/local/tmp/fifa14_pre_plus_20261225.tar`，本地副本在 `work/fifa14_apk_patch/fifa14_pre_plus_20261225.tar`。v0.3 是通过同签名 `adb install -r` 从 v0.2 升上来的（数据保留，UID 仍 10249）。
+这台 Mi Pad 4 的实际迁移（UID 10245→10249）与全部 md5 见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。备份 tar 留在设备 `/data/local/tmp/fifa14_pre_plus_20261225.tar`，本地副本在 `work/fifa14_apk_patch/fifa14_pre_plus_20261225.tar`（2026-12-27 清理已删；设备上的副本仍在）。v0.3 是通过同签名 `adb install -r` 从 v0.2 升上来的（数据保留，UID 仍 10249）。
 
 ## 重新构建
 
