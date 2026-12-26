@@ -2,7 +2,7 @@
 
 目标：把改号做进 **FIFA14 本体**，不是在 FIFA14 旁边再装一个「改号软件」。v0.2 起桌面上只有原来的 `FIFA 14` 一个图标；`Fifa14Activity` 自己的窗口里多了一个「改号」控件；点它才打开号码名单，返回后还是原来的游戏画面。
 
-CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.13.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.13.apk)；v0.12 及更早被 v0.13 替代。
+CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新成品是 [`fifa14-apk-plus/apk/fifa14-plus-v0.14.apk`](../fifa14-apk-plus/apk/fifa14-plus-v0.14.apk)；v0.13 及更早被 v0.14 替代。
 
 ## 1. v0.2 改了什么
 
@@ -179,5 +179,13 @@ CLI 概述见 [fifa14-apk-plus/README.md](../fifa14-apk-plus/README.md)；最新
 - 修正设置 tile 误显：384×240 PixelCopy 下 `读取选项` 四栏全暗时旧检测会把“设置”误判为当前 tab，卡片盖住原「继续其他职业生涯」。现要求其余三个 tab 暗像素亮度 >90；修复后 `读取选项` 无卡片。
 - 防手滑：`推进一周 · 模拟比赛…` 先弹确认框，确认前 `state.week` 不变。
 - 测试：242 引擎 + 5 UI PASS；number_ui 47（+6），training_ui 适应迁移后的 3D 入口。平板 89e96829 完成上述设置卡/首页/返回/原版继续生涯/训练入口/返回原日历的最终 APK 实测；原生存档 md5 `07dd4e84…` 未变。
-- 成品 `fifa14-plus-v0.13.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
+- 成品 `fifa14-plus-v0.14.apk`：19,632,115 B，SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`。证据：`screenshots/v013_*.png`、`evidence/v013_test_summary.txt`、`evidence/number_tablet_v013.log`、`evidence/build_v013.log`。
 - 边界：旧 2D 现代模拟仍保留在增强首页作为可选工具；训练增强页仍是现代 WebView 页面，尚未完成逐像素原生重绘。
+
+## 18. v0.14：删除自研 WebView/现代经理/3D，原版内增强（2026-12-26）
+
+- 用户明确说自研 2D 界面/3D 训练截图都是垃圾，要求忘记并删掉，直接在 FIFA14 原版上增强。删除 `ModernActivity.java`、全部 `assets/modern/`（约19MB）、WebView、现代经理首页/导航、3D 训练赛；旧 JS/引擎测试一并移除。
+- 三处原版内入口：原版设置右下 FIFA14 PLUS 卡 → 原生 JerseyActivity；原版阵型设置→球队管理球场页右上 `FIFA14 PLUS 号码增强` → JerseyActivity（96×60 模板，仅球场页显示）；原版阵型设置→训练日历右下 `FIFA14 PLUS 训练增强` → 原生 AlertDialog 每周训练专项（8项，写 shared_prefs）。
+- 设置卡副标题改「原版增强 · 号码设置 · 训练增强」，训练条去掉 3D 字样。
+- 验证：javac 全通过；apksigner verify；aapt2 只列 Fifa14Activity launcher 与 JerseyActivity；APK 无 assets/modern 和 ModernActivity；平板 89e96829：设置卡打开 JerseyActivity；训练条打开原生训练选择框；阵型页号码增强按钮打开 JerseyActivity。新 APK 16,559,393 B sha256 `5038fc16e8af482ecb44a8a87695af809946634d8814aa90db8b8b6c95afc06a`。
+- 注意：原生存档 md5 在测试期间由 FIFA14 自己 autosave 为 `b21ee002…`（JerseyActivity 日志：规则已满足无需改写）；非增强写入。

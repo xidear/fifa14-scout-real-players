@@ -4,7 +4,7 @@
 
 ## 当前有效（以这些为准）
 
-- [fifa14_apk_plus_20261225.md](fifa14_apk_plus_20261225.md) — v0.13：增强定位纠偏：设置入口先到分类增强首页（不强制弹号码）、继续生涯回原版不自动比赛、训练增强进原版经理模式「阵型设置→训练」；另含 v0.12 白银蓝 UI 与号码功能；含俱乐部永久空缺号码设置、新援手动选号/老将让号/新援抢号、全队号码、AC 米兰 #2 内置保护；含 FifaNative 原生存档合并、训练专项、3D 上滑射门/侧滑传球、现代足球中心、国家队、AI 转会、全俱乐部青训、换号/号码规则等（选队、多号、强制改号、自动再执行），另含 v0.2 无第二桌面入口的改造与实测。
+- [fifa14_apk_plus_20261225.md](fifa14_apk_plus_20261225.md) — v0.14：删除自研 WebView/ModernActivity/2D 现代经理/3D 训练赛；设置卡、原版球队管理/训练的三处入口全原生增强，回原版；含俱乐部永久空缺号码设置、新援手动选号/老将让号/新援抢号、全队号码、AC 米兰 #2 内置保护；含 FifaNative 原生存档合并、训练专项、3D 上滑射门/侧滑传球、现代足球中心、国家队、AI 转会、全俱乐部青训、换号/号码规则等（选队、多号、强制改号、自动再执行），另含 v0.2 无第二桌面入口的改造与实测。
 - [jersey_rules_20261225.md](jersey_rules_20261225.md) — 2.6：号码保护规则（保留空号 / 锁定 #2）、死敌转会解禁、REA+Ghidra 证据与真机验证。
 - [nonroot_jersey_20261225.md](nonroot_jersey_20261225.md) — 2.5：非 root 改号研究（Android CLI 实测、FIFA14 内看到 #99、git 存档与恢复）。
 - [attr_editor_2_4_20261225.md](attr_editor_2_4_20261225.md) — 改能力编辑器 2.4：易用性（触控、未保存确认、还原、状态、清空）与 Android CLI 实测。
@@ -28,6 +28,6 @@
 
 - `scout/main_fifa.db` — md5 `dfa2df76162b8fa0221b0bc727e758e8`，4,141,385 B
 - `scout/newdb_fifa.db` — md5 `11e2438f72f1c5966f26dc4033a29a6f`，4,742,345 B
-- `fifa14-apk-plus/apk/fifa14-plus-v0.13.apk` — SHA-256 `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28`
+- `fifa14-apk-plus/apk/fifa14-plus-v0.14.apk` — SHA-256 `5038fc16e8af482ecb44a8a87695af809946634d8814aa90db8b8b6c95afc06a`
 - `jersey-app/apk/jersey-app.apk` — 2.6 / versionCode 8，SHA-256 `8cf7cbdfa2c44dca9ae1e93433a999619ff928620a2288a47b0f7a69c1759a47`
 - GitHub 提交：`aba9f93`（数据修复）+ 本次文档更新

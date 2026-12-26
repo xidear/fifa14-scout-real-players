@@ -43,6 +43,7 @@ public final class GameEntry {
     private static final String TAG = "zcode_jersey_entry";
     private static final String TAG_PLUS = "zcode_jersey_plus_entry";
     private static final String TAG_TRAINING = "zcode_jersey_training_entry";
+    private static final String TAG_LINEUP = "zcode_jersey_lineup_entry";
     private static final String PREFS = "jersey";
     private static final String KEY_TEAM = "team_id";
     private static long lastEnforce;
@@ -50,10 +51,13 @@ public final class GameEntry {
     private static WeakReference<Activity> watchActivity;
     private static WeakReference<View> watchTile;
     private static WeakReference<View> watchTrainingTile;
+    private static WeakReference<View> watchLineupTile;
     private static boolean watchRunning;
     private static boolean lastSettingsVisible;
     private static boolean lastTrainingVisible;
+    private static boolean lastLineupVisible;
     private static int[] trainingTemplate;
+    private static int[] lineupTemplate;
     private static final Runnable SETTINGS_WATCH = new Runnable() {
         @Override public void run() { pollSettingsPage(); }
     };
@@ -74,7 +78,7 @@ public final class GameEntry {
                 tile.setVisibility(View.GONE);
                 tile.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        activity.startActivity(new Intent(activity, ModernActivity.class));
+                        activity.startActivity(new Intent(activity, JerseyActivity.class));
                     }
                 });
                 // Native Settings bottom-right tile rectangle on the 1920x1200 tablet.
@@ -103,9 +107,7 @@ public final class GameEntry {
                 trainTile.setVisibility(View.GONE);
                 trainTile.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        Intent i = new Intent(activity, ModernActivity.class);
-                        i.putExtra(ModernActivity.EXTRA_OPEN, ModernActivity.OPEN_TRAINING);
-                        activity.startActivity(i);
+                        showTrainingPlusDialog(activity);
                     }
                 });
                 int sw = activity.getResources().getDisplayMetrics().widthPixels;
@@ -120,9 +122,37 @@ public final class GameEntry {
             } else {
                 oldTraining.bringToFront();
             }
+            View oldLineup = activity.getWindow().getDecorView().findViewWithTag(TAG_LINEUP);
+            if (oldLineup == null) {
+                ImageView lineupTile = new ImageView(activity);
+                lineupTile.setTag(TAG_LINEUP);
+                lineupTile.setScaleType(ImageView.ScaleType.FIT_XY);
+                lineupTile.setImageBitmap(loadLineupTile(activity));
+                lineupTile.setContentDescription("FIFA14 PLUS：球衣号码增强，号码设置、永久空缺与全队号码");
+                lineupTile.setClickable(true);
+                lineupTile.setFocusable(true);
+                lineupTile.setVisibility(View.GONE);
+                lineupTile.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        activity.startActivity(new Intent(activity, JerseyActivity.class));
+                    }
+                });
+                int sw = activity.getResources().getDisplayMetrics().widthPixels;
+                int sh = activity.getResources().getDisplayMetrics().heightPixels;
+                FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(
+                        Math.round(460f * sw / 1920f), Math.round(68f * sh / 1200f),
+                        Gravity.TOP | Gravity.END);
+                llp.topMargin = Math.round(26f * sh / 1200f);
+                llp.rightMargin = Math.round(44f * sw / 1920f);
+                activity.addContentView(lineupTile, llp);
+                oldLineup = lineupTile;
+            } else {
+                oldLineup.bringToFront();
+            }
             watchActivity = new WeakReference<Activity>(activity);
             watchTile = new WeakReference<View>(old);
             watchTrainingTile = new WeakReference<View>(oldTraining);
+            watchLineupTile = new WeakReference<View>(oldLineup);
             if (Build.VERSION.SDK_INT < 26) {
                 old.setVisibility(View.VISIBLE);
             } else if (!watchRunning) {
@@ -138,11 +168,15 @@ public final class GameEntry {
     }
 
     private static Bitmap loadPlusTile(Activity activity) throws Exception {
-        return BitmapFactory.decodeStream(activity.getAssets().open("modern/plus_tile.png"));
+        return BitmapFactory.decodeStream(activity.getAssets().open("plus/plus_tile.png"));
     }
 
     private static Bitmap loadTrainingTile(Activity activity) throws Exception {
-        return BitmapFactory.decodeStream(activity.getAssets().open("modern/plus_training_tile.png"));
+        return BitmapFactory.decodeStream(activity.getAssets().open("plus/plus_training_tile.png"));
+    }
+
+    private static Bitmap loadLineupTile(Activity activity) throws Exception {
+        return BitmapFactory.decodeStream(activity.getAssets().open("plus/plus_lineup_numbers.png"));
     }
 
     /** Poll the GL-rendered top tabs at a tiny scale; show the entry only on Settings. */
@@ -174,6 +208,7 @@ public final class GameEntry {
                         @Override public void onPixelCopyFinished(int result) {
                             boolean visible = result == PixelCopy.SUCCESS && isSettingsTab(shot);
                             boolean training = result == PixelCopy.SUCCESS && isTrainingScreen(activity, shot);
+                            boolean lineup = result == PixelCopy.SUCCESS && isLineupScreen(activity, shot);
                             if (visible != lastSettingsVisible) {
                                 Log.i("plus settings tile visible=" + visible);
                                 lastSettingsVisible = visible;
@@ -182,9 +217,15 @@ public final class GameEntry {
                                 Log.i("plus training tile visible=" + training);
                                 lastTrainingVisible = training;
                             }
+                            if (lineup != lastLineupVisible) {
+                                Log.i("plus lineup number tile visible=" + lineup);
+                                lastLineupVisible = lineup;
+                            }
                             entry.setVisibility(visible ? View.VISIBLE : View.GONE);
                             View trainEntry = watchTrainingTile == null ? null : watchTrainingTile.get();
                             if (trainEntry != null) trainEntry.setVisibility(training ? View.VISIBLE : View.GONE);
+                            View lineupEntry = watchLineupTile == null ? null : watchLineupTile.get();
+                            if (lineupEntry != null) lineupEntry.setVisibility(lineup ? View.VISIBLE : View.GONE);
                             shot.recycle();
                             if (watchRunning) WATCH_HANDLER.postDelayed(SETTINGS_WATCH, 500);
                         }
@@ -241,7 +282,7 @@ public final class GameEntry {
         if (tpl == null) {
             Bitmap t = null;
             try {
-                t = BitmapFactory.decodeStream(a.getAssets().open("modern/detect_training.png"));
+                t = BitmapFactory.decodeStream(a.getAssets().open("plus/detect_training.png"));
                 if (t == null || t.getWidth() != 96 || t.getHeight() != 60) return false;
                 tpl = new int[96 * 60];
                 for (int y = 0; y < 60; y++) for (int x = 0; x < 96; x++) {
@@ -266,6 +307,54 @@ public final class GameEntry {
         } catch (Throwable ignored) {
             return false;
         } finally { if (small != null) small.recycle(); }
+    }
+
+    /** True only on FIFA14's original manager-career lineup/阵型设置 pitch screen. */
+    private static boolean isLineupScreen(Activity a, Bitmap shot) {
+        int[] tpl = lineupTemplate;
+        if (tpl == null) {
+            Bitmap t = null;
+            try {
+                t = BitmapFactory.decodeStream(a.getAssets().open("plus/detect_lineup.png"));
+                if (t == null || t.getWidth() != 96 || t.getHeight() != 60) return false;
+                tpl = new int[96 * 60];
+                for (int y = 0; y < 60; y++) for (int x = 0; x < 96; x++) {
+                    int p = t.getPixel(x, y);
+                    tpl[y * 96 + x] = ((p >> 16 & 255) * 299 + (p >> 8 & 255) * 587 + (p & 255) * 114) / 1000;
+                }
+                lineupTemplate = tpl;
+            } catch (Throwable ignored) { return false; }
+            finally { if (t != null) t.recycle(); }
+        }
+        Bitmap small = null;
+        try {
+            small = Bitmap.createScaledBitmap(shot, 96, 60, false);
+            long diff = 0;
+            for (int y = 0; y < 60; y++) for (int x = 0; x < 96; x++) {
+                int p = small.getPixel(x, y);
+                int l = ((p >> 16 & 255) * 299 + (p >> 8 & 255) * 587 + (p & 255) * 114) / 1000;
+                diff += Math.abs(l - tpl[y * 96 + x]);
+            }
+            return diff / (96.0 * 60.0) < 24.0;
+        } catch (Throwable ignored) { return false; }
+        finally { if (small != null) small.recycle(); }
+    }
+
+    /** Native 球队管理/训练 enhancement choice; the rejected WebView trainer is gone. */
+    private static void showTrainingPlusDialog(final Activity a) {
+        final String[] opts = {"均衡", "跑位", "配合", "套边", "无球跑位", "阵型保持", "主动逼抢", "主动收缩"};
+        final SharedPreferences p = prefs(a);
+        String cur = p.getString("plus_training_drill", "均衡");
+        int checked = 0;
+        for (int i = 0; i < opts.length; i++) if (opts[i].equals(cur)) checked = i;
+        final int[] choice = {checked};
+        new AlertDialog.Builder(a).setTitle("FIFA14 PLUS · 每周训练专项")
+                .setSingleChoiceItems(opts, checked, (d, which) -> { choice[0] = which; })
+                .setPositiveButton("确定", (d, w) -> {
+                    p.edit().putString("plus_training_drill", opts[choice[0]]).apply();
+                    Toast.makeText(a, "训练专项：" + opts[choice[0]], Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("取消", null).show();
     }
 
     private static TextView button(Activity a, String label) {

@@ -1,0 +1,9 @@
+v0.14 WebView-free tablet verification (89e96829, 1920x1200, Android 10)
+APK sha 5038fc16e8af482ecb44a8a87695af809946634d8814aa90db8b8b6c95afc06a
+manifest activities: Fifa14Activity + JerseyActivity only; no ModernActivity
+Assets modern dir: removed (APK lists no assets/modern or ModernActivity)
+Settings tile: original Settings only -> native JerseyActivity (no modern home)
+Training: original 阵型设置 -> 训练 calendar -> contextual FIFA14 PLUS 训练增强 -> native AlertDialog 每周训练专项 (no WebView)
+Lineup: original 阵型设置 -> 球队管理 (pitch) -> contextual FIFA14 PLUS 号码增强 -> native JerseyActivity
+original save md5: b21ee002851acec0a433c7c46e375ec7 /sdcard/Android/data/com.ea.game.fifa14_row/SAVECAREER.24.12.2026.21.13.51 (FIFA14 own autosave; JerseyActivity logged 规则已满足，无需改写存档)
+javac all: PASS; build_apk.py + apksigner verify: PASS

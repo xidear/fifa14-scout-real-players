@@ -1,6 +1,6 @@
-# FIFA14 Plus：原版 FIFA14 的情境增强（v0.13）
+# FIFA14 Plus：FIFA14 原版内增强（v0.14，已删除 WebView）
 
-v0.13 明确“增强而不是接管”：原版 FIFA14 的操作、经理生涯与比赛流程照原样走。原版「设置」右下角仍有 FIFA14 PLUS 卡片；点它先到分类增强首页，不再自动弹「俱乐部永久空缺」。首页的「回到 FIFA14 继续经理生涯」直接退回原版；训练增强只在原版经理模式 **阵型设置 → 训练** 的日历右下角出现。旧版右侧三颗悬浮胶囊早已删除。
+v0.14 按用户要求把自研 UI 从产品里删掉：ModernActivity、assets/modern 全部、2D 现代经理模式与 3D 训练赛均不再包含在 APK。增强直接长在 FIFA14 原版画面上：设置页 FIFA14 PLUS 卡片、原版阵型设置的球队管理/训练页各有情境增强入口。操作、返回与赛事流程都走原版 FIFA14。
 
 > v0.1 曾多放一个 LAUNCHER 入口，v0.2 已去掉；v0.3 加了「号码永久保护」弹窗与自动再执行；v0.4 又加了按真实存档日期的限时号码窗口与「锁定号码」；v0.5 在同一个窗口内增加第三格「现代足球」，嵌入完整的现代足球经理引擎；v0.6 又把它里的死敌转会改成可配置的「永不交易 / 自定义溢价 xx%」；v0.7 再增加国家队模式、欧洲杯/美洲杯/亚洲杯与 64 队世界杯；v0.8 加入其他俱乐部之间的频繁转会与全俱乐部青训；v0.9 加入每周训练专项、按训练质量/年龄/伤病调整成长曲线，并把 3D 训练赛上滑射门与左右/下滑传球拆开；v0.10 通过 FifaNative 桥只读原版 SAVECAREER，把球队/日期→赛季/资金/阵容上下文与现代状态合并；v0.11 加入俱乐部永久空缺号码设置（默认 AC 米兰 3/6 等）、新援手动选号/老将让号/新援抢号与全队号码编辑；v0.12 将入口并入 FIFA14 原版设置页的 FIFA14 PLUS 卡片（不再有三颗悬浮胶囊），现代页改 FIFA14 银白蓝皮肤并直达号码设置。v0.13 纠正入口流程：打开 FIFA14 PLUS 先到分类增强首页，不再强制弹号码设置；“继续经理生涯”回到原版而不是现代模拟；训练增强只在原版「阵型设置 → 训练」出现。请用 v0.13。
 
@@ -8,8 +8,8 @@ v0.13 明确“增强而不是接管”：原版 FIFA14 的操作、经理生涯
 
 | 文件 | 值 |
 |---|---|
-| APK | [`apk/fifa14-plus-v0.13.apk`](apk/fifa14-plus-v0.13.apk) |
-| 大小 / SHA-256 | 19,632,115 B / `6929ab196ddef343e3c766afbc94257b8bba9bc018f382f7535bbd047423af28` |
+| APK | [`apk/fifa14-plus-v0.14.apk`](apk/fifa14-plus-v0.14.apk) |
+| 大小 / SHA-256 | 16,559,393 B / `5038fc16e8af482ecb44a8a87695af809946634d8814aa90db8b8b6c95afc06a` |
 | 原始基座 | [`base/fifa14_base.apk`](base/fifa14_base.apk)，16,289,280 B，SHA-256 `9eb3ee787613c2803cd9ea61f34f5c90a7a294b5a42ead97e36015b26ff33636` |
 | 包名 / 版本 | `com.ea.game.fifa14_row` / 1.3.6（versionCode 136，未改；OBB 仍是 `main.136…obb`） |
 | 桌面入口 | 只有 `com.ea.game.fifa14.Fifa14Activity` 一个 LAUNCHER；`JerseyActivity`、`ModernActivity` 均 `exported=false`、无 intent-filter |
@@ -33,6 +33,17 @@ v0.13 明确“增强而不是接管”：原版 FIFA14 的操作、经理生涯
 - **锁定号码**：在「号码保护」弹窗底部新增「锁定号码…」。点它 → 列出本队球员（`#号码  姓名 (pid)`）→ 选人 → 确认 1–99 号 → 把 `号码=球员ID` 写进同一条 `number_rules` 并立即 `NumberRules.apply`。实测选 Mattia De Sciglio（#2，pid 206058）输入 2 保存，保存 `47||2=206058`，提示「规则已满足」。
 - **锁定的自动恢复**：规则存好后在「换号」把 Marco Amelia #1→#2，和 De Sciglio 交换（De Sciglio #1、Amelia #2）。点「返回游戏」后无操作，日志自动 `给 Mattia De Sciglio 让出 #2：Marco Amelia #2→#3 锁定 #2 → Mattia De Sciglio（原 #1）`；名单回到 #2 De Sciglio、#3 Amelia。
 - 截图：`screenshots/v04_number_window_status.png`、`v04_protect_dialog_lock_button.png`、`v04_lock_player_picker.png`、`v04_lock_number_dialog.png`、`v04_lock_enforce_roster.png`、`v04_window_closed_status.png`、`v04_window_closed_toast.png`。
+
+## v0.14：删除自研 WebView 与现代经理，只留原版内增强（已实测）
+
+- 用户明确要求忘记/删掉自研界面，直接在 FIFA14 原版上增强。v0.14 **删除 `ModernActivity.java`、整个 `assets/modern/`、WebView、2D 现代经理模式/首页/导航与 3D 训练赛**。manifest 只有原版 `Fifa14Activity` 与原生 `JerseyActivity`。
+- 设置页 FIFA14 PLUS 卡片 → 直接开原生 `JerseyActivity` 号码编辑器（不再经过现代页、无号码弹窗首页）。卡片仍是同格 FIFA14 照片底，只改副标题为“原版增强 · 号码设置 · 训练增强”。
+- 原版经理模式 `阵型设置 → 球队管理`（真实球场阵容页）右上角新增 `FIFA14 PLUS 号码增强` 按钮（模板 96×60 检测只在阵容页显示）→ 原生号码编辑器。
+- 原版 `阵型设置 → 训练` 日历右下角继续有 `FIFA14 PLUS 训练增强`；点它不再是 WebView，而是原生 Android 选择框「每周训练专项」（均衡/跑位/配合/套边/无球跑位/阵型保持/主动逼抢/主动收缩），选择写入 shared_prefs。
+- 全量去除旧 JS/引擎测试（HTML 界面已删）；验证为 `javac` 全通过、apksigner、aapt2 manifest/资产检查、平板实测。APK 19,632,115 → 16,559,393 B，说明确实删掉 WebView 资源。
+- 平板 89e96829 最终 APK sha `5038fc16…`：设置卡→JerseyActivity；训练日历卡→原生训练选择框；阵型页号码按钮→JerseyActivity。原生存档由 FIFA14 自己 autosave，md5 `07dd…`→`b21ee002…`，JerseyActivity 无写入。
+- 截图：`screenshots/v014_main_original.png`、`v014_settings_tile_native.png`、`v014_settings_opens_native_number_editor.png`、`v014_training_native_dialog.png`、`v014_lineup_native_number_button.png`、`v014_lineup_opens_native_number_editor.png`；证据 `evidence/build_v014.log`、`evidence/number_tablet_v014.log`。
+- 边界：原生号码编辑器仍是旧布局；v0.14 先完成“删掉 WebView/现代界面 + 入口原位化”。原版风格一致化继续由下轮做。
 
 ## v0.13：回到“增强原版”的定位与情境入口（已实测）
 
@@ -120,14 +131,12 @@ v0.13 明确“增强而不是接管”：原版 FIFA14 的操作、经理生涯
 - 已重跑随包引擎的测试：`node tests/engine.test.js` → `PASS 53 checks`；`node tests/ui.smoke.test.js` → `UI SMOKE PASS`。
 - 截图：`screenshots/v05_modern_start.png`、`v05_modern_dashboard.png`、`v05_modern_transfer_page.png`、`v05_modern_value_breakdown.png`、`v05_back_to_fifa_menu.png`。
 
-## 入口 / 使用（v0.13）
+## 入口 / 使用（v0.14，无 WebView）
 
-1. 进入 FIFA14 后打开原版 **「设置」** 页，右下角（原「球队更新」格位）出现 **FIFA14 PLUS** 卡片；它只在设置页显示。
-2. 点卡片 → **FIFA14 PLUS 增强首页**（不再自动弹号码设置）。首页可点「回到 FIFA14 继续经理生涯」直接回原版。原版「进行游戏 → 经理模式 → 读取选项 → 继续职业生涯」进入 FIFA14 原经理主页，不会自动比赛。
-3. 训练增强的位置：原版经理模式 **阵型设置 → 训练**，日历页右下角出现 `FIFA14 PLUS 训练增强`；点开是「经理模式 · 训练」（每周训练专项、强度与 3D 训练赛），点「返回游戏」回原训练日历。
-4. 号码增强在增强首页的「球衣号码」分组（号码设置 / 全队号码）；原版「换号」「号码保护」入口仍在号码设置对话框底部。
-
-不需要在桌面找第二个图标：`aapt2 dump badging` 的 launchable-activity 只剩 `com.ea.game.fifa14.Fifa14Activity`。`JerseyActivity`、`ModernActivity` 同 task、同进程；「返回游戏」/返回键回 Fifa14Activity。
+1. 原版 FIFA14 **设置** 右下角 FIFA14 PLUS 卡片 → 原生 `JerseyActivity` 号码编辑器（直接，没有现代首页）。
+2. 原版经理模式 **阵型设置 → 球队管理** 的球场阵容页右上角 `FIFA14 PLUS 号码增强` → 同一个原生号码编辑器。
+3. 原版经理模式 **阵型设置 → 训练** 日历右下角 `FIFA14 PLUS 训练增强` → 原生 Android 每周训练专项选择框（当前只保存选择）。
+4. 所有界面退出/返回都回原版 FIFA14；APK 内已无 `ModernActivity`、`assets/modern` 或 3D 训练赛。
 
 ## 换号 / 规则 / 备份这些已有功能
 
@@ -166,14 +175,15 @@ ANDROID_HOME=/path/to/android-sdk \
 FIFA14_PLUS_KEYSTORE=/path/to/release.keystore \
 FIFA14_PLUS_KS_PASS=file:/path/to/password.txt \
 FIFA14_PLUS_KEY_ALIAS=jersey \
-python3 build_apk.py --out apk/fifa14-plus-v0.13.apk
+python3 build_apk.py --out apk/fifa14-plus-v0.14.apk
 ```
 
-脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.13 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
+脚本已在 macOS + JDK 21 + build-tools 35.0.0 + platform android-35 上跑通；v0.14 是这次脚本直接产出的，并用 `apksigner` / `aapt2` 检查。
 
 完整实测记录见 [docs/fifa14_apk_plus_20261225.md](../docs/fifa14_apk_plus_20261225.md)。
 
-## 验证摘要（v0.13）
+## 验证摘要（v0.14）
+- v0.14：`ModernActivity`/`assets/modern`/WebView/2D 现代经理与 3D 训练赛全部删除；设置卡→原生 JerseyActivity；原版阵型设置→球队管理/训练有情境入口；APK 16,559,393 B，sha 5038fc16…；javac+apksigner+平板实测通过。
 - v0.13：打开 FIFA14 PLUS 是分类增强首页（无号码弹窗）；「继续经理生涯」退回原版 FIFA14（非现代模拟，无自动比赛）；原版阵型设置→训练日历出现「FIFA14 PLUS 训练增强」并可返回；读取选项不再被设置卡遮挡；原生存档 07dd 未变；number_ui 47 项、其余全过。
 - v0.12：主界面三颗悬浮胶囊移除；设置页出现同格 FIFA14 PLUS 卡片，点它直达号码设置；回主界面卡片隐藏、再进设置复现；原版换号桥可用且返回现代窗口；原生存档 07dd 未变。全引擎 242 项 + 5 UI smoke（number_ui 41）PASS。
 - v0.11：号码设置勾选/停用 Milan #3；新签 Chris Day 手动选 #10；青训 Kévin Appin 抢 Robinho #7、Robinho 改 #13；全队 32 人号码保存；原版 Java 号码保护预填 3,6 无锁定按钮，Amelia→#2 后 onResume 内置 bugfix 恢复 De Sciglio #2，并恢复备份到 07dd。

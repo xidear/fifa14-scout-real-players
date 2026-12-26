@@ -2,7 +2,7 @@
 
 **语言：** 中文 · [English](README.en.md) · [Español](README.es.md) · [日本語](README.ja.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
-**2026-12-26 新增：** [FIFA14 Plus v0.13：不改 FIFA14 操作的情境增强，增强首页不再强制弹号码设置；训练增强只在原版经理模式「阵型设置 → 训练」出现](fifa14-apk-plus/README.md)。成品：`fifa14-apk-plus/apk/fifa14-plus-v0.13.apk`。签名变了，安装前先读 README。
+**2026-12-26 新增：** [FIFA14 Plus v0.14：删除自研 WebView/现代经理页面，只在 FIFA14 原版设置、阵型设置的球队管理与训练页上加原生增强](fifa14-apk-plus/README.md)。成品：`fifa14-apk-plus/apk/fifa14-plus-v0.14.apk`。签名变了，安装前先读 README。
 
 两个互相独立的部分：
 
